@@ -47,482 +47,789 @@ ol li,ul li{margin:4px 0}
 <body>
 <div class="wrap">
 
-<div class="kicker">Design · living doc · started 2026-11-15</div>
+<div class="kicker">Design · living doc · v1 2026-11-15 · v2 audit and plan 2026-12-05</div>
 <h1>End-to-end encryption</h1>
-<p class="lede">The plan to make message content and media unreadable to our own server, without making the app any
-slower. The server keeps routing, ordering, membership and timing; it stops holding text, captions, files and media
-in the clear. This doc owns the E2EE design; backend costs are checked against
+<p class="lede">The plan to make everything people say, send and share in MonkeyHub unreadable to our own server, to
+Cloudflare, to Apple and Google, and to anyone holding a backup or a database dump, without making the app any slower.
+The server keeps routing, ordering, membership and timing. It stops holding text, captions, files, media, previews and
+call keys in the clear. This doc owns the E2EE design. Backend costs are checked against
 <a href="../backend/backend-handbook.html">the backend handbook</a> budgets (R17), and client rules live in
 <a href="../architecture/ui-architecture.html">ui-architecture</a>.</p>
 
 <div class="toc">
-  <a href="#today">1. Today</a><a href="#goals">2. Goals</a><a href="#protocol">3. Protocol</a>
-  <a href="#arch">4. Architecture</a><a href="#data">5. Data model</a><a href="#flows">6. Flows</a>
-  <a href="#features">7. Feature impact</a><a href="#push">8. Push</a><a href="#media">9. Media</a>
-  <a href="#history">10. Multi-device and history</a><a href="#speed">11. Speed</a><a href="#cost">12. Backend cost</a>
-  <a href="#safety">13. Safety and moderation</a><a href="#phases">14. Phases</a><a href="#risks">15. Risks</a>
-  <a href="#testing">16. Testing</a><a href="#questions">17. Open questions</a><a href="#decisions">18. Decisions</a>
+  <a href="#v2">0. What v2 changes</a><a href="#threat">1. Threat model</a><a href="#audit">2. Audit</a>
+  <a href="#goals">3. Goals</a><a href="#protocol">4. Protocol and identity</a><a href="#arch">5. Architecture</a>
+  <a href="#data">6. Data model</a><a href="#refs">7. Reference integrity</a><a href="#flows">8. Flows</a>
+  <a href="#features">9. Features</a><a href="#push">10. Push</a><a href="#calls">11. Calls</a>
+  <a href="#media">12. Media</a><a href="#device">13. Device hardening</a><a href="#history">14. History</a>
+  <a href="#safety">15. Safety</a><a href="#speed">16. Speed</a><a href="#cost">17. Cost</a>
+  <a href="#phases">18. Phases</a><a href="#bar">19. The bar</a><a href="#risks">20. Risks</a>
+  <a href="#testing">21. Testing</a><a href="#r2">22. R2</a><a href="#open">23. Open questions</a><a href="#decisions">24. Decisions</a>
 </div>
 
 <div class="verdict">
-  <p><strong>Recommendation:</strong> MLS (RFC 9420) via <strong>OpenMLS</strong> (Rust, MIT), one MLS group per room,
-  one leaf per <em>device</em>. Convex is the MLS delivery service: it already serializes writes per room, which is
-  exactly the commit ordering MLS needs.</p>
-  <p>All crypto runs in a Rust crate behind <code>flutter_rust_bridge</code>, off the UI isolate, sharing the toolchain
-  the vendored <code>convex_flutter</code> already uses. Plaintext is decrypted once and cached locally, so boot and
-  scroll never touch crypto.</p>
-  <p>The order is 1:1 DMs first, then groups, then the long tail. Games, staff/system rooms and public profile data stay
-  server-readable by design.</p>
+  <p><b>Recommendation (unchanged core):</b> MLS (RFC 9420) via OpenMLS (Rust, MIT), one MLS group per room, one leaf
+  per device. Convex is the delivery service; its serializable mutations give the linear commit order MLS needs. All
+  crypto runs in Rust behind flutter_rust_bridge, off the UI isolate.</p>
+  <p><b>New in v2:</b> an account signing key that cross-signs every device, so the server cannot slip a ghost device
+  into a chat. Push payloads are sealed per device, so Apple and Google see nothing. Every call signalling channel is
+  sealed and signed, which ends server MITM. Device storage is encrypted and kept out of backups, link previews are built
+  by the sender, and the server holds zero keys. A <a href="#refs">reference-integrity design</a> means no E2EE row can
+  ever dangle.</p>
+  <p><b>Order:</b> a "privacy now" phase ships first and helps every chat even before MLS exists. Then 1:1 DMs and calls,
+  then groups and history, then the long tail.</p>
 </div>
 
-<!-- ───────────────────────────────────────────── -->
-<h2 id="today">1. What the server reads today</h2>
-<p>Inventory taken 2026-11-15. There is <strong>no E2EE today</strong>. The only crypto dependency is <code>crypto</code>
-(SHA-256), and every message and blob is plaintext in Convex. The recovery phrase derives nothing: it only authorizes
-<code>auth.resetPasswordWithRecoveryKey</code> (<code>lib/auth/recovery_phrase.dart</code>).</p>
+<h2 id="v2">0. What v2 changes</h2>
+<p>v1 (2026-11-15) was never built. A full re-audit on 2026-12-05 (four parallel read-only passes: server plaintext,
+schema and reference integrity, device storage and third parties, push/calls/native; the load-bearing claims were
+re-checked by hand) found these gaps in it:</p>
 <div class="tbl"><table>
-<tr><th>Server reads plaintext for</th><th>Where</th><th>Under E2EE</th></tr>
-<tr><td>Word filter + child strict block</td><td><code>contentFilter.ts</code>, <code>messages.ts</code> <code>screenOutgoingText</code></td><td>Moves to the client, receiver-side on child devices (§13)</td></tr>
-<tr><td>Mention validation (handle must be in text)</td><td><code>messages.ts</code> <code>resolveMentions</code></td><td>Client declares <code>mentions[]</code> (user ids only); the server trusts room membership</td></tr>
-<tr><td>Link flag, LINKS tab counts</td><td><code>LINK_PATTERN</code>, <code>roomContentCounts</code></td><td>Client-declared <code>hasLink</code> bit (a documented metadata leak)</td></tr>
-<tr><td>Chat list preview (100 chars)</td><td><code>rooms.lastMessage</code>, <code>roomPreviewFor</code></td><td>Dropped. The client decrypts the latest message (§6.4)</td></tr>
-<tr><td>Reply preview snapshot</td><td><code>replyToPreview.contentPreview</code></td><td>Inside the ciphertext</td></tr>
-<tr><td>Push alert body + <code>data.content</code></td><td><code>notifications.ts</code> <code>sendMessagePush</code>, <code>push.ts</code></td><td>Ciphertext in the push, decrypted on device (§8)</td></tr>
-<tr><td>Reaction push quote (60 chars)</td><td><code>_reactionPushPlan</code></td><td>The device quotes from its local cache</td></tr>
-<tr><td>Poll/checklist/event tallies</td><td><code>interactions.ts</code></td><td>Phase 3: votes become encrypted messages, tallied on the client</td></tr>
-<tr><td>Game move validation, hidden state</td><td><code>matches.ts</code>, <code>matchHidden</code></td><td><strong>Stays server-run</strong> (non-goal)</td></tr>
-<tr><td>Moderation evidence snapshot</td><td><code>moderationCore.ts</code> <code>collectEvidence</code></td><td>The reporter's device submits plaintext, verified by message franking (§13)</td></tr>
-<tr><td>View-once proxy</td><td><code>http.ts</code> <code>/viewOnce</code></td><td>Still serves the encrypted blob once; the key lives only in the message</td></tr>
-<tr><td>Scheduled messages</td><td><code>scheduledMessages.ts</code></td><td>Encrypted at schedule time (§7)</td></tr>
-<tr><td>Call SDP (DTLS fingerprints)</td><td><code>callSignals.payload</code></td><td>Fingerprints are bound to device identity inside MLS, which closes the server-MITM hole (§7)</td></tr>
+<tr><th>Gap in v1</th><th>Fix in v2</th><th>§</th></tr>
+<tr><td>Push only fixed the body. Title, subtitle, sender and room names, avatar URLs and ids still reached Apple and Google in clear, and so did the reaction quote, poll question, filename, call caller name, huddle room name and social pushes</td><td>Every push, of every kind, is sealed with a per-device push key. Apple and Google see an opaque blob</td><td><a href="#push">10</a></td></tr>
+<tr><td>Calls: only <code>callSignals</code> named. <code>groupCallSignals</code>, <code>fightSignals</code> and the handoff/renegotiation kinds are also raw SDP. ICE candidates leak IPs to the server. Nothing checks fingerprints today, so a server SDP rewrite is a working MITM</td><td>Every signal is sealed to the target device and signed by the sender device. That covers all four channels and all kinds, and moves to phase 1</td><td><a href="#calls">11</a></td></tr>
+<tr><td>The server could add a device to a chat (the "ghost user" problem WhatsApp answers with key transparency)</td><td>An account signing key (ASK) cross-signs every device credential, and clients reject leaves that do not chain to the pinned ASK</td><td><a href="#protocol">4</a></td></tr>
+<tr><td>The server held an MLS external-sender key to propose removals</td><td>Dropped. The server holds no keys; it marks leaves for removal and gates sends until a member commits</td><td><a href="#flows">8.6</a></td></tr>
+<tr><td>Device lifetime said "cascades with userDevices/session revoke". No such single event exists: about 11 code paths end a device, and <code>deviceId</code> is a string the reference test cannot see</td><td>E2EE device lifetime = session lifetime, enforced by one <code>dbHooks</code> hook on <code>sessions</code>. Every child table references <code>e2eeDevices</code> by <code>v.id</code></td><td><a href="#refs">7</a></td></tr>
+<tr><td>Friend-request "note" was assumed small and plaintext. It is up to 20 × 1000-char messages, copied server-side into the new DM as plaintext on accept, so every DM starts unencrypted</td><td>A pre-room MLS group per request (recipient and guardians included), adopted by the DM room on accept</td><td><a href="#flows">8.4</a></td></tr>
+<tr><td>Server-authored rows inside rooms (call and huddle bubbles, vanish lines, moderator notices, game cards) would break a "ct-only room"</td><td>A closed allowlist of structured <code>system</code> rows with no free text</td><td><a href="#features">9</a></td></tr>
+<tr><td>Extra plaintext writers: <code>messages.forward</code>, the preview rebuild on edit and delete, the merge copy of <code>lastMessage</code>, the friend-accept copy</td><td>Listed, each with its replacement (a "writer retirement list")</td><td><a href="#features">9.2</a></td></tr>
+<tr><td>Account merge and DM fold were not considered. Two MLS groups cannot be merged</td><td><code>mlsGroups</code> can be retired and repointed. Messages reference their group, not just their room</td><td><a href="#flows">8.8</a></td></tr>
+<tr><td>Plaintext at rest on devices: message cache, outbox, staged push payloads, transcripts and translations, all in iCloud and Android backups. No Android backup rules</td><td>A device hardening track, shippable first</td><td><a href="#device">13</a></td></tr>
+<tr><td>Link previews are fetched by every recipient (IP leak to the site). Map tiles leak coordinates to Apple, Google and OpenFreeMap</td><td>The sender builds the preview and the map snapshot and ships them inside the ciphertext</td><td><a href="#device">13</a></td></tr>
+<tr><td>Share extension and Android share intake send plaintext directly</td><td>They hand off to the app or link <code>mh_crypto</code></td><td><a href="#push">10.4</a></td></tr>
+<tr><td>The macOS NSE question was open</td><td>Closed: the macOS NSE is embedded (Embed App Extensions phase); the stale comment in <code>alertBurst.ts</code> was corrected 2026-12-05</td><td><a href="#push">10</a></td></tr>
 </table></div>
-<p>Already client-side and unaffected: link previews (<code>link_preview_service.dart</code>), translation, transcripts,
-companions, video posters and shrink, and Windows/Linux banners, which come from the live socket. There is no
-server-side message search. Calls are P2P WebRTC (DTLS-SRTP), and group calls are a mesh of up to 6.</p>
 
-<!-- ───────────────────────────────────────────── -->
-<h2 id="goals">2. Goals and non-goals</h2>
+<h2 id="threat">1. Threat model</h2>
+<p>Who we defend against, and what each one gets today versus after this plan.</p>
+<div class="tbl"><table>
+<tr><th>Adversary</th><th>Gets today</th><th>Gets after</th></tr>
+<tr><td>Our server / operator / a VPS compromise / a Convex dump</td><td>Every message, file, caption, preview, poll, call key (via SDP), plus metadata</td><td>Metadata only (<a href="#goals">§3</a> list). No content, no call keys</td></tr>
+<tr><td>Active malicious server (rewrites data)</td><td>Can read and alter anything, and can MITM calls</td><td>Can deny service and drop or reorder messages (detected by MLS). It cannot add a device (ASK), MITM a call (sealed signals) or forge a message</td></tr>
+<tr><td>Cloudflare (tunnel, storage cache)</td><td>All API traffic if it terminates TLS, plus every blob</td><td>Ciphertext blobs and sealed rows only</td></tr>
+<tr><td>Apple / Google (APNs, FCM, PushKit)</td><td>Message text, sender and room names, avatars, ids, reaction quotes, caller names</td><td>An opaque sealed blob per push, plus timing and size</td></tr>
+<tr><td>Browser push services</td><td>Already ciphertext (RFC 8291), but built from plaintext we hold</td><td>Unchanged transport; the inner payload is sealed too</td></tr>
+<tr><td>iCloud / Google Drive backups</td><td>The plaintext message cache, outbox, push inbox, transcripts, translations and diagnostics</td><td>Nothing: excluded and encrypted with a this-device-only key</td></tr>
+<tr><td>A website someone links to</td><td>The IP of every recipient who renders the bubble</td><td>Only the sender's IP, once, and only if the sender keeps previews on</td></tr>
+<tr><td>Thief with an unlocked or unlocking device</td><td>Everything on the device</td><td>Everything on the device (out of scope; OS lock is the boundary). An optional app lock is in phase 4</td></tr>
+<tr><td>Future quantum computer (harvest now, decrypt later)</td><td>Everything recorded</td><td>Nothing, if the hybrid PQ suite is on from day one (phase 0 gate, <a href="#protocol">§4</a>)</td></tr>
+</table></div>
+
+<h2 id="audit">2. Audit 2026-12-05: where content is readable today</h2>
+<p>There is still no E2EE. The only crypto deps are <code>crypto</code> (SHA-256), rustls inside
+<code>convex_flutter</code> and DTLS-SRTP in <code>flutter_webrtc</code>. The recovery phrase derives nothing. There is
+no local database, only JSON files.</p>
+
+<h3>2.1 Server-side plaintext (backend/convex)</h3>
+<div class="tbl"><table>
+<tr><th>What</th><th>Where</th><th>Plan</th></tr>
+<tr><td>Message text, formatting, filenames, mime, dims, location, GIF url, reply snippet</td><td><code>messages.*</code>, <code>replyToPreview</code></td><td>Inside <code>ct</code> (§6)</td></tr>
+<tr><td>Chat list preview (100 chars)</td><td><code>rooms.lastMessage</code>; writers in <code>sendCore</code>, messages.ts:1832, :2221, :2539, :2868, friends.ts:631, accountMergeCore.ts:1253, migrations.ts:468, callHistory.ts:134, groupCalls.ts:247, moderation.ts:577, problemReports.ts</td><td>E2EE rooms: the client decrypts the latest row. Every listed writer is retired or made structural (§9.2)</td></tr>
+<tr><td>Word filter, child strict block, and the <b>auto-report</b> it files (text copied into <code>reports.evidence</code>, a moderation-room card and a staff push)</td><td><code>contentFilter.ts</code>, <code>screenOutgoingText</code>, <code>moderationCore.ts</code> fileFilterHit/snapshotContent</td><td>Moves to the client; the child device files a franked report (§15)</td></tr>
+<tr><td>Mentions validated against the text; <code>mentions[].username</code> stored</td><td><code>resolveMentions</code></td><td>Client sends user ids only; the server checks membership</td></tr>
+<tr><td>Link flag</td><td><code>LINK_PATTERN</code></td><td>Client-declared <code>hasLink</code> (documented one-bit leak)</td></tr>
+<tr><td>Friend-request messages (20 × 1000 chars) and <code>initialMessage</code>; guardians read them; copied into the DM on accept</td><td><code>friendRequestMessages</code>, <code>friendships.initialMessage</code>, friends.ts:77, :613</td><td>Pre-room MLS group (§8.4)</td></tr>
+<tr><td>Forward reads and copies text server-side</td><td>messages.ts:2770 <code>forward</code></td><td>Client re-encrypts; the server copies only blob refs</td></tr>
+<tr><td>Poll, checklist and event question, choices, quiz explanation, event <code>place</code>, votes</td><td><code>messageInteractions</code>, <code>interactionResponses</code></td><td>Phase 3: inside <code>ct</code>, votes as encrypted messages, tallied by clients</td></tr>
+<tr><td>Scheduled messages (up to a year)</td><td><code>scheduledMessages.content</code></td><td>Encrypted at schedule time (phase 2)</td></tr>
+<tr><td>Reactions (emoji) on messages, moments, comments, records</td><td><code>reactions</code>, <code>momentReactions</code>, …</td><td>Message reactions encrypted in phase 3; social ones with moments</td></tr>
+<tr><td>Moment captions, comments, comment GIF urls, their pushes and report snapshots</td><td><code>moments</code>, <code>momentComments</code>, socialPush.ts</td><td>Phase 3: audience groups</td></tr>
+<tr><td>Room name, description, avatar, rename proposals and their push</td><td><code>rooms</code>, <code>roomChangeRequests</code>, notifications.ts:93</td><td>Phase 3: MLS group-context extension; filter moves to client</td></tr>
+<tr><td>Private per-user data: folder names and emoji, GIF/sticker recents and favourites</td><td><code>chatFolders</code>, <code>userExpressions</code></td><td>Phase 2: sealed with the personal data key (§14)</td></tr>
+<tr><td>Call SDP and ICE (fingerprints, IPs)</td><td><code>callSignals</code>, <code>groupCallSignals</code>, <code>fightSignals</code></td><td>Phase 1: sealed and signed (§11)</td></tr>
+<tr><td>Live location coordinates (≈320 patches per 8 h on one row)</td><td><code>messages.latitude/longitude</code></td><td>Phase 3: a fresh <code>ct</code> per patch</td></tr>
+<tr><td>Reporter's free-text note; child approval and banana request notes</td><td><code>reports.note</code>, <code>approvalRequests.note</code>, <code>bananaRequests.note</code></td><td>Stay plaintext (addressed to staff or guardians); labelled in the UI</td></tr>
+<tr><td>Game state, imposter clues and guesses (free text), challenge copies</td><td><code>matches</code>, <code>matchMoves</code>, <code>gameChallenges</code></td><td>Non-goal (server-validated); labelled</td></tr>
+<tr><td>Staff rooms: moderation cards, MH Logs reports</td><td>moderationCore.ts, problemReports.ts</td><td>Stay plaintext; their pushes get sealed like all others</td></tr>
+<tr><td><code>deletions.args</code>, <code>lastError</code>: may embed row data</td><td>deletionCore.ts</td><td>Phase 0 check: confirm no content is copied; scrub if any</td></tr>
+</table></div>
+<p>Clean: there is no full-text index on content (the only <code>searchIndex</code> is <code>users.searchName</code>).
+There are no server-side LLM, translation or unfurl calls; the only outbound fetches are push, Cloudflare purge, sign-in
+key fetches, AdMob keys and Noto emoji. <code>pins</code>, <code>bookmarks</code>, <code>mentionInbox</code>,
+<code>receiptLog</code>, <code>uploads</code> and <code>fileRefs</code> hold ids and sizes only.</p>
+
+<h3>2.2 Push vendors</h3>
+<p>APNs: <code>aps.alert.{title,subtitle,body}</code> plus every <code>data</code> key as a sibling of
+<code>aps</code>: <code>senderName</code>, <code>roomName</code>, <code>content</code>, avatar URLs, ids,
+<code>mention</code>, <code>createdAt</code>, receipt proof (push.ts:212-299, notifications.ts:456-484). FCM is
+data-only (Google doesn't render it but reads all of it). Secret rooms are redacted <b>on web only</b>
+(<code>webSafeSpec</code>); APNs and FCM get the full text. VoIP (voipPush.ts) carries caller name, handle, avatar and
+the room name for group calls. <code>thread-id</code>, <code>apns-collapse-id</code> and the web <code>Topic</code> header
+expose room and message ids.</p>
+
+<h3>2.3 Device at rest</h3>
+<div class="tbl"><table>
+<tr><th>Store</th><th>Holds</th><th>Problem</th></tr>
+<tr><td><code>CacheStore</code> (Documents/cache/&lt;uid&gt;)</td><td>Last 120 messages per room, room previews, polls, members, <b>outbox with unsent text and attachment bytes</b></td><td>Plain JSON, no file-protection class, backed up to iCloud and (Android) Google Drive</td></tr>
+<tr><td>iOS/macOS App Group <code>PushInbox/</code></td><td>Raw push payloads incl. text</td><td>No protection class, not excluded from backup</td></tr>
+<tr><td>Android <code>filesDir/push_inbox</code>, <code>ROOM_PREFS</code></td><td>Raw pushes; the last lines per room</td><td>No <code>allowBackup</code> / <code>dataExtractionRules</code> anywhere, so Auto Backup is on by default</td></tr>
+<tr><td><code>transcripts.json</code>, <code>translations.json</code> (App Support)</td><td>Text derived from messages</td><td>Backed up on iOS (the <code>brain_store.dart</code> comment saying App Support is excluded is wrong on iOS; verify)</td></tr>
+<tr><td>Media caches (cache_manager, audio/video/document caches)</td><td>Media bytes</td><td>Will hold decrypted media: must stay out of backups and be evictable</td></tr>
+<tr><td><code>diagnostics/*.ndjson</code> (Documents)</td><td>Redacted events, <code>deviceId</code></td><td>Backed up; fine content-wise (key-based redactor covers <code>ct</code>)</td></tr>
+<tr><td>Linux <code>secure_store.json</code></td><td>Every "secure storage" secret</td><td>Plaintext JSON at 0600. Any key stored through flutter_secure_storage lands here</td></tr>
+<tr><td>iOS keychain</td><td>Session, device id and secret</td><td>No iOS <code>keychain-access-groups</code>: the NSE and share extension cannot read keychain items today</td></tr>
+<tr><td>Continue key</td><td>Sign-in credential, synced via iCloud Keychain / Google Password Manager</td><td>Fine for sign-in. E2EE keys must <b>never</b> use this path</td></tr>
+</table></div>
+<p>Also: no app-switcher privacy snapshot, no screenshot block outside secret/view-once scopes, and the composer has
+keyboard learning on (no <code>enableIMEPersonalizedLearning: false</code>). Copied text (including the recovery
+phrase) syncs over Universal Clipboard and never clears. CallKit puts caller and room names into Phone Recents
+(<code>includesCallsInRecents</code> defaults true). INInteraction donations and Android conversation shortcuts give room
+and person names to the OS (not message text).</p>
+
+<h3>2.4 Third parties that see content or IPs</h3>
+<div class="tbl"><table>
+<tr><th>Who</th><th>What</th><th>Plan</th></tr>
+<tr><td>Linked websites</td><td>Every recipient's IP, fetched with a <code>facebookexternalhit</code> UA (link_preview_service.dart)</td><td>Sender-built previews inside <code>ct</code>; setting to turn off</td></tr>
+<tr><td>Apple MapKit, Google Maps SDK, OpenFreeMap</td><td>Coordinates of every location bubble rendered</td><td>Sender-rendered snapshot inside <code>ct</code>; the live map loads only when opened</td></tr>
+<tr><td>KLIPY</td><td>Search queries, plus a stable pseudonymous id <code>sha256('monkeyhub-klipy:'+userId)</code>; ad tiles in a WebView</td><td>Replace with a random per-install id; the GIF URL moves inside <code>ct</code></td></tr>
+<tr><td>Google STUN</td><td>IP and call timing</td><td>Self-hosted STUN on the VPS (negligible load)</td></tr>
+<tr><td>RevenueCat, AdMob</td><td>userId, purchases; non-personalized ads</td><td>No content; unchanged</td></tr>
+<tr><td>No analytics or crash SDKs</td><td>-</td><td>Keep it that way (checklist rule)</td></tr>
+<tr><td>On-device only (good)</td><td>Translation (Gemma), transcripts (Apple Speech, whisper.cpp)</td><td>Caches move into the encrypted store</td></tr>
+</table></div>
+
+<h3>2.5 Metadata the server still sees after E2EE (stated, not hidden)</h3>
+<p>Who is in which room; who sent each message and when; message type and size bucket; typing; presence and last seen;
+read and delivery receipts (<code>roomReceipts</code>, <code>receiptMoves</code>); which device is active
+(<code>deviceEngagement</code>); mute state; call log (peer, duration, outcome, quality samples) and call participants;
+game state; blob sizes; IP addresses (via Cloudflare). These drive routing, vanish timers, push suppression and
+abuse limits.</p>
+
+<h2 id="goals">3. Goals and non-goals</h2>
 <div class="grid2">
 <div class="card"><h3>Goals</h3><ul>
-<li>The server, Cloudflare and anyone with a database dump cannot read message text, captions, files, photos, video,
-voice, locations, reply snippets or file names.</li>
-<li><strong>Forward secrecy and post-compromise security</strong> per room.</li>
-<li>Every device is a full participant, with nothing like a "primary phone". Mac, iPhone, Android, Windows, Linux and
-web each hold their own keys.</li>
-<li>A new device can read past history (opt-out), using a key only the user holds (§10).</li>
-<li><strong>No slower</strong> than today on any measured path, and faster where E2EE lets us ship inline thumbnails (§11).</li>
-<li>Backend cost at or below today's budgets, with zero idle cost.</li>
+<li>Content of every chat (DMs, groups, secret rooms, vanish) is E2EE <b>by default</b>, with no opt-in "secret mode".</li>
+<li>Covered: text, media, voice, files, locations, previews, reply snippets, filenames, polls, reactions, scheduled sends, room names and avatars, moments and comments, call keys, and private per-user data.</li>
+<li>The server cannot add a device to anyone's account or chat without that user's existing device or recovery phrase.</li>
+<li>Forward secrecy and post-compromise security per room; hybrid post-quantum from day one if the phase 0 gate passes.</li>
+<li>Every device is a full peer (no primary phone), and a new device can read past history (opt-out).</li>
+<li>Apple, Google and backups see no content and no names.</li>
+<li>No slower than today on any measured path; zero idle backend cost.</li>
+<li>No E2EE row can ever dangle (§7).</li>
 </ul></div>
-<div class="card"><h3>Non-goals (stated in the UI)</h3><ul>
-<li><strong>Metadata:</strong> who talks to whom and when, room membership, sizes and timing. The server needs them
-to route.</li>
-<li><strong>Games:</strong> the server validates moves and keeps hidden state. Move bubbles say so.</li>
-<li><strong>System and staff rooms:</strong> MH Logs, moderation and problem reports.</li>
-<li><strong>Public profile:</strong> name, handle and avatar. Friends-only, but server-readable.</li>
-<li>Stories/moments and room names/avatars are not covered in v1 (phase 4).</li>
-<li>Old plaintext history is not re-encrypted. It stays as it is, and a purge is a separate question (§17).</li>
+<div class="card"><h3>Non-goals (said in the UI)</h3><ul>
+<li>Metadata in §2.5. Sealed sender is rejected: blocks, rate limits, receipts and moderation need the sender, and the authenticated socket reveals it anyway.</li>
+<li>Games: the server validates moves. Move bubbles say "not end-to-end encrypted".</li>
+<li>Staff rooms (MH Logs, moderation): plaintext by design. Their pushes are still sealed from Apple and Google.</li>
+<li>Public profile handle (for discovery). Name and avatar become friends-only encrypted in phase 4.</li>
+<li>Old plaintext history: not re-encrypted; an opt-in purge is offered (§23).</li>
+<li>A compromised, unlocked device.</li>
 </ul></div>
 </div>
 
-<!-- ───────────────────────────────────────────── -->
-<h2 id="protocol">3. Protocol choice</h2>
+<h2 id="protocol">4. Protocol and identity</h2>
+<h3>4.1 MLS via OpenMLS (unchanged)</h3>
 <div class="tbl"><table>
 <tr><th></th><th>MLS (OpenMLS)</th><th>Signal (libsignal)</th><th>Per-message key wrapped per device</th></tr>
-<tr><td>Licence</td><td><span class="tag ok">MIT</span></td><td><span class="tag x">AGPL-3.0</span>: incompatible with a closed-source store app</td><td>n/a</td></tr>
+<tr><td>Licence</td><td>MIT</td><td>AGPL-3.0: incompatible with a closed store app</td><td>n/a</td></tr>
 <tr><td>Multi-device</td><td>Native: devices are leaves</td><td>Per-device sessions, n×m fan-out</td><td>Wrap per device per message</td></tr>
-<tr><td>Group cost of a send</td><td>O(1): one ciphertext</td><td>O(1) with Sender Keys, but key distribution is O(n)</td><td>O(devices) wraps every message</td></tr>
-<tr><td>Membership change</td><td>O(log n) commit</td><td>O(n) sender-key redistribution</td><td>Nothing (no FS)</td></tr>
-<tr><td>FS / PCS</td><td>Yes / yes</td><td>Yes / yes (1:1), weaker in groups</td><td>No / no</td></tr>
-<tr><td>Ordering needed</td><td>Commits must be linear per group</td><td>None</td><td>None</td></tr>
-<tr><td>Web</td><td>Compiles to wasm</td><td>Has wasm</td><td>WebCrypto</td></tr>
-<tr><td>PQ path</td><td>X-Wing ciphersuite</td><td>PQXDH</td><td>Manual</td></tr>
+<tr><td>Group send</td><td>O(1) ciphertext</td><td>O(1) with Sender Keys; O(n) redistribution</td><td>O(devices) per message</td></tr>
+<tr><td>Membership change</td><td>O(log n) commit</td><td>O(n)</td><td>None (no FS)</td></tr>
+<tr><td>FS / PCS</td><td>Yes / yes</td><td>Yes / weaker in groups</td><td>No / no</td></tr>
+<tr><td>Ordering</td><td>Linear commits per group (free with Convex)</td><td>None</td><td>None</td></tr>
 </table></div>
-<p><strong>Ciphersuite:</strong> <code>MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519</code>, which uses hardware AES
-on every target. Hybrid PQ (X-Wing) comes in phase 4 once OpenMLS ships it as stable; suites are per group, so a room
-upgrades with one commit.</p>
-<p><strong>Ordering is free here.</strong> MLS's hard part is a delivery service that never accepts two commits for
-the same epoch. A Convex mutation is a serializable transaction, so <code>mls.commit</code> accepts a commit only if
-<code>commit.epoch == group.epoch</code>. Exactly one writer wins, and the loser re-fetches, rebases and retries.</p>
+<p><b>Ciphersuite.</b> Target: the hybrid X-Wing (X25519 + ML-KEM-768) suite, if the pinned OpenMLS ships it stable with
+its crypto provider. <b>Phase 0 gate:</b> if it does and the bench passes, every group starts PQ. Otherwise start on
+<code>MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519</code> and upgrade each group with one ReInit later; suites are per
+group. Media and push use AES-256-GCM (symmetric, already quantum-safe at 256 bits).</p>
+<p><b>Ordering is free.</b> <code>mls.commit</code> accepts a commit only if <code>commit.epoch == group.epoch</code>
+inside one serializable mutation. One writer wins; the loser re-fetches, rebases and retries.</p>
 
-<!-- ───────────────────────────────────────────── -->
-<h2 id="arch">4. Architecture</h2>
+<h3>4.2 Account signing key (new): the server cannot add devices</h3>
+<p>Each account has one <b>ASK</b> (Ed25519). The ASK signs every device's MLS credential: <code>sig(ASK, userId ‖
+deviceKeyPublic ‖ createdAt)</code>. Clients accept a leaf, key package or sealed signal only if its credential chains to
+the user's pinned ASK.</p>
+<ul>
+<li><b>Where the ASK lives.</b> On each of the user's devices (this-device-only keychain), and wrapped under the
+recovery phrase (§14). A new device gets it through device link, so linking is the only way a device becomes "you".</li>
+<li><b>Safety number = per person, not per device.</b> Derived from both ASKs. Adding a Mac does <b>not</b> change it,
+which fixes the "security code changed" noise that trains people to ignore it. It changes only when an account resets
+without recovery, and then every chat shows a clear notice.</li>
+<li><b>Device add notices.</b> "Ayşe added a device (Mac, 2 min ago)" appears as a local system line in your chats with
+her, derived from the signed device list, not from the server's word.</li>
+<li><b>Verification.</b> QR scan or compare the number. Verified contacts get a badge; an ASK change on a verified
+contact blocks sending until you acknowledge it.</li>
+<li><b>Key transparency (phase 3).</b> An append-only Merkle log of (user → ASK) changes. Clients check inclusion and
+consistency and gossip roots between devices in shared chats, so a split view (a different ASK shown to different
+people) is detectable without trusting the server.</li>
+</ul>
+
+<h2 id="arch">5. Architecture</h2>
 <pre>
- ┌──────────── device ─────────────────────────────────────────┐
- │ Flutter UI ── ChatRepository ── E2ee (Dart facade)          │
- │                                   │ flutter_rust_bridge      │
- │                                   ▼  (worker threads)        │
- │                    mh_crypto (Rust) = OpenMLS + media AEAD  │
- │                                   │                          │
- │                    keystore.sqlite (App Group / app data)    │
- │                     ▲ shared with iOS/macOS NSE, Android     │
- │                     │ FCM service (JNI), web worker (wasm)   │
- │ CacheStore: decrypted plaintext, OS file protection          │
- └──────────────────────────┬──────────────────────────────────┘
+ ┌──────────── device ──────────────────────────────────────────┐
+ │ Flutter UI ── ChatRepository ── E2ee (Dart facade, lib/e2ee) │
+ │                                   │ flutter_rust_bridge 2.11.1│
+ │                                   ▼  (worker threads)         │
+ │      convex_flutter Rust crate + mh_crypto modules            │
+ │      (OpenMLS, HPKE, AES-GCM STREAM, rusqlite)                │
+ │                                   │                           │
+ │      keystore.sqlite: group state, device key, ASK, KPs       │
+ │      store.sqlite: decrypted cache, outbox, FTS (later)       │
+ │        both encrypted with a this-device-only key (keychain)  │
+ │        App Group on iOS/macOS so the NSE and share ext read it│
+ └──────────────────────────┬───────────────────────────────────┘
                             │ websocket (unchanged)
- ┌──────────── Convex ──────▼──────────────────────────────────┐
- │ messages.ct (bytes)   mlsGroups (epoch, GroupInfo)          │
- │ mlsCommits (room, epoch)  mlsWelcomes (device)               │
- │ deviceKeys / keyPackages  epochBackups (per user, wrapped)  │
- │ storage: encrypted blobs only                                │
+ ┌──────────── Convex ──────▼───────────────────────────────────┐
+ │ messages.ct (bytes)  mlsGroups  mlsCommits  mlsLeaves         │
+ │ mlsWelcomes  e2eeAccounts  e2eeDevices  e2eeKeyPackages       │
+ │ e2eeHistoryKeys   userDevices.pushKey   storage: ciphertext   │
+ │ No keys. No crypto except sealing push envelopes (AES-GCM).   │
  └──────────────────────────────────────────────────────────────┘
 </pre>
 <ul>
-<li><strong>One Rust crate, <code>mh_crypto</code></strong>, built for iOS, macOS, Android, Windows, Linux and wasm. It
-reuses the <code>convex_flutter</code> Rust build setup (vendored, patched; see memory: never pub-upgrade blindly).</li>
-<li><strong>The keystore is SQLite</strong> (WAL mode) holding MLS group state, the device identity key and the
-key-package private keys.
-  <ul>
-  <li>iOS/macOS: in the App Group container, so the notification extension can read it.</li>
-  <li>Android: app-private storage.</li>
-  <li>Windows: DPAPI-wrapped key.</li>
-  <li>Linux: the existing 0600 file approach, used for the wrapping key.</li>
-  <li>Web: IndexedDB, wrapped by a non-extractable WebCrypto key.</li>
-  </ul></li>
-<li><strong>The Dart facade</strong> (<code>lib/e2ee/</code>) is the only thing <code>ChatRepository</code> calls:
-<code>encrypt(roomId, payload)</code>, <code>decrypt(roomId, ct)</code>, <code>ensureGroup(roomId)</code> and
-<code>processCommits(roomId)</code>. Every call is async and never runs on the UI isolate.</li>
-<li><strong>The server never does crypto.</strong> It stores bytes, enforces epoch order and membership, and fans out.
-It does less work than today: no filter, no link regex, no preview building.</li>
+<li><b>One Rust crate.</b> The audit found <code>third_party/convex_flutter/rust</code> is a single crate (no
+workspace) with frb 2.11.1 and Cargokit for every native target. <code>mh_crypto</code> goes in as modules of that same
+crate: one native lib, one build pipeline, same pins. Splitting into a workspace is a later refactor, not a
+prerequisite.</li>
+<li><b>Web.</b> <code>convex_flutter</code> on web is pure Dart (no wasm today). E2EE on web needs frb's wasm mode for
+<code>mh_crypto</code> alone. A phase 0 spike decides (§23).</li>
+<li><b>Keystore.</b> SQLite (WAL) via rusqlite, encrypted at page level with a key from the keychain
+(<code>ThisDeviceOnly</code>, never synced). Locations: iOS/macOS App Group; Android app-private storage, with the key
+in Android Keystore; Windows DPAPI; Linux Secret Service when present, otherwise a 0600 file (the Devices screen says
+so); web IndexedDB wrapped by a non-extractable WebCrypto key.</li>
+<li><b>The Dart facade</b> is the only thing <code>ChatRepository</code> calls: <code>encrypt</code>,
+<code>decrypt</code>, <code>ensureGroup</code>, <code>processCommits</code>, <code>seal</code>/<code>open</code>
+(signals), <code>sealBlob</code>/<code>openBlob</code>. All async, never on the UI isolate.</li>
+<li><b>Hook points</b> (from the audit): send funnels into <code>ChatRepository._send</code> (:4364). Receive:
+<code>_parseLiveWindow</code> (:6185) plus <code>listBefore/After/Around</code>, <code>getThread*</code>, push stubs
+(<code>_stubFromPush</code>) and <code>loadMessages</code>. Decrypt at parse time and keep <code>ct</code> on the raw map
+(<code>_lastLiveRaw</code> identity reuse keeps working). Senders that bypass the repository: the share extension,
+Android share intake, friend-request drafts, scheduled sends, feed/comments.</li>
 </ul>
 
-<!-- ───────────────────────────────────────────── -->
-<h2 id="data">5. Data model</h2>
-<h3>New tables (each needs a reference rule and a retention line, R14)</h3>
+<h2 id="data">6. Data model</h2>
+<h3>6.1 New tables</h3>
+<p>Byte columns are <code>v.bytes()</code> (never base64, never <code>v.string()</code>), so they also stay clear of the
+merge test's <code>*Key/*Hash</code> string pattern.</p>
 <div class="tbl"><table>
-<tr><th>Table</th><th>Row</th><th>Index</th><th>Growth / retention</th></tr>
-<tr><td><code>deviceKeys</code></td><td>userId, deviceId, identity public key (Ed25519), credential, createdAt, revokedAt</td><td>by_user, by_device</td><td>1 per device, cascades with <code>userDevices</code>/session revoke</td></tr>
-<tr><td><code>keyPackages</code></td><td>deviceId, kp bytes (~300 B), lastResort</td><td>by_device</td><td>Up to 100 per device; deleted when claimed; the device refills below 20</td></tr>
-<tr><td><code>mlsGroups</code></td><td>roomId, epoch, groupInfo bytes, suite, pendingRemovals[]</td><td>by_room</td><td>1 per room, cascades with room. A side table, never on <code>rooms</code> (R1/R11)</td></tr>
-<tr><td><code>mlsCommits</code></td><td>roomId, epoch, commit bytes, senderDeviceId</td><td>by_room_epoch</td><td>Swept after 60 days; an older device rejoins by external commit</td></tr>
-<tr><td><code>mlsWelcomes</code></td><td>targetDeviceId, roomId, welcome bytes</td><td>by_target</td><td>Deleted when consumed; swept after 30 days</td></tr>
-<tr><td><code>epochBackups</code></td><td>userId, roomId, epoch, wrapped epoch secret (~80 B)</td><td>by_user_room_epoch</td><td>Cascades with room/user; optional per user (§10)</td></tr>
-<tr><td><code>reportFranks</code></td><td>messageId, frank commitment (32 B)</td><td>by_message</td><td>Stored on the message row itself (no extra table) if the column budget allows</td></tr>
-</table></div>
-<h3>Changes to <code>messages</code></h3>
-<ul>
-<li><strong>Add:</strong> <code>e2ee: 1</code> (version), <code>ct: v.bytes()</code> (an MLS PrivateMessage, not base64),
-<code>epoch</code>, <code>frank</code> (32 B commitment), and <code>hasLink</code> (client-declared).</li>
-<li><strong>Empty when <code>e2ee</code> is set:</strong> <code>content</code>, <code>formatting</code>,
-<code>replyToPreview</code>, <code>fileName</code>, <code>mimeType</code>, <code>mediaWidth/Height</code>,
-<code>mediaDurationMs</code>, <code>latitude/longitude</code>, <code>mediaUrl</code> (GIF). They all move inside the
-ciphertext.</li>
-<li><strong>Stay plaintext, because the server needs them:</strong> <code>type</code>, <code>galleryBucket</code>,
-<code>mediaStorageId</code>/<code>posterStorageId</code> (blob refs for <code>fileRefs</code>, quotas and the reaper),
-<code>expiresAt</code>/<code>vanishUntil</code>, view-once flags, <code>mentions[].userId</code>,
-<code>replyToId</code>/<code>rootId</code>, <code>clientId</code>, <code>seq</code> and <code>albumId</code>.</li>
-<li><strong>Plaintext payload</strong> (inside <code>ct</code>, protobuf): text, formatting, reply snippet, media
-{key, digest, mime, dims, duration, name, thumbhash}, location, GIF url, sticker ref, and the
-<code>frankKey</code>.</li>
-</ul>
-
-<!-- ───────────────────────────────────────────── -->
-<h2 id="flows">6. Flows</h2>
-<h3>6.1 Device registration (once per install)</h3>
-<ol>
-<li><code>DeviceIdentity.ensure()</code> (exists) gives the deviceId. <code>mh_crypto</code> generates an Ed25519
-identity key in the keystore.</li>
-<li><code>e2ee.registerDevice</code> writes 1 <code>deviceKeys</code> row and inserts 100 key packages in one mutation
-(1 read, 101 writes, once).</li>
-<li>It piggybacks on the existing <code>registerDevice</code> / <code>deviceLogin</code> flow. Nothing is added to the
-boot path: it runs post-frame, like <code>RecoveryGate</code>.</li>
-</ol>
-<h3>6.2 Creating a room or starting a DM</h3>
-<ol>
-<li>The creator claims one key package per member device (<code>e2ee.claimKeyPackages</code>, 1 read + 1 delete each,
-using the last-resort package if a device has run out).</li>
-<li>It builds the group locally and posts the commit, the GroupInfo and one welcome per device in one mutation.</li>
-<li>Recipient devices pick up welcomes on their next attach (one bounded query <code>mlsWelcomes by_target</code>,
-not a standing subscription) or when a push for that room arrives.</li>
-</ol>
-<h3>6.3 Send and receive</h3>
-<ol>
-<li><strong>Send:</strong> serialize the payload, then call <code>mh_crypto.encrypt</code> (µs). The
-<code>messages.send</code> mutation is unchanged apart from <code>ct</code> replacing <code>content</code>. The outbox
-stores the <em>plaintext</em> locally and encrypts at send time, so a retry after an epoch change re-encrypts instead
-of failing.</li>
-<li><strong>Before encrypting:</strong> if <code>mlsGroups.pendingRemovals</code> is non-empty, the sender's device
-first commits those removals (§6.5). The server rejects a send whose <code>epoch</code> is behind a pending removal, so
-a removed member never receives a new key.</li>
-<li><strong>Receive:</strong> <code>messages:list</code> delivers rows as today. For each new row: decrypt, write the
-plaintext into <code>CacheStore</code> and notify once per batch. If decrypt needs a newer epoch, fetch
-<code>mlsCommits</code> from the local epoch to the row's epoch first (one ranged read), then decrypt.</li>
-</ol>
-<h3>6.4 Chat list previews</h3>
-<p><code>listUserRooms</code> drops the server's <code>lastMessage</code> text and ships the latest message's
-<code>{id, ct, epoch}</code> instead. The client decrypts each changed preview in a batch on a worker thread and caches
-it by message id, so an unchanged room is never decrypted twice. The cost is about 0.05 ms per preview, so 200 rooms
-take about 10 ms, off the UI isolate.</p>
-<h3>6.5 Membership changes</h3>
-<ul>
-<li><strong>Add (invite accepted, join approved by a guardian, etc.):</strong> the server stays the authority on
-<em>who may</em> be in the room (<code>roomMembers</code>, guardian grants). The joiner's devices then enter with an
-<strong>external commit</strong> against the stored GroupInfo. The server accepts it only if the user is on the
-roster. This needs no online existing member.</li>
-<li><strong>Remove, leave, ban, session revoke:</strong> the server cannot commit (it holds no keys), so it is
-registered as an MLS <strong>external sender</strong> and appends a signed Remove <em>proposal</em> to
-<code>pendingRemovals</code>. The next device of any remaining member that sends or opens the room commits it.
-Until then, nobody can send to a new epoch that includes the removed member.</li>
-<li><strong>Periodic key update (PCS):</strong> a device self-updates a room only when it sends there and its leaf is
-more than 7 days old. Idle rooms cost nothing.</li>
-</ul>
-
-<!-- ───────────────────────────────────────────── -->
-<h2 id="features">7. Feature-by-feature impact</h2>
-<div class="tbl"><table>
-<tr><th>Feature</th><th>Plan</th><th>Phase</th></tr>
-<tr><td>Text, formatting, replies, edits</td><td>Inside ct. An edit is a new ct referencing the target id. Delete is unchanged (row/blob removal)</td><td>1</td></tr>
-<tr><td>Photos, video, voice, files, video notes, albums</td><td>Encrypted blobs (§9); key, digest and thumbhash inside ct</td><td>1</td></tr>
-<tr><td>Forward</td><td>Decrypt, then re-encrypt for the target room. The blob is shared as today (<code>attachShared</code>), and its key travels inside the new ct</td><td>1</td></tr>
-<tr><td>Secret rooms, vanish, expiry, view-once</td><td>Timing stays server-enforced (metadata). View-once: the server still serves the blob once, and the client deletes the key after viewing. Web/Linux app-only gating unchanged</td><td>2</td></tr>
-<tr><td>Mentions</td><td>Client sends <code>mentions[].userId</code>; the server checks room membership only</td><td>1</td></tr>
-<tr><td>Link flag / LINKS tab</td><td>Client-declared <code>hasLink</code></td><td>1</td></tr>
-<tr><td>Reactions</td><td>v1: emoji stays plaintext metadata (a documented leak). Phase 3: encrypted reaction messages, counted on the client</td><td>1 → 3</td></tr>
-<tr><td>Polls, checklists, events</td><td>Phase 3: question and choices inside ct; votes as encrypted messages; client tallies. Until then these rooms show them as "not encrypted"</td><td>3</td></tr>
-<tr><td>Scheduled messages</td><td>Encrypted at schedule time. Recipients keep past-epoch secrets for 64 epochs; if the room has moved further, the sender's device re-encrypts on its next launch before release</td><td>3</td></tr>
-<tr><td>Live location</td><td>Each patch is a fresh ct on the same row</td><td>3</td></tr>
-<tr><td>Calls</td><td>The SDP's DTLS fingerprint is signed by the device identity key and carried MLS-encrypted, so the server can no longer MITM calls. Media stays DTLS-SRTP P2P</td><td>3</td></tr>
-<tr><td>Stickers, GIFs</td><td>Pack stickers are public (a ref inside ct). KLIPY url inside ct; the host allowlist check moves to the client</td><td>1</td></tr>
-<tr><td>Games / move bubbles</td><td><strong>Not E2EE</strong> (server-validated); labelled</td><td>never</td></tr>
-<tr><td>Stories, comments, room names and avatars</td><td>Sender-key-style audience groups</td><td>4</td></tr>
-<tr><td>Local search</td><td>Now possible privately: SQLite FTS on decrypted plaintext</td><td>after 2</td></tr>
-<tr><td>Friend request note</td><td>Stays plaintext (no group exists yet)</td><td>never</td></tr>
+<tr><th>Table</th><th>Fields</th><th>Indexes</th><th>Growth</th></tr>
+<tr><td><code>e2eeAccounts</code></td><td>userId, askPublic (bytes), askVersion, createdAt, phraseWrappedAk? (bytes), phraseWrappedAsk? (bytes)</td><td>by_user</td><td>1 per user</td></tr>
+<tr><td><code>e2eeDevices</code></td><td>userId, deviceId (string, the install id), sigPublic, hpkePublic, credential (bytes, ASK-signed), platform, createdAt, revokedAt?, revokedReason?</td><td>by_user_device, by_user_live [userId, revokedAt], by_revoked [revokedAt]</td><td>1 per install; tombstoned on revoke, deleted when no leaf points at it</td></tr>
+<tr><td><code>e2eeKeyPackages</code></td><td>deviceKeyId <code>v.id("e2eeDevices")</code>, kp (≈300 B; ≈1.5 KB with PQ), lastResort</td><td>by_device</td><td>≤ 100 per device; deleted when claimed; refill below 20</td></tr>
+<tr><td><code>mlsGroups</code></td><td>roomId? <code>v.id("rooms")</code>, requestId? <code>v.id("friendships")</code> (exactly one set), status (active | retired), epoch, groupInfo (bytes), suite, pendingRemovals (number), lastCommitAt</td><td>by_room_status, by_request</td><td>1 active per room; retired ones only after a fold, reset or suite change</td></tr>
+<tr><td><code>mlsCommits</code></td><td>groupId <code>v.id("mlsGroups")</code>, epoch, commit (bytes), senderDeviceKeyId <code>v.id("e2eeDevices")</code></td><td>by_group_epoch</td><td>Swept after 60 days; an older device rejoins by external commit</td></tr>
+<tr><td><code>mlsLeaves</code></td><td>groupId <code>v.id("mlsGroups")</code>, deviceKeyId? <code>v.id("e2eeDevices")</code>, userId? <code>v.id("users")</code>, leafIndex, removalPending</td><td>by_group, by_device, by_user, by_group_pending</td><td>1 per (group, device). This is the server's view of the tree, so it can enforce the roster</td></tr>
+<tr><td><code>mlsWelcomes</code></td><td>targetDeviceKeyId <code>v.id("e2eeDevices")</code>, groupId <code>v.id("mlsGroups")</code>, welcome (bytes), createdAt</td><td>by_target, by_group, by_created</td><td>Deleted when consumed; swept after 30 days</td></tr>
+<tr><td><code>e2eeHistoryKeys</code></td><td>userId, groupId <code>v.id("mlsGroups")</code>, epoch, wrapped (≈80 B)</td><td>by_user_group_epoch, by_group</td><td>1 per user per epoch; epochs change on membership/updates only</td></tr>
 </table></div>
 
-<!-- ───────────────────────────────────────────── -->
-<h2 id="push">8. Push</h2>
-<p>Pushes carry <strong>ciphertext, not text</strong>. A push contains <code>{roomId, messageId, epoch, ct}</code>
-when <code>ct</code> is 3 KB or less (APNs caps at 4 KB; nearly every text fits). Otherwise it contains
-<code>{roomId, messageId, fetch:1}</code>, and the extension fetches the row through an authenticated HTTP endpoint that
-uses the existing <code>rcptSig</code> token pattern.</p>
-<div class="tbl"><table>
-<tr><th>Platform</th><th>Decrypts in</th><th>Notes</th></tr>
-<tr><td>iOS, macOS</td><td>The NSE links <code>mh_crypto</code> and opens the App Group keystore</td><td>Already stages the payload for <code>takePushedMessages</code>, which now stages plaintext after decrypt. Memory cap 24 MB: OpenMLS + SQLite is about 4 MB. On failure, show "New message"</td></tr>
-<tr><td>Android</td><td><code>CallFcmService.onMessageReceived</code> → JNI → <code>mh_crypto</code></td><td><code>ChatNotifications</code> builds the MessagingStyle from the decrypted body</td></tr>
-<tr><td>Web</td><td><code>mh-push-sw.js</code> + wasm</td><td>The service worker reads the IndexedDB keystore. Secret rooms stay app-only</td></tr>
-<tr><td>Windows, Linux</td><td>Live socket (no push today)</td><td>Nothing new</td></tr>
-</table></div>
+<h3>6.2 Changes to existing tables</h3>
 <ul>
-<li><strong>Single writer per state:</strong> the extension and the app share one SQLite keystore with WAL and a
-per-group row lock. The extension may advance epochs (process commits) but never creates commits; only the app does.
-The app re-reads group state on resume.</li>
-<li><strong>The server alert body</strong> becomes a localized fallback ("New message"), sent with
-<code>mutable-content</code> so the extension replaces it. Mentions keep the "mentioned you" prefix, derived from the
-plaintext <code>mentions[]</code>.</li>
-<li><strong>Burst rule</strong> (<code>alertBurst.ts</code>) is unchanged: it is timing only. Open item: the inventory
-found the macOS project embedding the NSE while <code>alertBurst.ts</code> says the Mac has none. Resolve that before
-phase 1.</li>
+<li><b><code>messages</code></b>, add: <code>e2ee?: 1</code>, <code>ct?: bytes</code> (an MLS PrivateMessage with
+Padmé-padded plaintext), <code>mlsGroupId?: v.id("mlsGroups")</code>, <code>epoch?</code>, <code>frank?: bytes</code> (32 B).
+No new index (R13: there are already 13). All crypto columns live on the row itself, so the hand-written
+<code>removeMessageImmediate</code> needs no change.</li>
+<li><b>Empty on e2ee rows</b> (<code>content</code> is required, so it holds <code>""</code>): formatting,
+replyToPreview, fileName, mimeType, media dims and duration, latitude/longitude/accuracy, mediaUrl, mediaPreviewUrl,
+mediaRef, stickerFormat, <code>mentions[].username</code>.</li>
+<li><b>Stay plaintext</b> (the server needs them): type, galleryBucket, hasLink (declared),
+mediaStorageId/posterStorageId/stickerStorageId (refs for fileRefs, quotas, reaper), stickerId (public packs),
+<code>fileSize</code> (bucketed to Padmé sizes; the quota uses <code>uploads.size</code>), expiresAt/vanishUntil,
+view-once flags, live-share timing, mentions[].userId, mentionsEveryone, replyToId/rootId, albumId, clientId, seq,
+gameMove (non-goal).</li>
+<li><b><code>userDevices.pushKey?: bytes</code></b> (32 B, generated on the device): seals the push envelope (§10). It
+lives on the push row because it has exactly the push token's lifetime.</li>
+<li><b><code>friendRequestMessages.ct</code></b>, <b><code>friendships.initialCt</code></b>: request messages in the
+request group (§8.4).</li>
+<li><b>Phase 2/3:</b> <code>scheduledMessages.ct</code>, <code>chatFolders.nameCt</code>,
+<code>userExpressions.ct</code>, <code>reactions.ct</code>, <code>messageInteractions.ct</code>, room name/avatar in the
+group context, <code>moments.ct</code>, <code>momentComments.ct</code>.</li>
 </ul>
+<p><b>Plaintext payload inside <code>ct</code></b> (protobuf, versioned): text, formatting, reply snippet, mentions
+display, media {key, digest, mime, dims, duration, name, thumbhash, micro-preview ≤ 2 KB}, link preview {url, title,
+description, image as an inline encrypted blob}, location {lat, lng, accuracy, snapshot}, GIF url, sticker ref,
+frankKey.</p>
 
-<!-- ───────────────────────────────────────────── -->
-<h2 id="media">9. Media</h2>
-<ul>
-<li><strong>Per-file random 256-bit key</strong>, using chunked AEAD (AES-256-GCM in 64 KB segments, each with its own
-nonce and index, STREAM construction). This allows progressive video playback and HTTP range requests from the
-existing Cloudflare/Convex URLs.</li>
-<li><strong>Encrypt while uploading</strong> (streaming, no second copy in memory). Encrypt <em>after</em> the existing
-client shrink/compress. Compressing encrypted bytes is useless, so compress first and encrypt second.</li>
-<li><strong>Integrity:</strong> the SHA-256 of the ciphertext goes inside ct and is checked before display.</li>
-<li><strong>Thumbhash inline</strong> (about 30 bytes) inside ct, plus, for images, a micro-preview of at most 2 KB. The
-bubble paints an exact-aspect blurred preview before the blob arrives, which is faster than today (there is no
-thumbnail at all now).</li>
-<li><strong>Dedup and forwarding:</strong> one blob, one key; forwarding reuses both.</li>
-<li><strong>Server-side quotas, reaper and refs are unchanged:</strong> they work on <code>storageId</code> and size,
-never on bytes.</li>
-<li><strong>Avatars:</strong> stay public (profile non-goal). Their 326 KB size is a separate fix (handbook budget:
-20 KB thumbnails).</li>
-</ul>
-
-<!-- ───────────────────────────────────────────── -->
-<h2 id="history">10. Multi-device and history</h2>
-<p>MLS on its own gives a new device no history. That is unacceptable for an app people use on a Mac and a phone at
-the same time, so:</p>
-<ul>
-<li><strong>The account archive key (AK)</strong> is a random 256-bit key per account. Each time a device enters an
-epoch, it uploads that epoch's <code>encryption_secret</code> wrapped under AK into <code>epochBackups</code>. The cost
-is one small write per epoch per user. Epochs change only on membership or key updates, not per message.</li>
-<li><strong>A new device gets AK in one of two ways:</strong>
-  <ul>
-  <li><strong>Device link (default):</strong> the existing <code>deviceLoginRequests</code> approval. The approving
-  device sends AK to the new device's identity key, sealed with HPKE.</li>
-  <li><strong>Recovery phrase:</strong> AK is also stored wrapped under HKDF(phrase, "mh-archive-v1"). The phrase is
-  about 132 bits of entropy, so no password stretching is needed. This is a different derivation from the
-  password-reset hash, so the server's stored hash reveals nothing. A phrase rotation re-wraps AK.</li>
-  </ul></li>
-<li><strong>History download:</strong> the new device downloads <code>epochBackups</code>, decrypts the server history
-it needs (lazily, per room on open), then joins the current epoch by external commit.</li>
-<li><strong>Trade-off, stated plainly:</strong> AK plus a server dump gives full history. That is the same model as
-WhatsApp and Matrix backups. There is a per-user setting, "Keep history on new devices", default <em>on</em>. Turning
-it off deletes that user's <code>epochBackups</code>.</li>
-<li><strong>Child accounts</strong> have no recovery phrase, so AK comes only through device link from an already-paired
-device. Guardian pairing is unchanged.</li>
-</ul>
-
-<!-- ───────────────────────────────────────────── -->
-<h2 id="speed">11. Speed: the rules that keep it fast</h2>
-<div class="grid2">
-<div class="card"><h3>Rules</h3><ol>
-<li><strong>Boot never decrypts.</strong> <code>CacheStore</code> holds decrypted plaintext, so the local-first open
-(2026-11-15) is unchanged.</li>
-<li>All crypto runs in Rust on worker threads. The UI isolate only awaits.</li>
-<li>Decrypt once per message id; results go to the cache. Scrolling never decrypts.</li>
-<li>Batch decrypts per delivery, with one <code>notifyListeners</code> per batch.</li>
-<li>Commits are fetched lazily (on open, push or epoch gap), never from a standing subscription.</li>
-<li>Key-package refill, epoch backup and self-update run post-frame and coalesced.</li>
-<li>Store ciphertext as <code>v.bytes</code>, never base64 (saves a third of the wire size).</li>
-</ol></div>
-<div class="card"><h3>Expected numbers (Apple A15 / mid Android)</h3>
-<div class="tbl"><table>
-<tr><th>Op</th><th>Cost</th></tr>
-<tr><td>Encrypt/decrypt a text</td><td>~10–30 µs</td></tr>
-<tr><td>200 chat list previews</td><td>~10 ms, off the UI thread</td></tr>
-<tr><td>Commit, 50-device group</td><td>~2 ms</td></tr>
-<tr><td>AES-GCM media</td><td>&gt; 1 GB/s (hardware)</td></tr>
-<tr><td>NSE decrypt incl. keystore open</td><td>&lt; 30 ms target</td></tr>
-<tr><td>Wire overhead per message</td><td>~120 B (framing, tag, signature)</td></tr>
-</table></div>
-<p>Measured in phase 0 with a bench harness; the targets above go in §18 once measured.</p></div>
+<h2 id="refs">7. Reference integrity: no E2EE row can ever dangle</h2>
+<p>Convex has no foreign keys. Integrity here rests on four mechanisms, each with a test: <code>REFERENCE_RULES</code>
+(referenceRules.test.ts), the deletion plans (deletionPlans.test.ts), <code>MERGE_RULES</code> +
+<code>STRING_ID_FIELDS</code> (accountMergeRules.test.ts, accountMerge.test.ts <code>leftovers()</code>), and the
+weekly scan (integrity.ts). <b>All four only see <code>v.id</code> fields.</b> So the design rule is:</p>
+<div class="verdict">
+<p><b>Rule E1.</b> Every E2EE relationship is a <code>v.id</code>. The only string id is <code>e2eeDevices.deviceId</code>
+(the install id), and nothing hangs off it: children reference <code>e2eeDevices._id</code>.</p>
+<p><b>Rule E2.</b> E2EE device lifetime = session lifetime, enforced in <b>one</b> place: a <code>dbHooks.ts</code>
+hook on <code>sessions</code>. When a session gets <code>revokedAt</code> and no other live session has that
+(user, deviceId), the device is revoked in the same transaction (R9). This covers all about 11 device-ending paths
+(sign-out, sign-out-others, mint supersede and evict, idle expiry, account deletion, <code>clearDeviceToken</code>,
+<code>removeOtherDevices</code>, the <code>upsertDevice</code> eviction), because each of them revokes sessions.
+<code>gcStaleDevices</code> doesn't, but the 90-day idle expiry revokes those sessions anyway.</p>
+<p><b>Rule E3.</b> A device revoke never deletes a leaf. A leaf stays in the tree until a member commits its removal,
+so it is flagged (<code>removalPending</code>), and only then deleted. The device row is a tombstone until its last
+leaf is gone.</p>
+<p><b>Rule E4.</b> Per-message crypto data lives on the message row. No side table hangs off <code>messages</code>,
+because message deletion is hand-written and would not clean it.</p>
 </div>
 
-<!-- ───────────────────────────────────────────── -->
-<h2 id="cost">12. Backend cost table (R17)</h2>
-<p>N = room member devices, R = the user's rooms. Budgets are from handbook §5.</p>
+<h3>7.1 Per-reference rules</h3>
+<div class="tbl"><table>
+<tr><th>Reference</th><th>Rule (referenceRules)</th><th>Delete path</th><th>Merge rule</th></tr>
+<tr><td>e2eeAccounts.userId</td><td>cascade, by_user</td><td>User plan, generic</td><td>drop (the survivor's ASK stays; the loser's is retired)</td></tr>
+<tr><td>e2eeDevices.userId</td><td>cascade, by_user_device</td><td>User plan, <b>custom step <code>e2ee</code></b> (tier before parent): flag leaves, then tombstone (below)</td><td>custom <code>e2eeDevices</code>: same as revoke (the loser's sessions are dropped anyway)</td></tr>
+<tr><td>e2eeKeyPackages.deviceKeyId</td><td>cascade, by_device</td><td>Revoke hook deletes inline (≤ 100 rows); device GC sweeps any rest</td><td>via device</td></tr>
+<tr><td>mlsWelcomes.targetDeviceKeyId</td><td>cascade, by_target</td><td>Revoke hook</td><td>via device</td></tr>
+<tr><td>mlsWelcomes.groupId</td><td>cascade, by_group</td><td>Group delete</td><td>via group</td></tr>
+<tr><td>mlsGroups.roomId</td><td>cascade, by_room_status</td><td>Room plan, generic (rows) + <b>custom step</b> that pages each group's commits, leaves, welcomes and history keys first</td><td>DM fold: custom <code>mlsFold</code>, repoint to survivor room with <code>status: retired</code></td></tr>
+<tr><td>mlsGroups.requestId</td><td>cascade, by_request</td><td>Request deleted or declined: delete group; accepted: repoint to room (§8.4)</td><td>friendships are user-keyed: follows <code>friendships</code> rule</td></tr>
+<tr><td>mlsCommits.groupId</td><td>cascade, by_group_epoch</td><td>Group step</td><td>via group</td></tr>
+<tr><td>mlsCommits.senderDeviceKeyId</td><td>history</td><td>Kept dead on purpose (audit of who committed); swept at 60 days</td><td>-</td></tr>
+<tr><td>mlsLeaves.groupId</td><td>cascade, by_group</td><td>Group step</td><td>via group</td></tr>
+<tr><td>mlsLeaves.deviceKeyId</td><td>setNull, by_device, <b>claimed</b> by the custom <code>e2ee</code> step, which sets <code>removalPending</code> in the same patch (a bare setNull would lose that)</td><td>Account deletion only. Revoke keeps the id</td><td>custom</td></tr>
+<tr><td>mlsLeaves.userId</td><td>setNull, by_user (claimed by the same step)</td><td>Same</td><td>repoint for live devices; pending for the loser's</td></tr>
+<tr><td>e2eeHistoryKeys.userId</td><td>cascade, by_user_group_epoch</td><td>User plan, generic</td><td>custom: re-wrapped client-side if the merging device holds both archive keys, otherwise dropped (merge UI says so)</td></tr>
+<tr><td>e2eeHistoryKeys.groupId</td><td>cascade, by_group</td><td>Group step</td><td>via group</td></tr>
+<tr><td>messages.mlsGroupId</td><td>softRef (no index; R13)</td><td>Groups are deleted only with their room, after its messages</td><td>via fold repoint</td></tr>
+</table></div>
+
+<h3>7.2 Every place that must change, as a checklist</h3>
+<ol>
+<li><b>schema.ts</b>: the tables above; every cascade path has an index whose first field is the path.</li>
+<li><b>referenceRules.ts</b>: one entry per <code>v.id</code> path (14 entries above), <code>why</code> without em dashes.</li>
+<li><b>Deletion</b>: <code>deletionSteps/userSteps.ts</code> gets the <code>e2ee</code> step (claims
+<code>e2eeDevices.userId</code>, <code>mlsLeaves.deviceKeyId</code>, <code>mlsLeaves.userId</code>).
+<code>roomSteps.ts</code> gets <code>mlsGroups</code> (claims <code>mlsGroups.roomId</code>; pages children by
+<code>groupId</code> because they are not room-keyed). The request delete path covers
+<code>mlsGroups.requestId</code>. Run deletionPlans.test.ts.</li>
+<li><b>accountMergeRules.ts</b>: an entry per user/room ref. <code>STRING_ID_FIELDS</code>:
+<code>e2eeDevices.deviceId → notAnId</code>. Add <code>mlsGroups</code> to <code>ROOM_WALK_INDEX</code> for folds and
+extend <code>leftovers()</code>.</li>
+<li><b>dbHooks.ts</b>: (a) <code>sessions</code> revoke → device revoke; (b) <code>mlsLeaves</code> insert/patch/delete
+→ <code>mlsGroups.pendingRemovals</code> counter (R8, R9).</li>
+<li><b>retention.ts + crons.ts</b>: <code>gcMlsCommits</code> (60 d), <code>gcMlsWelcomes</code> (30 d),
+<code>gcE2eeDevices</code> (tombstones with zero leaves; both ends bounded:
+<code>gt("revokedAt", 0).lt(cutoff)</code>, see the "undefined sorts lowest" note), <code>gcStaleRemovals</code> (alerts
+only). Each gets a retention.test.ts case.</li>
+<li><b>integrity.ts</b>: three string-aware checks the generic scan cannot do: (1) every live
+<code>e2eeDevices</code> row has a live session for (userId, deviceId); (2) every live device's leaves are not pending,
+and every revoked device's leaves are pending; (3) roster ⇔ leaves: each room member has at least one live leaf in the
+active group, and no leaf belongs to a non-member. (3) runs page-wise and only reports.</li>
+<li><b>Membership writers</b> (<code>roomAdmin.addMembership</code>, leave, kick, ban, <code>auth.purgeUser</code>,
+merge, fold): set <code>removalPending</code> on the departing user's leaves <b>in the same transaction</b> as the
+<code>roomMembers</code>/<code>roomAccess</code> change. A test pins each writer.</li>
+<li><b>Files</b>: no new <code>_storage</code> fields; encrypted blobs reuse <code>mediaStorageId</code>/<code>posterStorageId</code>
+and the existing claim/attach/release path. The link-preview image and map snapshot ride inside <code>ct</code>, or as a
+second blob in <code>posterStorageId</code> where too big.</li>
+<li><b>Tests to run</b>: referenceRules, deletionPlans, accountMergeRules, accountMerge, integrity, retention,
+deletionTeardown, fileRefs, cdnPurge, plus the new e2ee ones (§21).</li>
+</ol>
+<div class="risk"><b>Checked, not assumed:</b> <code>restrict</code> exists as a rule kind but nothing uses it and no
+engine test proves it blocks. v2 deliberately avoids it (tombstone + claimed setNull instead), so correctness never
+depends on an untested engine path.</div>
+
+<h2 id="flows">8. Flows</h2>
+<h3>8.1 First run on a device</h3>
+<ol>
+<li><code>DeviceIdentity.ensure()</code> (exists) gives deviceId and deviceSecret. <code>mh_crypto</code> makes the
+device signature and HPKE keys in the keystore.</li>
+<li>If the account has no ASK (the first device ever): generate it, show the recovery phrase step (§14), and upload
+<code>e2eeAccounts</code>. Otherwise this device must be linked (8.2) before it can encrypt; until then it reads
+nothing and says why.</li>
+<li><code>e2ee.registerDevice</code>: 1 device row and 100 key packages in one mutation (1 read, 101 writes, once).
+It runs post-frame, like RecoveryGate, so it adds nothing to boot.</li>
+</ol>
+<h3>8.2 Device link (extends the existing QR <code>deviceLoginRequests</code> flow)</h3>
+<ol>
+<li>The new device shows the QR; the QR now also carries its HPKE public key and a 32-byte nonce. Because it travels
+in the QR, not through the server, the server cannot swap it.</li>
+<li>The approving phone signs the new device's credential with the ASK and HPKE-seals {ASK, AK} to the new device's
+key. The sealed blob is posted on the request row (new <code>sealedTransfer: bytes</code>, deleted with the row by the
+existing 3-minute sweep).</li>
+<li>The 6-digit code fallback (no camera) transfers the session only. That device then needs the recovery phrase to
+become a full E2EE device.</li>
+<li>Recovery-phrase path: no other device, so derive the wrap key from the phrase and unwrap ASK and AK from
+<code>e2eeAccounts</code>.</li>
+</ol>
+<h3>8.3 Creating a room or a DM</h3>
+<p>The creator claims one key package per member device (<code>claimKeyPackages</code>: 1 read + 1 delete each, using
+the last-resort package when a device has run out), verifies each credential against that user's pinned ASK, builds
+the group and posts the commit, GroupInfo, leaves and welcomes in one mutation. Recipients pick up welcomes on their next
+attach (one bounded <code>by_target</code> read, not a standing subscription) or when a sealed push names the room.</p>
+<h3>8.4 Friend requests (new)</h3>
+<p>The requester creates a small MLS group at request time: requester devices, recipient devices and, for a child
+recipient, the guardians' devices (the guardian relay reads request messages today and keeps working, just
+encrypted). <code>mlsGroups.requestId</code> = the <code>friendships</code> row. Request messages are
+<code>friendRequestMessages.ct</code> in that group. On accept, the server, in the same mutation that creates or links
+the room, sets <code>mlsGroups.roomId</code>, clears <code>requestId</code>, and copies the <code>ct</code> rows
+unchanged into <code>messages</code>. The accepting device's first send commits guardian removals, so guardians leave
+the DM's group. Decline or delete: the group goes with the request. No plaintext is ever written.</p>
+<h3>8.5 Send and receive</h3>
+<ul>
+<li><b>Send.</b> Serialize, pad, encrypt (µs), then <code>messages.send</code> with <code>ct</code>. The outbox stores
+plaintext in the encrypted local store and encrypts at send time, so a retry after an epoch change re-encrypts instead
+of failing.</li>
+<li><b>Gate.</b> The server rejects an application message if <code>mlsGroups.pendingRemovals &gt; 0</code> or
+<code>epoch</code> is stale. The response carries the leaves to remove; the client commits, then resends. This is rare
+and costs one extra mutation.</li>
+<li><b>Receive.</b> Decrypt each new row on a worker, write plaintext to the encrypted cache, and notify once per
+batch. On an epoch gap, fetch <code>mlsCommits</code> from the local epoch to the row's epoch (one ranged read) first.</li>
+</ul>
+<h3>8.6 Membership changes (no external sender)</h3>
+<ul>
+<li><b>Add</b> (invite accepted, guardian grant): the server stays the authority on the roster. The joiner's devices
+external-commit against the stored GroupInfo; the server accepts only if the user is on the roster, and records the
+leaves. Clients verify the new credential against the joiner's ASK.</li>
+<li><b>Remove, leave, kick, ban, device revoke:</b> the server flags the leaves (<code>removalPending</code>) in the
+same transaction as the roster change. It cannot commit (it has no keys) and does not need to: the next member device
+that sends or opens the room commits the removal (gated by 8.5). An admin kick is committed directly by the admin's
+device.</li>
+<li><b>PCS updates:</b> a device self-updates a room only when it sends there and its leaf is more than 7 days old.
+Idle rooms cost nothing.</li>
+</ul>
+<h3>8.7 Account deletion</h3>
+<p>The user plan's <code>e2ee</code> step (before parent): flags the user's leaves pending and nulls their
+<code>deviceKeyId</code>/<code>userId</code> (claimed setNull, so no dangling ids), deletes key packages and welcomes,
+then deletes <code>e2eeDevices</code>, <code>e2eeAccounts</code> and <code>e2eeHistoryKeys</code> by generic cascade.
+The remaining members' next send commits the removals.</p>
+<h3>8.8 Account merge and DM fold</h3>
+<ul>
+<li>The loser's devices are revoked (as today their sessions are dropped). Their leaves are flagged.</li>
+<li>Survivor devices join every room the survivor inherited by external commit, as a self-rescheduling batch of 25
+(R12/R16), most recently active first.</li>
+<li><b>DM fold:</b> the folded room's active group is repointed to the survivor room with <code>status: retired</code>.
+Its messages keep <code>mlsGroupId</code>, so they still decrypt (locally, or via history keys). The survivor room's
+group stays active.</li>
+<li><b>History:</b> the in-app merge runs on a device that proves both accounts. If it holds both archive keys, it
+re-wraps the loser's history keys under the survivor's AK before the server merge. If not, the merge screen says the
+loser's encrypted history will not appear on new devices.</li>
+</ul>
+<h3>8.9 Group reset (self-heal)</h3>
+<p>A device that cannot process a commit (corrupt state, fork) rejoins by external commit. If a whole group is wedged,
+any member creates a new group for the room; the old one becomes <code>retired</code> and its history stays readable.
+The same mechanism handles the X25519 → X-Wing suite upgrade.</p>
+
+<h2 id="features">9. Feature-by-feature</h2>
+<div class="tbl"><table>
+<tr><th>Feature</th><th>Plan</th><th>Phase</th></tr>
+<tr><td>Text, formatting, replies, edits</td><td>Inside <code>ct</code>. An edit is a new <code>ct</code> on the same row (with a client-side edit counter); delete is unchanged</td><td>1</td></tr>
+<tr><td>Photos, video, voice, files, video notes, albums</td><td>Encrypted blobs (§12)</td><td>1</td></tr>
+<tr><td>Forward</td><td>Client decrypts, then re-encrypts for the target; the blob and its key are reused. <code>messages.forward</code> stops reading <code>content</code></td><td>1</td></tr>
+<tr><td>Link previews</td><td>Built by the sender, inside <code>ct</code>; setting "Generate link previews"</td><td>0c</td></tr>
+<tr><td>Location (static)</td><td>Coordinates and a sender-rendered snapshot inside <code>ct</code></td><td>1</td></tr>
+<tr><td>Stickers, GIFs</td><td>Pack stickers stay public refs. The KLIPY URL is inside <code>ct</code>; the host allowlist check moves to the client</td><td>1</td></tr>
+<tr><td>Mentions</td><td>Ids only; the server checks membership; "mentioned you" comes from the plaintext <code>mentions[].userId</code></td><td>1</td></tr>
+<tr><td>Secret rooms, vanish, expiry, view-once</td><td>Timing stays server-enforced. View-once: the blob is served once and the client deletes the key after viewing</td><td>2</td></tr>
+<tr><td>Groups</td><td>As DMs; adds removals, external joins and history</td><td>2</td></tr>
+<tr><td>Scheduled messages</td><td>Encrypted at schedule time. If the room has moved more than 64 epochs, the sender's device re-encrypts before release</td><td>2</td></tr>
+<tr><td>Folders, GIF recents and favourites</td><td>Sealed with the personal data key</td><td>2</td></tr>
+<tr><td>Reactions</td><td>v1: emoji plaintext (documented). Phase 3: encrypted reaction rows, counted on the client</td><td>1 → 3</td></tr>
+<tr><td>Polls, checklists, events</td><td>Inside <code>ct</code>; votes as encrypted rows; client tallies. Until then they show "not encrypted"</td><td>3</td></tr>
+<tr><td>Live location</td><td>A fresh <code>ct</code> per patch; expiry stays metadata</td><td>3</td></tr>
+<tr><td>Room name, description, avatar, rename proposals</td><td>MLS group-context extension; avatar as an encrypted blob; proposals as encrypted rows; the name filter moves to the client</td><td>3</td></tr>
+<tr><td>Moments, comments, their reactions and pushes</td><td>Audience groups (one MLS group per poster's audience)</td><td>3</td></tr>
+<tr><td>Calls, group calls, huddles, Jungle Fist, draw mirror, screen share</td><td>Sealed signals (§11). Draw strokes and screen share already ride the peer connection, so they inherit the fix</td><td>1</td></tr>
+<tr><td>Local search</td><td>SQLite FTS on the encrypted local store</td><td>after 2</td></tr>
+<tr><td>Games and move bubbles</td><td>Not E2EE; labelled</td><td>never</td></tr>
+<tr><td>Encrypted profiles (name, avatar for friends only)</td><td>Profile key shared to friends; handle stays public; name search becomes handle-only</td><td>4</td></tr>
+</table></div>
+
+<h3>9.1 Server-authored rows in E2EE rooms</h3>
+<p>Once a room is E2EE the server accepts only <code>ct</code> rows from users, plus a closed allowlist of
+<code>type: "system"</code> rows with structured fields and <b>no free text</b>; the client renders them from
+localization: call (kind, state, duration), huddle, vanish on/off, member joined/left, game move card (labelled), and
+the moderator notice. The moderator notice is staff speech, shown as "From MonkeyHub moderation · not end-to-end
+encrypted". A test pins the allowlist.</p>
+
+<h3>9.2 Plaintext writer retirement list</h3>
+<div class="tbl"><table>
+<tr><th>Writer</th><th>Replacement in E2EE rooms</th></tr>
+<tr><td><code>sendCore</code> preview + filter + mention regex + link regex</td><td>No preview text; client-declared flags</td></tr>
+<tr><td>messages.ts:2221 / :2539 / :1832 (preview rebuild on delete, edit)</td><td>Store <code>lastMessageId</code> only; the client decrypts it</td></tr>
+<tr><td>messages.ts:2770 <code>forward</code></td><td>Client re-encrypts</td></tr>
+<tr><td>friends.ts:613 accept copy</td><td>Copy of <code>ct</code> rows (§8.4)</td></tr>
+<tr><td>accountMergeCore.ts:1253, migrations.ts:468</td><td>Copy <code>lastMessageId</code></td></tr>
+<tr><td>callHistory.ts:134, groupCalls.ts:247, moderation.ts:577</td><td>Structural system rows (§9.1)</td></tr>
+<tr><td>notifications.ts body building, <code>_reactionPushPlan</code> quote, rename push</td><td>Sealed envelope; the device builds the text (§10)</td></tr>
+<tr><td>moderationCore.ts filter auto-report</td><td>Client-filed franked report (§15)</td></tr>
+</table></div>
+<p><b>Upgrading an existing room:</b> the first sender on an E2EE build creates the group; from then on the room accepts
+only E2EE rows and the allowlist. Old rows stay readable without the lock. A room with an unkeyed member device waits
+and shows "Waiting for Mert to update". The release that turns this on is a forced minimum (R19).</p>
+
+<h2 id="push">10. Push: Apple and Google see nothing</h2>
+<h3>10.1 Sealed envelope (phase 0b, before MLS)</h3>
+<p>Each device generates a 32-byte <code>pushKey</code> and registers it with its token. For <b>every</b> push kind
+(messages, reactions, polls, files, calls, VoIP, group calls, huddles, approvals, social, game, dismiss, daily nudge),
+the server builds the payload as today and seals it with AES-256-GCM under the device's push key. The vendor-visible
+payload becomes:</p>
+<pre>APNs:  { "aps": { "alert": { "title": "MonkeyHub", "body": "New message" },   // localized fallback
+                 "mutable-content": 1, "thread-id": HMAC(pushKey, roomId)[:16] },
+         "e": base64(nonce ‖ AES-GCM(pushKey, payload)) }
+FCM:   { "data": { "e": … } }            VoIP: { "e": … }        Web: unchanged RFC 8291 + inner "e"</pre>
+<ul>
+<li>Opaque <code>thread-id</code> and <code>apns-collapse-id</code> (HMACs), so the vendors cannot even group by room.</li>
+<li>The NSE (iOS and macOS), <code>CallFcmService</code> and the service worker open the envelope with the key from the
+shared keychain group / Android Keystore / IndexedDB. If that fails they show the fallback, never an empty
+notification.</li>
+<li><b>VoIP:</b> AES-GCM is microseconds, so the PushKit handler opens the envelope and reports to CallKit with the real
+name inside Apple's time limit. Nothing about the caller is visible to Apple.</li>
+<li>This needs <code>keychain-access-groups</code> on iOS for Runner, NSE and the share extension (the same fix macOS
+got on 2026-08-19).</li>
+<li>Server cost: one AES-GCM per push in an action, a few µs. The Convex runtime has <code>crypto.subtle</code>.</li>
+<li>It protects <b>today's</b> plaintext chats from the vendors immediately; the server still sees content until
+phase 1.</li>
+</ul>
+<h3>10.2 Content under MLS (phase 1)</h3>
+<p>Inside the envelope the message part is the MLS <code>ct</code> (if the envelope stays ≤ 3.5 KB; otherwise
+<code>fetch:1</code>, and the extension fetches the row through an authenticated endpoint using the existing
+<code>rcptSig</code> pattern). The extension decrypts with <code>mh_crypto</code> from the App Group keystore. It may
+process commits but never authors them. The app re-reads group state on resume. The mention prefix and the reaction quote
+come from the device's local cache. The NSE memory budget (24 MB) must be re-measured: the avatar decode there is
+already unbounded today (downscale before decode).</p>
+<h3>10.3 Platforms</h3>
+<div class="tbl"><table>
+<tr><th>Platform</th><th>Opens in</th><th>Note</th></tr>
+<tr><td>iOS, macOS</td><td>NSE (embedded on both)</td><td>Stages <b>decrypted</b> plaintext into the encrypted store, not raw JSON files</td></tr>
+<tr><td>Android</td><td>CallFcmService → JNI</td><td><code>push_inbox</code> and <code>ROOM_PREFS</code> move into the encrypted store</td></tr>
+<tr><td>Web</td><td>Service worker (+ wasm in phase 1)</td><td>Don't keep decrypted lines in <code>notification.data</code> longer than needed</td></tr>
+<tr><td>Windows, Linux</td><td>Live socket</td><td>No push today; nothing new</td></tr>
+</table></div>
+<h3>10.4 Share extension and Android share intake</h3>
+<p>Today both post plaintext straight to <code>messages:send</code>. Phase 1: the iOS share extension links
+<code>mh_crypto</code> (same App Group keystore, same memory care as the NSE) or, if the spike shows that is too heavy,
+stages into the encrypted store and wakes the app to send. Android intake runs in-process, so it calls the facade.</p>
+
+<h2 id="calls">11. Calls: no more server MITM</h2>
+<p>Today raw SDP and ICE sit in <code>callSignals</code>, <code>groupCallSignals</code> and <code>fightSignals</code>,
+and nothing checks DTLS fingerprints, so anyone controlling the server (or Cloudflare, if it terminates TLS) can rewrite
+the fingerprints and sit in the middle of every call.</p>
+<ul>
+<li><b>Seal every signal</b> (offer, answer, ice, ice-batch, state, handoff-*, restart-*, reoffer/reanswer,
+renegotiate, bye) with HPKE to the <b>target device's</b> <code>hpkePublic</code>, signed by the sender device's key,
+whose credential chains to the sender's ASK. Every signal row already targets one device, so this needs no MLS and no
+new fan-out. One mechanism covers 1:1, group mesh (≤ 6), huddles and Jungle Fist.</li>
+<li><b>Bind DTLS:</b> the receiver checks that the SDP's <code>a=fingerprint</code> came inside a valid signature
+before applying it. That makes MITM impossible without the device key.</li>
+<li><b>IPs:</b> ICE candidates are sealed too, so the server stops learning IPs. STUN moves to a self-hosted STUN on the
+VPS (stateless, negligible CPU), so Google stops seeing them as well.</li>
+<li><b>Optional SAS:</b> four emoji derived from both fingerprints, shown on the call screen for people who want to check.</li>
+<li><b>VoIP ring:</b> the caller name comes from the sealed push envelope (§10.1); the offer itself is sealed.</li>
+<li><b>TURN</b> stays a separate decision (prod has none). With fingerprints bound, a relay sees only SRTP.</li>
+<li><b>Phone Recents:</b> a setting "Show calls in Phone Recents" (both behaviours ship; default on, matching the
+other big apps). Off means CallKit gets <code>includesCallsInRecents = false</code>.</li>
+</ul>
+
+<h2 id="media">12. Media</h2>
+<ul>
+<li>A random 256-bit key per file. Chunked AEAD (AES-256-GCM, 64 KB segments, STREAM construction) allows progressive
+playback and HTTP range requests from the existing URLs.</li>
+<li>Compress first, encrypt second, while uploading (streaming, no second copy in memory).</li>
+<li><b>Size padding:</b> blobs are padded to Padmé buckets, so the stored size reveals at most about 12% of the length.</li>
+<li>Integrity: the ciphertext SHA-256 is inside <code>ct</code> and checked before display.</li>
+<li><b>Client thumbnails:</b> thumbhash (≈30 B) plus a micro-preview of at most 2 KB inside <code>ct</code>. The bubble
+paints an exact-aspect blur before the blob arrives, which is faster than today (there are no thumbnails now). This
+closes the handbook's "no thumbnails" gap without any server image processing.</li>
+<li>No convergent encryption (dedup by content would leak who has the same file). Forwards reuse the blob and the key.</li>
+<li>Quotas, the reaper, refs and the Cloudflare purge are unchanged: they work on <code>storageId</code> and size.</li>
+<li>Decrypted media caches stay in the cache directory (not backed up), protected, evictable, and wiped on sign-out.</li>
+<li>Profile avatars: public until phase 4. Their size is a separate fix.</li>
+</ul>
+
+<h2 id="device">13. Device hardening (phase 0a, ships first, app-only)</h2>
+<div class="tbl"><table>
+<tr><th>Change</th><th>Why</th></tr>
+<tr><td>Encrypt <code>CacheStore</code>, outbox, attachment staging, transcripts, translations, push inbox and Android notification lines with a this-device-only key (AES-GCM per file now; moved into <code>store.sqlite</code> with <code>mh_crypto</code> later)</td><td>Plaintext at rest</td></tr>
+<tr><td>iOS/macOS: <code>isExcludedFromBackup</code> + an explicit protection class (<code>completeUntilFirstUserAuthentication</code>; the NSE needs it after first unlock) on cache, App Group <code>PushInbox</code>, share staging, App Support stores, diagnostics</td><td>iCloud backups</td></tr>
+<tr><td>Android: <code>dataExtractionRules</code> + <code>fullBackupContent</code> that exclude everything except settings (or <code>allowBackup="false"</code>)</td><td>Google Drive backup and device transfer</td></tr>
+<tr><td>Linux: use Secret Service when available; otherwise keep 0600 and say so on the Devices screen</td><td>Plaintext secrets</td></tr>
+<tr><td>Settings (both behaviours ship, defaults named): "Hide content in app switcher" (on), "Incognito keyboard" (off globally, forced on in secret rooms), "Block screenshots" per room (off; on in secret rooms as today)</td><td>OS snapshots, keyboard learning</td></tr>
+<tr><td>Clipboard: copies are local-only (no Universal Clipboard / cloud clipboard); the recovery phrase auto-clears after 60 s</td><td>Clipboard sync</td></tr>
+<tr><td>Sender-built link previews and map snapshots (phase 0c)</td><td>Recipient IP and coordinate leaks</td></tr>
+<tr><td>KLIPY: a random per-install customer id instead of the userId hash</td><td>A stable cross-session id at a third party</td></tr>
+<tr><td>Sign-out wipes the keystore, store, media caches, donations and shortcuts (most of this exists; add the new stores)</td><td>Hand-over devices</td></tr>
+</table></div>
+
+<h2 id="history">14. Multi-device, history and personal data</h2>
+<ul>
+<li><b>Archive key (AK)</b>: a random 256-bit key per account. On entering an epoch, a device uploads that epoch's
+secret wrapped under AK to <code>e2eeHistoryKeys</code>. That is one small write per epoch per user; epochs change only
+on membership and key updates.</li>
+<li><b>Personal data key (PDK)</b> = HKDF(AK, "mh-personal-v1"): seals folder names, GIF recents and favourites,
+scheduled-message drafts, and the per-user settings that are private.</li>
+<li><b>Recovery phrase becomes a real root.</b> Today it is a 12-word, 132-bit phrase whose unsalted SHA-256 only
+authorizes password reset. v2: wrapKey = HKDF(phrase, "mh-archive-v1") wraps AK and ASK into <code>e2eeAccounts</code>.
+That is a different derivation from the reset hash, so the server's stored hash reveals nothing (and 132 bits needs no
+stretching). Rotating the phrase re-wraps.</li>
+<li><b>New device:</b> gets ASK and AK by device link or phrase, downloads history keys lazily per room on open, then
+joins the current epoch by external commit (batched by 25, most recent first).</li>
+<li><b>Setting "Keep history on new devices"</b> (default on; off deletes that user's history keys). Trade-off said
+plainly: AK plus a server dump gives history, the same model as WhatsApp's and Matrix's backups.</li>
+<li><b>Children</b> have no recovery phrase: AK and ASK come only by device link from an existing device, or the
+guardian re-pairs. If a child loses every device, that child's old encrypted history is gone; the pairing UI says so.</li>
+<li><b>Lost everything, no phrase:</b> account reset. A new ASK means a changed safety number in every chat and no old
+history. This is the honest cost of the server not being able to recover it.</li>
+</ul>
+
+<h2 id="safety">15. Safety, moderation, children</h2>
+<ul>
+<li><b>Message franking.</b> The sender puts a random <code>frankKey</code> inside <code>ct</code>; the row stores
+<code>frank = HMAC(frankKey, plaintext ‖ roomId ‖ senderId ‖ messageId)</code>. A report submits plaintext and frankKey,
+and the server verifies. Staff get authentic evidence only for what a participant chose to report. Context messages and
+media are franked the same way. Moments and comments get franking when they become E2EE.</li>
+<li><b>Children: the filter moves to the receiver.</b> The word list ships in the app. A child's device masks or blocks
+incoming text, and checks its own outgoing text before encrypting. The receiver-side check is the guarantee, because a
+modified sender cannot bypass it. A hit auto-files a franked report from the child's device, which replaces today's
+server-side <code>fileFilterHit</code>. Policy toggles (media, location) are metadata checks and stay server-side.</li>
+<li><b>Adults:</b> no server screening of E2EE content. An optional on-device "warn before sending" stays local.</li>
+<li><b>Abuse limits</b> stay server-side and metadata-based (rate buckets, blocks, bans, reports).</li>
+<li><b>Staff rooms</b> stay plaintext; their pushes are sealed from the vendors like every other push.</li>
+<li><b>Export compliance:</b> standard algorithms, so the mass-market exemption applies. Set
+<code>ITSAppUsesNonExemptEncryption</code> with the exemption on iOS and macOS (a missing key once silently hid a macOS
+build), and file the France declaration if distributed there.</li>
+</ul>
+
+<h2 id="speed">16. Speed: the rules that keep it fast</h2>
+<ul>
+<li>Boot never decrypts: the encrypted store holds plaintext behind one key unwrap at launch (≈ 1 ms), so the
+local-first open is unchanged.</li>
+<li>All crypto runs in Rust on worker threads; decrypt once per message id; batch per delivery with one notify.</li>
+<li>Commits and welcomes are fetched lazily (on open, push or epoch gap), never from a standing subscription.</li>
+<li>Key-package refill, history-key upload and self-update run post-frame and coalesced.</li>
+<li>Bytes, never base64. Previews and thumbnails travel inline, so bubbles paint before blobs arrive.</li>
+</ul>
+<div class="tbl"><table>
+<tr><th>Operation (A15 / mid Android, targets)</th><th>Cost</th></tr>
+<tr><td>Encrypt/decrypt a text</td><td>~10–30 µs</td></tr>
+<tr><td>200 chat-list previews</td><td>~10 ms, off the UI thread</td></tr>
+<tr><td>Commit, 50-device group (X25519 / X-Wing)</td><td>~2 ms / ~4 ms</td></tr>
+<tr><td>AES-GCM media</td><td>&gt; 1 GB/s (hardware)</td></tr>
+<tr><td>Push envelope open (NSE, VoIP)</td><td>&lt; 1 ms</td></tr>
+<tr><td>NSE MLS decrypt incl. keystore open</td><td>&lt; 30 ms target</td></tr>
+<tr><td>Wire overhead per message</td><td>~120 B + padding (≈ 1.1 KB with PQ key packages, which are not per message)</td></tr>
+</table></div>
+<p>All of these are measured in phase 0 with a bench harness; the measured numbers replace the targets in §24.</p>
+
+<h2 id="cost">17. Backend cost table (R17)</h2>
+<p>N = room member devices, R = the user's rooms, D = a user's devices. Budgets are from handbook §5.</p>
 <div class="tbl"><table>
 <tr><th>Action</th><th>Today</th><th>With E2EE</th><th>Budget</th><th>Verdict</th></tr>
-<tr><td>Send a text</td><td>~14 reads, ~4.3 writes</td><td>~12 reads (no filter roster scan, no mention lookup), ~4.3 writes; +1 read of <code>mlsGroups</code> for the epoch check</td><td>≤ 12 r, ≤ 4 w</td><td><span class="tag ok">at budget</span></td></tr>
-<tr><td>Open the app</td><td>chat list ~60 docs</td><td>Same docs; +~200 B per room (preview ct replaces 100-char text); +1 bounded <code>mlsWelcomes</code> read</td><td>≤ 150 docs</td><td><span class="tag ok">ok</span></td></tr>
-<tr><td>Chat list re-runs per incoming message</td><td>2–3</td><td>Unchanged; no new subscription</td><td>1</td><td><span class="tag n">neutral</span></td></tr>
-<tr><td>Push fan-out per recipient</td><td>~85 docs</td><td>Same reads. Payload carries ct; no body building (less CPU)</td><td>≤ 15</td><td><span class="tag n">neutral</span></td></tr>
-<tr><td>Register a device</td><td>n/a</td><td>1 r, 101 w, once; refill 50 w when below 20</td><td></td><td><span class="tag ok">rare</span></td></tr>
-<tr><td>Create a DM</td><td>~6 w</td><td>+2 claims, +1 commit, +1 GroupInfo, +2 welcomes</td><td></td><td><span class="tag ok">rare</span></td></tr>
-<tr><td>Add a member (D devices)</td><td>roster writes</td><td>+1 commit, +D claims, +D welcomes; each member device reads 1 commit lazily</td><td></td><td><span class="tag ok">O(D)</span></td></tr>
-<tr><td>Remove a member</td><td>roster writes</td><td>+1 proposal append; the next sender adds 1 commit</td><td></td><td><span class="tag ok">O(1)</span></td></tr>
-<tr><td>New device for a user with R rooms</td><td>n/a</td><td>R external commits (1 r + 2 w each), run as a self-rescheduling batch of 25 (R12/R16)</td><td></td><td><span class="tag w">burst, bounded</span></td></tr>
-<tr><td>Epoch backup</td><td>n/a</td><td>1 small write per user per epoch change</td><td></td><td><span class="tag ok">rare</span></td></tr>
-<tr><td>Idle cost</td><td>—</td><td>0. Sweeps for commits, welcomes and key packages are index-ranged, 1 probe each</td><td>1 probe/job</td><td><span class="tag ok">ok</span></td></tr>
-<tr><td>Server CPU per send</td><td>filter + regex + preview</td><td>None of those; a byte copy</td><td></td><td><span class="tag ok">lower</span></td></tr>
-<tr><td>Storage</td><td>text</td><td>+~120 B per message; GroupInfo grows with the tree (~100 B per leaf) on a side table patched only on commit (R10/R11 ok)</td><td>hot docs ≤ 2 KB</td><td><span class="tag ok">not hot</span></td></tr>
+<tr><td>Send a text</td><td>~14 r, ~4.3 w</td><td>~12 r (no filter roster scan, no mention lookup) + 1 <code>mlsGroups</code> read for the gate; ~4.3 w</td><td>≤ 12 r, ≤ 4 w</td><td>at budget</td></tr>
+<tr><td>Open the app</td><td>chat list ~60 docs</td><td>Same docs; preview id instead of text; +1 bounded welcomes read</td><td>≤ 150 docs</td><td>ok</td></tr>
+<tr><td>Chat list re-runs per incoming message</td><td>2–3</td><td>Unchanged; no new subscription</td><td>1</td><td>neutral</td></tr>
+<tr><td>Push fan-out per recipient</td><td>~85 docs</td><td>Same reads; + 1 AES-GCM (µs); no body building</td><td>≤ 15</td><td>neutral (CPU lower)</td></tr>
+<tr><td>Call signal</td><td>1 w</td><td>1 w (sealed bytes, ~+200 B)</td><td></td><td>neutral</td></tr>
+<tr><td>Register a device</td><td>n/a</td><td>1 r, 101 w once; refill 50 w below 20</td><td></td><td>rare</td></tr>
+<tr><td>Device link</td><td>request row</td><td>+1 patch (sealed transfer)</td><td></td><td>rare</td></tr>
+<tr><td>Create a DM</td><td>~6 w</td><td>+2 claims, +1 commit, +1 GroupInfo, +2 leaves, +2 welcomes</td><td></td><td>rare</td></tr>
+<tr><td>Friend request</td><td>1–20 w</td><td>+ a request group (as a DM), messages unchanged in count</td><td></td><td>rare</td></tr>
+<tr><td>Add a member (D devices)</td><td>roster writes</td><td>+1 commit, +D leaves; each member device reads 1 commit lazily</td><td></td><td>O(D)</td></tr>
+<tr><td>Remove a member</td><td>roster writes</td><td>+D leaf patches (+ counter via hook); the next sender adds 1 commit + D leaf deletes</td><td></td><td>O(D)</td></tr>
+<tr><td>Revoke a device in R rooms</td><td>session patch</td><td>+R leaf patches + R counters, batched 25 per mutation (R16)</td><td></td><td>burst, bounded</td></tr>
+<tr><td>New device for a user with R rooms</td><td>n/a</td><td>R external commits (1 r + 3 w each), batched by 25</td><td></td><td>burst, bounded</td></tr>
+<tr><td>History key upload</td><td>n/a</td><td>1 small write per user per epoch change</td><td></td><td>rare</td></tr>
+<tr><td>Idle cost</td><td>-</td><td>0. Four new sweeps, each one index probe when idle</td><td>1 probe/job</td><td>ok</td></tr>
+<tr><td>Integrity scan</td><td>weekly pages</td><td>+3 checks on the same weekly run, paged</td><td></td><td>ok</td></tr>
+<tr><td>Server CPU per send</td><td>filter + regexes + preview</td><td>A byte copy and an epoch compare</td><td></td><td>lower</td></tr>
+<tr><td>Storage</td><td>text</td><td>+~120 B per message + padding; GroupInfo ~100 B per leaf on a side table patched only on commit (R10/R11)</td><td>hot docs ≤ 2 KB</td><td>not hot</td></tr>
 </table></div>
+<p>The VPS budget (2 Ampere cores, shared) is unaffected: the server does no MLS work, and AES-GCM per push is noise
+next to the APNs round trip.</p>
 
-<!-- ───────────────────────────────────────────── -->
-<h2 id="safety">13. Safety, moderation, children</h2>
-<ul>
-<li><strong>Reports use message franking.</strong> The sender puts a random <code>frankKey</code> inside ct and the
-server stores <code>frank = HMAC(frankKey, plaintext ‖ roomId ‖ senderId)</code> on the row. A report sends the
-plaintext and frankKey, and the server recomputes and verifies. Staff therefore get authentic evidence only for what
-a participant chose to report. <code>collectEvidence</code> context messages are franked the same way, and media
-evidence is the reporter uploading the decrypted file.</li>
-<li><strong>Children: the filter moves to the receiver.</strong> The word list ships in the app. A child's own device
-masks or blocks incoming text and its outgoing text before encrypting. The receiver-side check is the guarantee,
-because a modified sender cannot bypass it. Policy toggles (<code>mediaEnabled</code>, location and so on) are
-metadata checks and stay server-side (<code>guardOutgoing</code> checks <code>type</code>). Filter hits on a child
-device can still auto-file a franked report.</li>
-<li><strong>Verification:</strong> per-contact safety numbers and a QR in the profile. A change of device keys posts
-a local system bubble ("Ayşe added a new device"). Key transparency is phase 4.</li>
-<li><strong>Staff and system rooms</strong> (MH Logs, moderation, problem reports) stay plaintext. The client redactor
-already runs before logs leave the device.</li>
-<li><strong>Export compliance:</strong> standard algorithms, so the mass-market exemption applies. Set
-<code>ITSAppUsesNonExemptEncryption</code> plus the exemption on iOS <em>and</em> macOS (see the memory note: a missing
-key silently hid a macOS build). The France declaration is needed if the app is distributed there.</li>
-</ul>
-
-<!-- ───────────────────────────────────────────── -->
-<h2 id="phases">14. Phases</h2>
+<h2 id="phases">18. Phases</h2>
 <div class="tbl"><table>
-<tr><th>Phase</th><th>Scope</th><th>Ships when</th><th>Rough size</th></tr>
-<tr><td><strong>0 Foundations</strong></td><td>
-  <ul>
-  <li><code>mh_crypto</code> crate for all targets plus wasm</li>
-  <li>The keystore, including the App Group</li>
-  <li>The new tables plus reference rules</li>
-  <li>Device registration and key packages</li>
-  <li>Safety numbers (hidden)</li>
-  <li>Bench harness and an NSE decrypt spike on a real iPhone</li>
-  </ul>
-  No user-visible change.</td><td>Bench numbers meet §11; the NSE spike stays under 30 ms / 10 MB</td><td>1–1.5 wk</td></tr>
-<tr><td><strong>1 Encrypted DMs</strong></td><td>
-  <ul>
-  <li>New and upgraded 1:1 rooms: text, media, voice, files, replies, edits, forwards, stickers and GIFs</li>
-  <li>Push decrypt on iOS, macOS, Android and web</li>
-  <li>Client previews and franked reports</li>
-  <li>Client-declared mentions and link flag</li>
-  <li>A lock in the room header</li>
-  </ul></td><td>Every device of both users has keys. A forced minimum version, since old builds cannot decrypt (R19)</td><td>2–3 wk</td></tr>
-<tr><td><strong>2 Groups</strong></td><td>
-  <ul>
-  <li>Groups, secret rooms and vanish</li>
-  <li>External-sender removals</li>
-  <li>External-commit joins and new-device catch-up</li>
-  <li>AK history backup and device-link transfer</li>
-  <li>Receiver-side child filter</li>
-  </ul></td><td>Phase 1 decrypt-failure rate under 0.1% for 2 weeks</td><td>2–3 wk</td></tr>
-<tr><td><strong>3 Long tail</strong></td><td>Encrypted reactions, polls/checklists/events, scheduled messages, live location, call fingerprint binding, local search</td><td></td><td>2 wk</td></tr>
-<tr><td><strong>4 Hardening</strong></td><td>Stories and comments, room names and avatars, PQ suite, key transparency, optional plaintext-history purge</td><td></td><td>open</td></tr>
+<tr><th>Phase</th><th>Scope</th><th>Ships when</th><th>Size</th></tr>
+<tr><td><b>0a Device hardening</b></td><td>§13: encrypted local files, backup exclusion, Android backup rules, push inbox, settings (switcher, keyboard, screenshots), clipboard, KLIPY id. App-only, no backend</td><td>A PNG check of the settings and a backup-restore test on both OSes</td><td>3–4 d</td></tr>
+<tr><td><b>0b Sealed push</b></td><td>§10.1 for every push kind, incl. VoIP; iOS keychain group. Backend + native. Forced minimum version, then the plaintext payload path is removed</td><td>Push coverage report unchanged; VoIP test protocol passes</td><td>3–4 d</td></tr>
+<tr><td><b>0c Sender previews</b></td><td>Link previews and map snapshots built by the sender (plaintext rooms carry them in today's fields until phase 1)</td><td>-</td><td>2 d</td></tr>
+<tr><td><b>0d Crypto foundations</b></td><td><code>mh_crypto</code> modules in the convex_flutter crate for all targets; wasm spike; keystore and store; ASK; device registration; key packages; device link transfer; all §6.1 tables with the §7 checklist; sessions hook; integrity checks; bench; NSE spike; PQ suite gate; the <code>deletions.args</code> content check</td><td>Bench meets §16; NSE &lt; 30 ms / 10 MB; every integrity test green</td><td>1.5–2 wk</td></tr>
+<tr><td><b>1 Encrypted DMs + calls</b></td><td>DMs (text, media, voice, files, replies, edits, forwards, stickers, GIFs, location); friend-request groups; push decrypt on all four; client previews; franked reports; client child filter for DMs; sealed signals on all four channels; self-hosted STUN; share extension; safety numbers and verification; lock in the header; writer retirement list</td><td>Every device of both users has keys. Forced minimum version (R19)</td><td>3 wk</td></tr>
+<tr><td><b>2 Groups and history</b></td><td>Groups, secret rooms, vanish, view-once; removals and gating; external joins; history keys and new-device catch-up; merge/fold handling; personal data key (folders, expressions, scheduled)</td><td>Phase 1 decrypt-failure rate &lt; 0.1% for 2 weeks</td><td>2–3 wk</td></tr>
+<tr><td><b>3 Long tail</b></td><td>Encrypted reactions, polls/checklists/events, live location, room names/avatars/descriptions and renames, moments/comments, key transparency log, local search</td><td>-</td><td>3 wk</td></tr>
+<tr><td><b>4 Beyond</b></td><td>Encrypted profiles; PQ by default if not already; app lock; opt-in plaintext-history purge; an <b>external crypto audit</b> before any public "more private than X" claim</td><td>-</td><td>open</td></tr>
 </table></div>
-<p><strong>Upgrading an existing room:</strong> the first sender on a phase-1 build creates the group, and from then on
-the room only accepts <code>e2ee</code> messages. Old plaintext rows stay readable and are shown without the lock.
-Device keys for every member device are a hard precondition. A room with an unkeyed device waits and shows "Waiting
-for Mert to update".</p>
-<p>Backend first, then the app, per the handbook. The app release that turns phase 1 on is a forced minimum. While
-there are testers only, breaking old builds is fine (R19).</p>
+<p>Backend first, then the app, every phase (handbook). While testers-only, breaking old builds is fine; each cutover
+has a minimum version and a removal step (R19).</p>
 
-<!-- ───────────────────────────────────────────── -->
-<h2 id="risks">15. Risks</h2>
-<div class="risk"><p><strong>NSE and app racing on the keystore.</strong> Two processes advance the same group. Mitigation: SQLite WAL, a
-per-group lock, and the extension may process commits but never author them. Verify with a stress test in phase 0.</p></div>
-<div class="risk"><p><strong>Epoch desync / forks.</strong> Prevented by the server's <code>epoch ==</code> check in one transaction. A
-device that is stuck (state lost or corrupted) self-heals by external commit, and its local
-<code>mlsGroups</code> state is rebuilt from GroupInfo.</p></div>
-<div class="risk"><p><strong>Lost devices and lost keys.</strong> A reinstall is a new device: it joins by external commit and gets history from
-AK. The stale leaf is removed by the server's proposal when its session is revoked or expires.</p></div>
-<div class="risk"><p><strong>Rust on every target.</strong> The <code>convex_flutter</code> build is already fragile (vendored patches, macOS
-Rust build). <code>mh_crypto</code> must live in the same workspace, with the same pins, and in CI for all six
-targets. Native code is uncompiled until the user builds; do not run builds from chat.</p></div>
-<div class="risk"><p><strong>Web key durability.</strong> Cleared site data means a new device. That is acceptable with AK history; the
-UI says so.</p></div>
-<div class="risk"><p><strong>Moderation reach shrinks</strong> to what participants report. That is the intended trade-off, and the
-filter on children's devices covers the policy goal.</p></div>
-<div class="risk"><p><strong>Large groups and new-device bursts.</strong> A user in 500 rooms adds a device, which means 500 external
-commits. These are batched (25 per mutation, self-rescheduling) and the rooms show content as each one lands, most
-recently active first.</p></div>
+<h2 id="bar">19. The bar: how this compares</h2>
+<p>From public documentation as of mid-2026; re-check every cell before any marketing use.</p>
+<div class="tbl"><table>
+<tr><th></th><th>Telegram</th><th>Messenger</th><th>iMessage</th><th>WhatsApp</th><th>Signal</th><th>MonkeyHub target</th></tr>
+<tr><td>E2EE by default, 1:1</td><td>No (secret chats opt-in)</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>E2EE by default, groups</td><td>No</td><td>Partial</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Every device a full peer with history</td><td>n/a for E2EE</td><td>Yes</td><td>Yes</td><td>Companion devices</td><td>Linked devices, limited history</td><td>Yes, any platform incl. web</td></tr>
+<tr><td>Server cannot add a device</td><td>-</td><td>-</td><td>Contact Key Verification (opt-in)</td><td>Key transparency</td><td>Safety numbers</td><td>ASK cross-signing (always) + KT (phase 3)</td></tr>
+<tr><td>Post-quantum</td><td>No</td><td>-</td><td>Yes (PQ3)</td><td>-</td><td>Yes</td><td>Yes if the phase 0 gate passes</td></tr>
+<tr><td>Push content hidden from Apple/Google</td><td>-</td><td>-</td><td>Apple is the vendor</td><td>-</td><td>Yes (empty wake)</td><td>Yes, sealed incl. names and ids</td></tr>
+<tr><td>Link previews by sender</td><td>Server-built</td><td>-</td><td>Sender</td><td>Sender</td><td>Sender</td><td>Sender</td></tr>
+<tr><td>Sealed sender / metadata hiding</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td><td>No (stated)</td></tr>
+<tr><td>Local data out of cloud backups by default</td><td>-</td><td>-</td><td>Only with ADP</td><td>Opt-in E2EE backup</td><td>Yes</td><td>Yes</td></tr>
+</table></div>
+<p><b>Honest position:</b> on content, defaults, multi-device and push privacy this exceeds every big-company app. Signal
+stays ahead on metadata (sealed sender, private groups), and we say so.</p>
 
-<!-- ───────────────────────────────────────────── -->
-<h2 id="testing">16. Testing and measurement</h2>
+<h2 id="risks">20. Risks</h2>
+<div class="risk"><b>NSE / app / share extension racing on the keystore.</b> SQLite WAL with a per-group row lock; only
+the app authors commits. Stress test in phase 0d.</div>
+<div class="risk"><b>Epoch desync / forks.</b> Prevented by the server's <code>epoch ==</code> check. Self-heal by
+external commit, then group reset (§8.9).</div>
+<div class="risk"><b>Stuck removals</b> (a revoked device's leaf in a room nobody writes to). Harmless: nobody can send
+there until it is committed, and the first sender commits it. The integrity check reports any older than 30 days.</div>
+<div class="risk"><b>Lost keys = lost history.</b> Mitigated by device link, the phrase and AK; the UI is explicit at
+every point where it can happen.</div>
+<div class="risk"><b>Rust on every target.</b> The convex_flutter build is fragile (vendored patches, macOS Rust).
+<code>mh_crypto</code> lives in the same crate with the same pins and goes into CI for all targets. Native code stays
+unbuilt until the user builds; builds are never run from chat.</div>
+<div class="risk"><b>Web.</b> wasm size and IndexedDB durability. Cleared site data means a new device (acceptable with
+AK).</div>
+<div class="risk"><b>Moderation reach shrinks</b> to what participants report. Intended; the child receiver filter
+covers the policy goal.</div>
+<div class="risk"><b>Over-claiming.</b> No "more private than X" marketing until the external audit (phase 4).</div>
+
+<h2 id="testing">21. Testing and measurement</h2>
 <ul>
-<li><strong>Rust:</strong> protocol unit tests, fuzzing of decrypt and commit parsing, and cross-target vectors (the
-same ct decrypts on every platform).</li>
-<li><strong>Dart:</strong> a fake Convex with multi-device scenarios. Cover:
-  <ul>
-  <li>the outbox across an epoch change</li>
-  <li>a push decrypt before the app has processed the commit</li>
-  <li>a removal racing a send</li>
-  <li>a new device restoring history</li>
-  </ul>
-  Run only the touched files, per the test-scope rule.</li>
-<li><strong>Backend:</strong> convex-test for epoch serialization (two concurrent commits, exactly one wins), roster
-gating of external commits, sweeps, and reference rules.</li>
-<li><strong>Diagnostics (no content):</strong> per-device counters for decrypt failures, epoch gaps, NSE fallbacks and
-time to first decrypted preview, sent through the existing diagnostics path. The phase 2 gate reads them.</li>
-<li><strong>Devices:</strong> the VoIP/NSE test protocol (deploy backend, install, restart both phones, open once) applies.
-Render a PNG of the lock/verification UI before calling it done.</li>
+<li><b>Rust:</b> protocol tests, fuzzing of decrypt, commit and seal parsing, and cross-target vectors (the same
+<code>ct</code> decrypts on every platform).</li>
+<li><b>Backend (convex-test):</b> concurrent commits (exactly one wins); the send gate; roster-gated external commits;
+the sessions hook for <b>each</b> device-ending path (a table-driven test over all about 11); the account-deletion
+<code>e2ee</code> step; fold repoint; request-group adoption; the system-row allowlist; sweeps; plus the existing
+reference, plan, merge and integrity suites.</li>
+<li><b>Dart:</b> fake Convex with multi-device scenarios: outbox across an epoch change, push before commit, removal
+racing a send, new-device restore, merge with and without both AKs. Run only the touched files.</li>
+<li><b>Devices:</b> VoIP/NSE test protocol (deploy backend, install, restart both phones, open once). Backup-restore
+on iOS and Android proves nothing readable comes back. Render a PNG of the lock, verification and settings UI before
+calling it done.</li>
+<li><b>Diagnostics (no content):</b> per-device counters for decrypt failures, epoch gaps, envelope fallbacks and time
+to first decrypted preview. The phase 2 gate reads them.</li>
 </ul>
 
-<!-- ───────────────────────────────────────────── -->
-<h2 id="questions">17. Open questions</h2>
-<div class="q"><strong>History on new devices</strong>: default <em>on</em> via AK (recommended for Mac + phone), or Signal-style no history?</div>
-<div class="q"><strong>Web in phase 1</strong>: include it (wasm, weaker key storage, history via AK), or keep encrypted rooms app-only on web like secret rooms?</div>
-<div class="q"><strong>Reactions in phase 1</strong>: accept plaintext emoji until phase 3 (recommended, small leak), or block phase 1 on encrypted reactions?</div>
-<div class="q"><strong>Old plaintext history</strong>: keep it as is (recommended), or offer a per-room "remove unencrypted history from the server"?</div>
-<div class="q"><strong>Games</strong>: confirm that they stay server-validated and labelled "not end-to-end encrypted".</div>
+<h2 id="r2">22. Is R2 part of this?</h2>
+<p><b>No, it is a separate decision, and E2EE makes it easier.</b> Once blobs are encrypted on the device, where they
+are stored stops mattering for privacy: Convex storage, the Cloudflare edge cache (handbook A3) and R2 all hold the same
+ciphertext. So E2EE removes the privacy argument against moving to R2, and leaves only the real ones: egress, disk on
+the VPS and cost. What E2EE changes for images is <b>thumbnails</b>. The server can no longer make them, so they are
+made on the device and carried inside <code>ct</code> (§12), which solves the "no thumbnails" item regardless of where
+files live. Keep the chunked-AEAD format storage-agnostic (plain range requests, no provider features) and the R2 move
+stays a drop-in later.</p>
 
-<!-- ───────────────────────────────────────────── -->
-<h2 id="decisions">18. Decisions</h2>
+<h2 id="open">23. Open questions (each has a recommendation)</h2>
+<div class="q"><b>Q1. History on new devices:</b> default on via AK (<b>recommended</b>, for Mac + phone), or Signal-style none?</div>
+<div class="q"><b>Q2. Web in phase 1:</b> include via frb wasm (<b>recommended</b>, gated on the 0d spike), or make E2EE rooms app-only on web like secret rooms? Since every DM becomes E2EE, app-only would effectively end web chat.</div>
+<div class="q"><b>Q3. Old plaintext history:</b> keep as is by default and offer a per-room "remove unencrypted history from the server" in phase 4 (<b>recommended</b>; it runs through the deletion engine, so nothing dangles)?</div>
+<div class="q"><b>Q4. Reactions in phase 1:</b> accept plaintext emoji until phase 3 (<b>recommended</b>)?</div>
+<div class="q"><b>Q5. Encrypted profiles (phase 4):</b> name and avatar visible to friends only, so people search becomes handle-only. Go in this direction?</div>
+<div class="q"><b>Q6. Phase 0a/0b/0c first:</b> ship the "privacy now" phases before the MLS work (<b>recommended</b>; about 1.5 weeks, and they help every chat immediately)?</div>
+<div class="q"><b>Q7. External audit budget</b> before any public comparison claims.</div>
+<div class="q"><b>Q8. TURN</b> (separate, already open): with fingerprints bound it sees only SRTP, so privacy no longer argues against Cloudflare's TURN.</div>
+
+<h2 id="decisions">24. Decisions</h2>
 <ul>
-<li><strong>2026-11-15</strong> MLS via OpenMLS over libsignal: AGPL is incompatible with a closed store app; MLS
-handles multi-device and groups in O(log n); Convex transactions give the linear commit order MLS needs.</li>
-<li><strong>2026-11-15</strong> Compression before encryption only, and only where it helps (media is already
-compressed; text is too small). There is no general "zip packages" layer.</li>
-<li><strong>2026-11-15</strong> The server never does crypto and gains no standing subscription for E2EE. Commits,
-welcomes and backups are all fetched lazily.</li>
+<li><b>2026-11-15</b> MLS via OpenMLS over libsignal: AGPL is incompatible with a closed store app; MLS handles
+multi-device and groups in O(log n); Convex transactions give the linear commit order.</li>
+<li><b>2026-11-15</b> Compress before encrypting, and only where it helps.</li>
+<li><b>2026-11-15</b> The server never does MLS work and gains no standing subscription for E2EE.</li>
+<li><b>2026-12-05</b> The server holds <b>no</b> keys: the MLS external sender is dropped; removals are flagged and
+committed by members, enforced by a send gate.</li>
+<li><b>2026-12-05</b> An account signing key cross-signs devices; safety numbers are per person, not per device.</li>
+<li><b>2026-12-05</b> Every E2EE reference is a <code>v.id</code>; device lifetime follows sessions via one
+<code>dbHooks</code> hook; leaves are tombstoned until committed out; no <code>restrict</code> (untested engine path).</li>
+<li><b>2026-12-05</b> Messages reference <code>mlsGroups</code>, so groups can be retired (fold, reset, suite change)
+without orphaning history.</li>
+<li><b>2026-12-05</b> All pushes sealed per device (not only messages), shipped before MLS.</li>
+<li><b>2026-12-05</b> Call signals are sealed with HPKE to the target device (not MLS): one mechanism for 1:1, group,
+huddle and Jungle Fist.</li>
+<li><b>2026-12-05</b> Friend requests get a pre-room MLS group adopted on accept: no plaintext prefix in any DM.</li>
+<li><b>2026-12-05</b> <code>mh_crypto</code> goes into the existing convex_flutter Rust crate (no workspace exists).</li>
+<li><b>2026-12-05</b> R2 is out of scope; E2EE makes storage location privacy-neutral.</li>
 </ul>
 
 </div>

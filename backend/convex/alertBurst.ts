@@ -8,10 +8,11 @@
  * ping does too (lib/push/alert_burst.dart). Same two numbers everywhere —
  * keep them in step.
  *
- * A Mac has no Notification Service Extension and a browser's service worker
- * keeps no state between pushes, so for those two the OS (or the browser)
- * plays every APNs / Web Push banner it is handed. The server decides for
- * them instead (`push.sendAlert`, `AlertSpec.quiet`).
+ * The Mac does embed the Notification Service Extension (same source as iOS),
+ * but the burst rule is compiled out of it there (NotificationService.swift,
+ * `#if os(macOS)` branch), and a browser's service worker keeps no state between
+ * pushes, so for those two the server decides instead (`push.sendAlert`,
+ * `AlertSpec.quiet`) and the extension or the browser honours `quiet`.
  *
  * It costs nothing per recipient: the timing of a burst is the room's, the
  * same for everyone in it, so the state is one field on the room
