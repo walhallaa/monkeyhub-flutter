@@ -588,7 +588,7 @@ The NSE restores title, subtitle, body, <code>threadIdentifier</code> and <code>
 before any existing logic runs. Background (content-available) pushes: <code>{aps:{content-available:1}, e}</code>.</li>
 <li><b>VoIP (PushKit).</b> Payload <code>{"e": …}</code> only. The handler opens it before reporting to CallKit. If it
 cannot, it reports a generic "Incoming call" and ends it at once (iOS requires every VoIP push to be reported).</li>
-<li><b>FCM.</b> <code>data = {"e": …}</code>; priority unchanged; VoIP <code>collapse_key</code> = the collapse HMAC.</li>
+<li><b>FCM.</b> <code>data = {"e": …}</code>, plus <code>"q": "1"</code> on silent kinds (dismiss, background sync) so a device that cannot open the envelope never shows a phantom banner; priority unchanged; VoIP <code>collapse_key</code> = the collapse HMAC.</li>
 <li><b>Web.</b> Unchanged: RFC 8291 already encrypts to a browser-held key.</li>
 </ul>
 <h3>10.2 Content under MLS (phase 1)</h3>
@@ -744,6 +744,18 @@ local-first open is unchanged.</li>
 <tr><td>Server CPU per send</td><td>filter + regexes + preview</td><td>A byte copy and an epoch compare</td><td></td><td>lower</td></tr>
 <tr><td>Storage</td><td>text</td><td>+~120 B per message + padding; GroupInfo ~100 B per leaf on a side table patched only on commit (R10/R11)</td><td>hot docs ≤ 2 KB</td><td>not hot</td></tr>
 </table></div>
+<p><b>Measured in the phase 0d backend (convex-test, counted from the code paths):</b> <code>registerDevice</code> 3 to 4 reads
+(session probe, account, device probe) and 1 + up to 101 writes once; a refill reads the existing packages (&le; 102) and writes the gap.
+<code>claimKeyPackages</code> per target device: 1 device read, 1 viewer-eligibility probe per distinct user, 2 package reads, 1 delete.
+<code>createGroup</code> for a 2-person DM with one device each: about 15 reads and 5 writes (group, 2 leaves, commit, welcome).
+<code>commit</code>: 1 group read, 1 sender-leaf probe, per added leaf about 4 reads (device, roster, the user's leaves, the leaf index)
+and 2 writes (leaf, welcome), per removed leaf 1 probe and 2 writes (delete plus the counter patch from the hook), then 2 writes (commit row, group).
+No scan of the whole tree, because <code>mlsLeaves.by_group</code> is [groupId, leafIndex].
+Device revoke: 1 write for the tombstone, then cleanup inside a shared 400-write inline budget per mutation (a device with 100 packages,
+1 welcome and 25 leaves costs about 150); anything beyond goes to <code>e2eeJobs.finishRevoke</code> in slices of 300 writes
+(25 leaves, 2 writes each). The first draft deleted every device's packages inline, which would have exceeded Convex's write limit when
+an account with 50 to 100 sessions is deleted or signs out everywhere; the budget is the fix. Leave, kick and ban add 1 probe on
+<code>mlsGroups.by_room_status</code> (none when the room has no group) and 2 writes per flagged leaf.</p>
 <p>The VPS budget (2 Ampere cores, shared) is unaffected: the server does no MLS work, and AES-GCM per push is noise
 next to the APNs round trip.</p>
 
@@ -853,7 +865,22 @@ huddle and Jungle Fist.</li>
 <li><b>2026-12-05</b> Friend requests get a pre-room MLS group adopted on accept: no plaintext prefix in any DM.</li>
 <li><b>2026-12-05</b> <code>mh_crypto</code> goes into the existing convex_flutter Rust crate (no workspace exists).</li>
 <li><b>2026-12-05</b> R2 is out of scope; E2EE makes storage location privacy-neutral.</li>
+<li><b>2026-12-05</b> PQ gate result: openmls 0.9.2 + openmls_rust_crypto 0.6.0 run the hybrid
+<code>MLS_128_MLKEM768X25519_AES128GCM_SHA256_Ed25519</code> (0x004F) end to end, but only behind the
+<code>draft-ietf-mls-pq-ciphersuites</code> feature with a provisional code point. New groups therefore start classic
+(0x0001); PQ stays compiled and tested, and <code>PQ_SUITE_FINAL</code> flips once the draft is final (one ReInit per group).</li>
+<li><b>2026-12-05</b> History without group state: openmls cannot export or import the secret tree, so the per-epoch
+history key comes from the MLS exporter (label <code>mh-history-v1</code>), and history-enabled rooms carry a small
+sidecar ciphertext per message keyed by HKDF(history key, message id). Cost ~30 B + padding per message; the trade-off
+is the AK model of §14.</li>
 <li><b>2026-12-05</b> <code>mh_crypto</code> is developed first as a standalone crate (<code>third_party/mh_crypto</code>, tested with <code>cargo test</code> in its own target dir) and folded into the convex_flutter crate when it is wired through frb, so nothing touches the app build until then.</li>
+<li><b>2026-12-05</b> Backend foundations (phase 0d): deviations from §6/§7, each deliberate.
+<code>mlsLeaves.by_group</code> is [groupId, leafIndex] and <code>by_user</code> is [userId, groupId], so a commit or a membership writer finds a leaf with one probe instead of scanning the tree.
+The DM fold is a custom merge step (<code>mlsFold</code>), not a <code>ROOM_WALK_INDEX</code> entry, because that map rewrites ids inside rows and a fold moves whole groups to <code>retired</code>.
+Check (2) of §7.2 is refined: a pending leaf of a LIVE device is correct once its user left the room (the membership writers flag it), so only a pending leaf whose user is still a member is reported.
+A commit is not rejected for leaving other removals pending (8.5 gates the next send instead); it may remove only leaves that are pending or the caller's own.
+Device revoke cleanup shares a per-mutation inline write budget and spills to a job (see §17).
+<code>deviceLoginRequests</code> also carries <code>newDeviceHpkePublic</code> and <code>newDeviceNonce</code> next to <code>sealedTransfer</code>.</li>
 </ul>
 
 </div>
