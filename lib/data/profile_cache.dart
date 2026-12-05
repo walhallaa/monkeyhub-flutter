@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:monkeyhub/privacy/file_protection.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../backend/convex_client.dart';
@@ -343,6 +344,7 @@ class ProfileCache extends ChangeNotifier {
     final docs = await _dir();
     final dir = Directory('${docs.path}/cache/$userId');
     if (!await dir.exists()) await dir.create(recursive: true);
+    FileProtection.protect(dir.path);
     return File('${dir.path}/profiles.json');
   }
 

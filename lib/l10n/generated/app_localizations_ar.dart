@@ -10881,6 +10881,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pvSendReceiptsDesc => 'السماح للآخرين برؤية أنك قرأت رسائلهم';
 
   @override
+  String get pvGenerateLinkPreviews => 'إنشاء معاينات الروابط';
+
+  @override
+  String get pvGenerateLinkPreviewsDesc =>
+      'يحمّل جهازك الصفحة مرة واحدة ويرسل المعاينة مع الرابط. عند الإيقاف تُرسل الروابط عادية.';
+
+  @override
   String get pvShowReceipts => 'إظهار إشعارات القراءة';
 
   @override
@@ -15814,6 +15821,23 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get privacyVanishShareReadsAnytime => 'يمكنك تغيير هذا في أي وقت.';
+
+  @override
+  String get privacyDeviceHeader => 'على هذا الجهاز';
+
+  @override
+  String get privacyHideInSwitcherTitle => 'إخفاء المحتوى في مبدّل التطبيقات';
+
+  @override
+  String get privacyHideInSwitcherDesc =>
+      'يطمس MonkeyHub في مبدّل التطبيقات حتى لا تظهر المحادثات في المعاينة. يعمل على iPhone وiPad وعلى Android 13 والإصدارات الأحدث.';
+
+  @override
+  String get privacyIncognitoKeyboardTitle => 'لوحة مفاتيح التخفّي';
+
+  @override
+  String get privacyIncognitoKeyboardDesc =>
+      'يطلب من لوحة المفاتيح ألا تتعلّم من كتابتك ولا تقترح كلمات أثناء الكتابة في المحادثات. مفعّلة دائمًا في الغرف السرية.';
 
   @override
   String get messageLifeAfterSeen => 'بعد المشاهدة';

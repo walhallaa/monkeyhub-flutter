@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show ValueNotifier, kIsWeb;
+import 'package:monkeyhub/privacy/file_protection.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'diag_event.dart';
@@ -179,6 +180,7 @@ class DiagBuffer {
       final docs = await getApplicationDocumentsDirectory();
       final dir = Directory('${docs.path}/diagnostics');
       if (!await dir.exists()) await dir.create(recursive: true);
+      FileProtection.protect(dir.path);
       _dir = dir;
       return dir;
     } catch (e) {

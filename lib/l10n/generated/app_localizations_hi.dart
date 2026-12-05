@@ -10704,6 +10704,13 @@ class AppLocalizationsHi extends AppLocalizations {
       'दूसरों को दिखाएँ कि आपने उनके संदेश पढ़ लिए हैं';
 
   @override
+  String get pvGenerateLinkPreviews => 'लिंक पूर्वावलोकन बनाएँ';
+
+  @override
+  String get pvGenerateLinkPreviewsDesc =>
+      'आपका डिवाइस पेज को एक बार लोड करता है और पूर्वावलोकन को लिंक के साथ भेजता है। बंद होने पर सादे लिंक भेजे जाते हैं।';
+
+  @override
   String get pvShowReceipts => 'पढ़ने की रसीद दिखाएँ';
 
   @override
@@ -15601,6 +15608,23 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get privacyVanishShareReadsAnytime => 'इसे तुम कभी भी बदल सकते हो।';
+
+  @override
+  String get privacyDeviceHeader => 'इस डिवाइस पर';
+
+  @override
+  String get privacyHideInSwitcherTitle => 'ऐप स्विचर में कंटेंट छिपाओ';
+
+  @override
+  String get privacyHideInSwitcherDesc =>
+      'ऐप स्विचर में MonkeyHub को धुंधला कर देता है, ताकि चैट प्रीव्यू में न दिखें। iPhone और iPad पर, और Android 13 व उससे ऊपर पर काम करता है।';
+
+  @override
+  String get privacyIncognitoKeyboardTitle => 'इन्कॉग्निटो कीबोर्ड';
+
+  @override
+  String get privacyIncognitoKeyboardDesc =>
+      'चैट में टाइप करते समय कीबोर्ड से कहता है कि वह न सीखे और न शब्द सुझाए। सीक्रेट रूम में हमेशा चालू रहता है।';
 
   @override
   String get messageLifeAfterSeen => 'देखे जाने के बाद';

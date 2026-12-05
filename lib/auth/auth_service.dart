@@ -10,6 +10,7 @@ import '../diagnostics/diag_log.dart';
 import '../models/account_merge.dart';
 import '../models/family.dart';
 import '../push/device_identity.dart';
+import '../push/push_key.dart';
 import '../push/push_manager.dart';
 import 'age_gate.dart' show BirthMonth;
 import 'continue_store.dart';
@@ -235,6 +236,7 @@ class AuthService extends ChangeNotifier {
         debugPrint('[auth] switch: clearing the stored session failed: $e');
       }
       unawaited(PushManager.instance.clearPushInbox());
+      unawaited(PushKey.clear());
       _session = null;
       _needsPhraseRotation = false;
       _pendingRotationPassword = null;
@@ -563,6 +565,7 @@ class AuthService extends ChangeNotifier {
     // path does not go through it — a revoked session leaves the same staged
     // message text behind as a chosen sign-out does.
     unawaited(PushManager.instance.clearPushInbox());
+    unawaited(PushKey.clear());
     notifyListeners();
   }
 
@@ -581,6 +584,7 @@ class AuthService extends ChangeNotifier {
     // because a push can only ever have arrived for the session that was live
     // when it did, and ending that session is exactly what runs this.
     await PushManager.instance.clearPushInbox();
+    await PushKey.clear();
     try {
       await _api.logout(userId: userId);
     } catch (e, st) {
@@ -879,6 +883,7 @@ class AuthService extends ChangeNotifier {
     // account survives into the next one.
     unawaited(SocialSignIn.forgetProviders());
     unawaited(PushManager.instance.clearPushInbox());
+    unawaited(PushKey.clear());
     SessionGuard.instance.reset();
     _session = null;
     notifyListeners();

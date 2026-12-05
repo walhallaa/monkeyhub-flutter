@@ -271,6 +271,7 @@ class ExpressionStore extends ChangeNotifier {
   Future<void> _loadConfig(ChatApi api, String userId) async {
     try {
       final cfg = await api.expressionsConfig();
+      final customerId = await klipyInstallId();
       if (_userId != userId) return;
       final key = cfg.klipyAppKey;
       _klipy?.close();
@@ -278,7 +279,7 @@ class ExpressionStore extends ChangeNotifier {
           ? null
           : KlipyClient(
               appKey: key,
-              customerId: klipyCustomerId(userId),
+              customerId: customerId,
               // No ads to children, whatever the server switch says.
               adsEnabled: cfg.klipyAds && !_isChild,
               childSafe: _isChild,

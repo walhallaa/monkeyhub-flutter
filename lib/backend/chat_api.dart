@@ -21,6 +21,7 @@ import '../models/room_content_item.dart';
 import '../models/sticker_pack.dart';
 import '../models/user_device.dart';
 import '../push/device_identity.dart';
+import '../services/link_preview_service.dart' show LinkPreview;
 import 'convex_client.dart';
 import 'hashing.dart';
 import 'server_store.dart';
@@ -519,6 +520,7 @@ class ChatApi {
     String? deviceName,
     String? apnsEnv, // "sandbox" | "production"
     String? apnsBundle, // the build's bundle id = its APNs topic
+    String? pushKey, // sealed-push key, base64url (PushKey)
     String? locale,
     int? tzOffsetMinutes,
   }) async {
@@ -530,6 +532,7 @@ class ChatApi {
       'deviceName': ?deviceName,
       'apnsEnv': ?apnsEnv,
       'apnsBundle': ?apnsBundle,
+      'pushKey': ?pushKey,
       'locale': ?locale,
       'tzOffsetMinutes': ?tzOffsetMinutes,
     });
@@ -550,6 +553,7 @@ class ChatApi {
     String? deviceName,
     String? apnsEnv, // "sandbox" | "production"
     String? apnsBundle, // the build's bundle id = its APNs topic
+    String? pushKey, // sealed-push key, base64url (PushKey)
     String? locale,
     int? tzOffsetMinutes,
   }) async {
@@ -561,6 +565,7 @@ class ChatApi {
       'deviceName': ?deviceName,
       'apnsEnv': ?apnsEnv,
       'apnsBundle': ?apnsBundle,
+      'pushKey': ?pushKey,
       'locale': ?locale,
       'tzOffsetMinutes': ?tzOffsetMinutes,
     });
@@ -667,6 +672,7 @@ class ChatApi {
     required String platform,
     required String token,
     String? deviceName,
+    String? pushKey, // sealed-push key, base64url (PushKey)
     String? locale,
     int? tzOffsetMinutes,
   }) async {
@@ -676,6 +682,7 @@ class ChatApi {
       'platform': platform,
       'token': token,
       'deviceName': ?deviceName,
+      'pushKey': ?pushKey,
       'locale': ?locale,
       'tzOffsetMinutes': ?tzOffsetMinutes,
     });
@@ -1407,8 +1414,14 @@ class ChatApi {
     int? mediaDurationMs,
 
     /// A still frame for a video, uploaded as a second blob. The server
-    /// refuses to store one on an armed send.
+    /// refuses to store one on an armed send. On a text message it is the
+    /// picture of [linkPreview].
     String? posterStorageId,
+
+    /// The sender-built preview of the first link in a text message. The
+    /// server keeps it only when the text contains `url`; its picture rides
+    /// as [posterStorageId].
+    LinkPreview? linkPreview,
     String? senderName,
     String? replyToId,
 
@@ -1480,6 +1493,7 @@ class ChatApi {
       'mimeType': ?mimeType,
       'mediaDurationMs': ?mediaDurationMs,
       'posterStorageId': ?posterStorageId,
+      if (linkPreview != null) 'linkPreview': linkPreview.toJson(),
       'senderName': ?senderName,
       'replyToId': ?replyToId,
       if (replyToAlbum && replyToId != null) 'replyToAlbum': true,

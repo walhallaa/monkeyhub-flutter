@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -75,12 +76,20 @@ void main() {
     });
   });
 
-  test('the customer id is stable, opaque and not the user id', () {
-    final a = klipyCustomerId('k57abc');
-    expect(a, klipyCustomerId('k57abc'));
-    expect(a, isNot(contains('k57abc')));
+  test('the customer id is random, stable per install and not derived from a user', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    resetKlipyInstallIdForTest();
+    final a = await klipyInstallId();
     expect(a.length, 32);
-    expect(klipyCustomerId('other'), isNot(a));
+    expect(RegExp(r'^[0-9a-f]{32}$').hasMatch(a), isTrue);
+    expect(await klipyInstallId(), a);
+    // A relaunch (memo gone) reads the same value back from secure storage.
+    resetKlipyInstallIdForTest();
+    expect(await klipyInstallId(), a);
+    // A different install (empty storage) gets a different id.
+    FlutterSecureStorage.setMockInitialValues({});
+    resetKlipyInstallIdForTest();
+    expect(await klipyInstallId(), isNot(a));
   });
 
   group('requests', () {

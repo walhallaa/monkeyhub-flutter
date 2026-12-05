@@ -49,6 +49,8 @@ import 'presence_store.dart';
 import 'profile_cache.dart';
 import 'room_filter.dart';
 import 'settings_store.dart';
+import '../services/link_preview_service.dart'
+    show LinkPreviewService, UrlDetector;
 import '../transcripts/language_hint.dart';
 
 /// Server refusals a send can hit that a retry can't fix right away. See
@@ -4402,6 +4404,24 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     if (optimistic == null) return;
     _pending.putIfAbsent(roomId, () => []).add(optimistic);
     notifyListeners();
+    // A link's preview is built here, on the sender, once. An earlier send still
+    // building one holds this one back (`_previewGate`) so the room never reads
+    // out of order; a send with no link and no gate pays nothing.
+    final earlier = _previewGate;
+    Completer<void>? mine;
+    if (type == MessageType.text && viewOnce == false) {
+      mine = Completer<void>();
+      _previewGate = mine.future;
+    }
+    if (earlier != null) await earlier;
+    if (mine != null) {
+      try {
+        await _attachLinkPreview(optimistic);
+      } finally {
+        mine.complete();
+        if (identical(_previewGate, mine.future)) _previewGate = null;
+      }
+    }
     // Issue the send FIRST, then retire the typing heartbeat.
     //
     // Order matters because both ride one socket whose worker handles one
@@ -4427,6 +4447,44 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     final posted = _postMessage(roomId, optimistic);
     _stopTyping(sent: true);
     await posted;
+  }
+
+  /// The newest in-flight link-preview build, or null. See [_send].
+  Future<void>? _previewGate;
+
+  /// Most a send waits on its link preview (fetch, shrink and upload together).
+  static const _previewBudget = Duration(seconds: 4);
+
+  /// Gives [message] the preview of its first link, when the setting is on and
+  /// one is ready in time. Never throws and never holds the send past
+  /// [_previewBudget]: with no preview the plain link goes out.
+  ///
+  /// The picture is uploaded like any file and rides as `posterStorageId`, so
+  /// refs, quotas and deletion need no new rule. One that finishes after the
+  /// budget is a blob nothing points at, and the orphan sweep reclaims it.
+  Future<void> _attachLinkPreview(ChatMessage message) async {
+    if (!SettingsStore.instance.generateLinkPreviews) return;
+    final urls = UrlDetector.extract(message.content);
+    if (urls.isEmpty) return;
+    try {
+      await () async {
+        final built = await LinkPreviewService.instance.buildForSend(urls.first);
+        if (built == null) return;
+        String? imageId;
+        final image = built.image;
+        if (image != null) {
+          imageId = await UploadService(api).uploadFile(
+            bytes: image.bytes,
+            contentType: image.contentType,
+          );
+        }
+        message.linkPreview = built.preview;
+        if (imageId != null) message.posterStorageId = imageId;
+      }()
+          .timeout(_previewBudget);
+    } catch (e) {
+      debugPrint('link preview skipped: $e');
+    }
   }
 
   /// Builds the bubble that stands in for a message until the server confirms it,
@@ -4622,6 +4680,8 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
         // message for the same reason as everything else here: both reconnect
         // sweepers re-post through this path and neither knows posters exist.
         posterStorageId: optimistic.posterStorageId,
+        // Likewise the sender's link preview: a retry must not strip it.
+        linkPreview: optimistic.linkPreview,
         replyToId: optimistic.replyToId,
         // Read off the bubble, like everything here, so a reconnect retry
         // still replies to the whole album and still lands in its album.

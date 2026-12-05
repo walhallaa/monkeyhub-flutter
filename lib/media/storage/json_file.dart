@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:monkeyhub/privacy/file_protection.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// A JSON document in Application Support, written behind a debounce.
@@ -32,6 +33,7 @@ class JsonFile {
     if (kIsWeb) return null;
     final dir = debugDir ?? await getApplicationSupportDirectory();
     if (!dir.existsSync()) await dir.create(recursive: true);
+    FileProtection.protect(dir.path);
     return File('${dir.path}/$name');
   }
 

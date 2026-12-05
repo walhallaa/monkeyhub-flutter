@@ -10695,6 +10695,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Let others see when you\'ve read their messages';
 
   @override
+  String get pvGenerateLinkPreviews => 'Generate link previews';
+
+  @override
+  String get pvGenerateLinkPreviewsDesc =>
+      'Your device loads the page once and sends the preview with the link. Off sends plain links.';
+
+  @override
   String get pvShowReceipts => 'Show read receipts';
 
   @override
@@ -15627,6 +15634,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyVanishShareReadsAnytime => 'You can change this anytime.';
+
+  @override
+  String get privacyDeviceHeader => 'On this device';
+
+  @override
+  String get privacyHideInSwitcherTitle => 'Hide content in app switcher';
+
+  @override
+  String get privacyHideInSwitcherDesc =>
+      'Blurs MonkeyHub in the app switcher so chats stay out of the preview. Works on iPhone and iPad, and on Android 13 and up.';
+
+  @override
+  String get privacyIncognitoKeyboardTitle => 'Incognito keyboard';
+
+  @override
+  String get privacyIncognitoKeyboardDesc =>
+      'Asks your keyboard not to learn from or suggest words as you type in chats. Always on in secret rooms.';
 
   @override
   String get messageLifeAfterSeen => 'After seen';

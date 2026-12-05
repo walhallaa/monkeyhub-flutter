@@ -10282,6 +10282,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pvSendReceiptsDesc => '상대가 내가 메시지를 읽었는지 볼 수 있어요';
 
   @override
+  String get pvGenerateLinkPreviews => '링크 미리보기 생성';
+
+  @override
+  String get pvGenerateLinkPreviewsDesc =>
+      '내 기기가 페이지를 한 번 불러와 미리보기를 링크와 함께 보냅니다. 끄면 링크만 전송됩니다.';
+
+  @override
   String get pvShowReceipts => '읽음 확인 표시';
 
   @override
@@ -14976,6 +14983,23 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get privacyVanishShareReadsAnytime => '언제든 바꿀 수 있어요.';
+
+  @override
+  String get privacyDeviceHeader => '이 기기에서';
+
+  @override
+  String get privacyHideInSwitcherTitle => '앱 전환기에서 내용 숨기기';
+
+  @override
+  String get privacyHideInSwitcherDesc =>
+      '앱 전환기에서 MonkeyHub를 흐리게 처리해 채팅이 미리보기에 나타나지 않게 합니다. iPhone과 iPad, 그리고 Android 13 이상에서 작동합니다.';
+
+  @override
+  String get privacyIncognitoKeyboardTitle => '시크릿 키보드';
+
+  @override
+  String get privacyIncognitoKeyboardDesc =>
+      '채팅에서 입력할 때 키보드가 학습하거나 단어를 추천하지 않도록 요청합니다. 시크릿 룸에서는 항상 켜져 있습니다.';
 
   @override
   String get messageLifeAfterSeen => '읽은 후';

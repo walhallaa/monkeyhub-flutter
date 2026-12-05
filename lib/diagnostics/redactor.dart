@@ -126,6 +126,7 @@ class Redactor {
     // ---- Device-takeover: a push token lets somebody ring this handset. ----
     'voipTokens:registerDevice': ArgPolicy.drop,
     'voipTokens:setVoipToken': ArgPolicy.drop,
+    'voipTokens:setApnsToken': ArgPolicy.drop, // carries pushKey
     'voipTokens:setFcmToken': ArgPolicy.drop,
   };
 

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../calls/call_models.dart' show VideoQualityTier, VideoQualityTierWire;
 import '../media/storage/data_prefs.dart';
+import '../privacy/switcher_privacy.dart';
 import '../services/launcher_icon_service.dart';
 import '../theme/bubble_shape.dart';
 import '../theme/speaker_colors.dart';
@@ -56,6 +57,9 @@ class SettingsStore extends ChangeNotifier {
   static const _kManualLogoThemeId = 'mh.manualLogoThemeId';
   static const _kShowLinkUrls = 'mh.showLinkUrls';
   static const _kShowPresenceDots = 'mh.showPresenceDots';
+  static const _kGenerateLinkPreviews = 'mh.generateLinkPreviews';
+  static const _kHideInSwitcher = 'mh.hideInSwitcher';
+  static const _kIncognitoKeyboard = 'mh.incognitoKeyboard';
   static const _kShortcutPeek = 'mh.shortcutPeek';
   static const _kAlbumCards = 'mh.albumCards';
   static const _kCompactDesktop = 'mh.compactDesktop';
@@ -144,7 +148,7 @@ class SettingsStore extends ChangeNotifier {
     _kLayout, _kNav, _kSection, _kShowCallsTab, _kCallsSeenAt, _kCallsFavSnoozed, _kPushEnabled, _kGameReminders,
     _kFriendActivity, _kChatStyle, _kReplyStyle,
     _kBubbleStyle, _kSpeakerTint, _kViewReadReceipts, _kLogoMode,
-    _kManualLogoThemeId, _kShowLinkUrls, _kShowPresenceDots, _kShortcutPeek, _kAlbumCards, _kCompactDesktop, _kCloseKeepsRunning, _kMapAppId, _kMapAppName, _kMapSource, _kMapStyle, _kMapTraffic, _kMapShowMe, _kOfmStyle, _kShowNetworkStats, _kTipsSeen, _kForkPeekCount, _kForkGestureDone, _kForkFullScreen, _kFightLook, _kFightChar, _kFightSound, _kFightMusic,
+    _kManualLogoThemeId, _kShowLinkUrls, _kShowPresenceDots, _kGenerateLinkPreviews, _kHideInSwitcher, _kIncognitoKeyboard, _kShortcutPeek, _kAlbumCards, _kCompactDesktop, _kCloseKeepsRunning, _kMapAppId, _kMapAppName, _kMapSource, _kMapStyle, _kMapTraffic, _kMapShowMe, _kOfmStyle, _kShowNetworkStats, _kTipsSeen, _kForkPeekCount, _kForkGestureDone, _kForkFullScreen, _kFightLook, _kFightChar, _kFightSound, _kFightMusic,
     _kVideoQualityTier, _kAutoLowerVideoQuality, _kRecoveryPromptDismissed,
     _kComposerModeHintSeenRoomIds, _kFilterStyle, _kRoomFilter,
     _kActiveFolder, _kFolderTags, _kFoldersCache,
@@ -199,6 +203,9 @@ class SettingsStore extends ChangeNotifier {
   String? _manualLogoThemeId;
   bool _showLinkUrls = false;
   bool _showPresenceDots = true;
+  bool _generateLinkPreviews = true;
+  bool _hideInSwitcher = true;
+  bool _incognitoKeyboard = false;
   bool _shortcutPeek = true;
   bool _albumCards = true;
   bool _compactDesktop = true;
@@ -384,6 +391,22 @@ class SettingsStore extends ChangeNotifier {
   /// viewer — that is Profile visibility's "Online status", on the server.
   /// Default `true`.
   bool get showPresenceDots => _showPresenceDots;
+
+  /// Whether sending a link also builds its preview on this device (fetches the
+  /// page once, shrinks the picture, ships both with the message). Off sends the
+  /// plain link. Receivers never fetch the page either way, so this only decides
+  /// whether the sender's own IP touches the linked site. Default `true`.
+  bool get generateLinkPreviews => _generateLinkPreviews;
+
+  /// Blur the app in the OS app switcher / Recents. Default `true`. iOS draws
+  /// a blur cover while the app is inactive; Android 13+ blanks the Recents
+  /// thumbnail; macOS and older Android do nothing.
+  bool get hideInSwitcher => _hideInSwitcher;
+
+  /// Ask the keyboard not to learn from or suggest on what is typed in chat
+  /// composers. Default `false`; secret and ephemeral rooms force it on
+  /// regardless (see ChatComposer.incognito).
+  bool get incognitoKeyboard => _incognitoKeyboard;
 
   /// Holding ⌘ (Ctrl off Apple) for a moment shows the shortcuts for the
   /// screen on display. On by default; someone who rests a thumb on ⌘ while
@@ -705,6 +728,7 @@ class SettingsStore extends ChangeNotifier {
     await _readStored();
     _loaded = true;
     notifyListeners();
+    SwitcherPrivacy.apply(_hideInSwitcher);
   }
 
   /// Whether the last attempt to read the stored preferences failed, so every
@@ -872,6 +896,9 @@ class SettingsStore extends ChangeNotifier {
     final slu = s[_kShowLinkUrls];
     _showLinkUrls = slu == 'true'; // default false
     _showPresenceDots = s[_kShowPresenceDots] != 'false'; // default true
+    _generateLinkPreviews = s[_kGenerateLinkPreviews] != 'false'; // default true
+    _hideInSwitcher = s[_kHideInSwitcher] != 'false'; // default true
+    _incognitoKeyboard = s[_kIncognitoKeyboard] == 'true'; // default false
     _shortcutPeek = s[_kShortcutPeek] != 'false'; // default true
     _albumCards = s[_kAlbumCards] != 'false'; // default true
     _compactDesktop = s[_kCompactDesktop] != 'false'; // default true
@@ -1403,6 +1430,16 @@ class SettingsStore extends ChangeNotifier {
     await _storage.write(key: _kShowLinkUrls, value: v ? 'true' : 'false');
   }
 
+  Future<void> setGenerateLinkPreviews(bool v) async {
+    if (_generateLinkPreviews == v) return;
+    _generateLinkPreviews = v;
+    notifyListeners();
+    await _storage.write(
+      key: _kGenerateLinkPreviews,
+      value: v ? 'true' : 'false',
+    );
+  }
+
   Future<void> setCompactDesktop(bool v) async {
     if (_compactDesktop == v) return;
     _compactDesktop = v;
@@ -1436,6 +1473,21 @@ class SettingsStore extends ChangeNotifier {
     _showPresenceDots = v;
     notifyListeners();
     await _storage.write(key: _kShowPresenceDots, value: v ? 'true' : 'false');
+  }
+
+  Future<void> setHideInSwitcher(bool v) async {
+    if (_hideInSwitcher == v) return;
+    _hideInSwitcher = v;
+    notifyListeners();
+    SwitcherPrivacy.apply(v);
+    await _storage.write(key: _kHideInSwitcher, value: v ? 'true' : 'false');
+  }
+
+  Future<void> setIncognitoKeyboard(bool v) async {
+    if (_incognitoKeyboard == v) return;
+    _incognitoKeyboard = v;
+    notifyListeners();
+    await _storage.write(key: _kIncognitoKeyboard, value: v ? 'true' : 'false');
   }
 
   Future<void> setAutoplayExpressions(bool v) async {

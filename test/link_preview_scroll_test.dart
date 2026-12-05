@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:monkeyhub/backend/chat_api.dart';
+import 'package:monkeyhub/backend/convex_client.dart';
 import 'package:monkeyhub/l10n/generated/app_localizations.dart';
 import 'package:monkeyhub/services/link_preview_service.dart';
 import 'package:monkeyhub/theme/basic_theme.dart';
@@ -8,13 +10,12 @@ import 'package:monkeyhub/widgets/link_preview_card.dart';
 import 'package:monkeyhub/widgets/timeline_list_view.dart';
 
 void main() {
-  testWidgets('failed link keeps its resolved height when scrolled back in', (
+  testWidgets('bare link keeps its resolved height when scrolled back in', (
     tester,
   ) async {
-    const url = 'unsupported://failed-preview-scroll';
-    // Invalid schemes exercise the same cached-null path as an unreachable
-    // server, without making a network request in the test.
-    await LinkPreviewService.instance.fetch(url);
+    // A preview with no content draws the bare pill; no network is involved.
+    const preview = LinkPreview(url: 'https://example.com/scroll');
+    final api = ChatApi(ConvexBackend.instance);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -28,7 +29,8 @@ void main() {
             rowKeys: [for (var i = 0; i < 50; i++) ValueKey(i)],
             itemBuilder: (context, i) => i == 3
                 ? LinkPreviewCard(
-                    url: url,
+                    preview: preview,
+                    api: api,
                     isMine: true,
                     insideBubble: false,
                     onTap: (_) {},

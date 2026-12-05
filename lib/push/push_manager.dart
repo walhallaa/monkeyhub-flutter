@@ -12,6 +12,7 @@ import '../calls/native_call_handler.dart';
 import '../diagnostics/diag_log.dart';
 import '../env.dart';
 import 'device_identity.dart';
+import 'push_key.dart';
 import 'permission_latch.dart';
 import 'web_push.dart';
 import '../ui/foundation/caps.dart';
@@ -620,6 +621,7 @@ class PushManager {
         // Stamped with the token, and duplicated from [syncDeviceContext] on
         // purpose — see the note there. A row with a credential and no time
         // zone is one the daily nudge can push to and cannot find.
+        pushKey: await PushKey.ensureForUpload(),
         locale: _appLocale,
         tzOffsetMinutes: _tzOffsetMinutes,
       );
@@ -652,6 +654,7 @@ class PushManager {
         deviceName: _deviceName,
         apnsEnv: await _resolveApnsEnv(),
         apnsBundle: await _resolveApnsBundle(),
+        pushKey: await PushKey.ensureForUpload(),
         locale: _appLocale,
         tzOffsetMinutes: _tzOffsetMinutes,
       );
@@ -795,6 +798,7 @@ class PushManager {
         platform: DeviceIdentity.platformTag(),
         token: token,
         deviceName: _deviceName,
+        pushKey: await PushKey.ensureForUpload(),
         locale: _appLocale,
         tzOffsetMinutes: _tzOffsetMinutes,
       );

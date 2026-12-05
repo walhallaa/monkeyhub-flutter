@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monkeyhub/backend/chat_api.dart';
 import 'package:monkeyhub/backend/convex_client.dart';
-import 'package:monkeyhub/data/settings_store.dart';
 import 'package:monkeyhub/l10n/generated/app_localizations.dart';
 import 'package:monkeyhub/models/chat_message.dart';
 import 'package:monkeyhub/models/chat_user.dart';
@@ -170,70 +169,34 @@ void main() {
   });
 
   group('a link in a caption', () {
-    testWidgets('gets a preview card, inside the same bubble', (tester) async {
+    // The sender's preview card rides only on a plain text message. A caption
+    // never fetches the linked site on the reader's device, so its link stays
+    // visible and tappable and no card is drawn.
+    testWidgets('stays a visible link, with no card', (tester) async {
       await tester.pumpWidget(host(bubble(doc(content: url))));
       await tester.pump();
 
-      expect(find.byType(LinkPreviewCard), findsOneWidget);
-      final onDoc = frameOf(tester, find.byType(FileMessage));
-      final onCard = frameOf(tester, find.byType(LinkPreviewCard));
-      // Both asserted non-null first: `identical(null, null)` is true, and a
-      // pair of nulls would make this pass on a bubble with no frame at all.
-      expect(onDoc, isNotNull);
-      expect(onCard, isNotNull);
-      expect(identical(onDoc, onCard), isTrue,
-          reason: 'the preview escaped the bubble the attachment is in');
-    });
-
-    testWidgets('a photo caption gets one too', (tester) async {
-      await tester.pumpWidget(host(bubble(photo(content: 'look $url'))));
-      await tester.pump();
-      expect(find.byType(LinkPreviewCard), findsOneWidget);
-    });
-
-    testWidgets('a caption that is ONLY a link keeps the link visible',
-        (tester) async {
-      // `showLinkUrls` is off by default, and folding here would empty the
-      // caption — leaving a padded row with nothing in it but the timestamp,
-      // because a file's stamp is inline (see `messageStampsInline`). A text
-      // message can drop its bubble and become the card; an attachment cannot.
-      expect(SettingsStore.instance.showLinkUrls, isFalse);
-      await tester.pumpWidget(host(bubble(doc(content: url))));
-      await tester.pump();
-
+      expect(find.byType(LinkPreviewCard), findsNothing);
       expect(
         find.textContaining('id1576164', findRichText: true),
         findsWidgets,
-        reason: 'the only caption there was got folded away to nothing',
       );
     });
 
-    testWidgets('a caption with words around the link folds the URL away',
-        (tester) async {
-      await tester.pumpWidget(
-        host(bubble(doc(content: 'this one $url honestly'))),
-      );
+    testWidgets('a photo caption keeps its link too', (tester) async {
+      await tester.pumpWidget(host(bubble(photo(content: 'look $url'))));
       await tester.pump();
-
-      expect(find.textContaining('this one', findRichText: true), findsWidgets);
-      // The card shows the DOMAIN, so the domain is not the thing to look for.
-      // The app id only ever appears in the raw URL.
-      expect(find.textContaining('id1576164', findRichText: true), findsNothing);
-      expect(find.byType(LinkPreviewCard), findsOneWidget);
+      expect(find.byType(LinkPreviewCard), findsNothing);
+      expect(
+        find.textContaining('id1576164', findRichText: true),
+        findsWidgets,
+      );
     });
 
     testWidgets('a caption with no link gets no card at all', (tester) async {
       await tester.pumpWidget(host(bubble(doc(content: 'no links here'))));
       await tester.pump();
       expect(find.byType(LinkPreviewCard), findsNothing);
-    });
-
-    testWidgets('never stacks more than two cards', (tester) async {
-      await tester.pumpWidget(host(bubble(doc(
-        content: 'a https://a.example b https://b.example c https://c.example',
-      ))));
-      await tester.pump();
-      expect(find.byType(LinkPreviewCard), findsNWidgets(2));
     });
   });
 }

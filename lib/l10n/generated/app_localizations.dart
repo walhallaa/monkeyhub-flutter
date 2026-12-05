@@ -18007,6 +18007,18 @@ abstract class AppLocalizations {
   /// **'Let others see when you\'ve read their messages'**
   String get pvSendReceiptsDesc;
 
+  /// Setting: whether sending a link builds its preview on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate link previews'**
+  String get pvGenerateLinkPreviews;
+
+  /// Explanation under Generate link previews.
+  ///
+  /// In en, this message translates to:
+  /// **'Your device loads the page once and sends the preview with the link. Off sends plain links.'**
+  String get pvGenerateLinkPreviewsDesc;
+
   /// Setting: whether you see who read your messages.
   ///
   /// In en, this message translates to:
@@ -26070,6 +26082,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can change this anytime.'**
   String get privacyVanishShareReadsAnytime;
+
+  /// Section header in Privacy settings for switches that apply to this device only.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get privacyDeviceHeader;
+
+  /// Title of the Privacy settings switch that blurs the app in the OS app switcher.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide content in app switcher'**
+  String get privacyHideInSwitcherTitle;
+
+  /// Explanation under the 'Hide content in app switcher' switch; says where it works.
+  ///
+  /// In en, this message translates to:
+  /// **'Blurs MonkeyHub in the app switcher so chats stay out of the preview. Works on iPhone and iPad, and on Android 13 and up.'**
+  String get privacyHideInSwitcherDesc;
+
+  /// Title of the Privacy settings switch that asks the keyboard not to learn from typed chat text.
+  ///
+  /// In en, this message translates to:
+  /// **'Incognito keyboard'**
+  String get privacyIncognitoKeyboardTitle;
+
+  /// Explanation under the 'Incognito keyboard' switch; says it is always on in secret rooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks your keyboard not to learn from or suggest words as you type in chats. Always on in secret rooms.'**
+  String get privacyIncognitoKeyboardDesc;
 
   /// Segment label in the secret-room message timer: the countdown starts when the message is read. Paired with 'After sent'.
   ///

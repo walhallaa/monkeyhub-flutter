@@ -224,6 +224,14 @@ class _ProfileVisibilityScreenState extends State<ProfileVisibilityScreen> {
                       SettingsStore.instance.setViewReadReceipts(v);
                     },
                   ),
+                  GroupedRow.toggle(
+                    title: l10n.pvGenerateLinkPreviews,
+                    subtitle: l10n.pvGenerateLinkPreviewsDesc,
+                    value: SettingsStore.instance.generateLinkPreviews,
+                    onChanged: (v) {
+                      SettingsStore.instance.setGenerateLinkPreviews(v);
+                    },
+                  ),
                 ],
               ),
               // Only for someone who hides "seen": a vanishing message waits
@@ -299,6 +307,29 @@ class _ProfileVisibilityScreenState extends State<ProfileVisibilityScreen> {
                     value: _vis.pointsPast,
                     onChanged: (v) => _patch(pointsPast: v),
                     enabled: !ro,
+                  ),
+                ],
+              ),
+              // Local to this device (not on `users.visibility`), so they stay
+              // usable while the server fields are read-only.
+              InsetGroup(
+                header: l10n.privacyDeviceHeader,
+                children: [
+                  GroupedRow.toggle(
+                    title: l10n.privacyHideInSwitcherTitle,
+                    subtitle: l10n.privacyHideInSwitcherDesc,
+                    value: SettingsStore.instance.hideInSwitcher,
+                    onChanged: (v) {
+                      SettingsStore.instance.setHideInSwitcher(v);
+                    },
+                  ),
+                  GroupedRow.toggle(
+                    title: l10n.privacyIncognitoKeyboardTitle,
+                    subtitle: l10n.privacyIncognitoKeyboardDesc,
+                    value: SettingsStore.instance.incognitoKeyboard,
+                    onChanged: (v) {
+                      SettingsStore.instance.setIncognitoKeyboard(v);
+                    },
                   ),
                 ],
               ),

@@ -10,6 +10,7 @@ import 'package:monkeyhub/backend/chat_api.dart';
 import 'package:monkeyhub/backend/convex_client.dart';
 import 'package:monkeyhub/data/cache_store.dart';
 import 'package:monkeyhub/data/chat_repository.dart';
+import 'package:monkeyhub/services/link_preview_service.dart';
 import 'package:monkeyhub/models/chat_message.dart';
 import 'package:monkeyhub/models/chat_room.dart';
 import 'package:monkeyhub/models/chat_user.dart';
@@ -69,6 +70,7 @@ class _FakeApi extends Fake implements ChatApi {
     String? mimeType,
     int? mediaDurationMs,
     String? posterStorageId,
+    LinkPreview? linkPreview,
     String? senderName,
     String? replyToId,
     bool replyToAlbum = false,

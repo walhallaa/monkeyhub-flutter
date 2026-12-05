@@ -10150,6 +10150,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pvSendReceiptsDesc => '让别人看到你已读他们的消息';
 
   @override
+  String get pvGenerateLinkPreviews => '生成链接预览';
+
+  @override
+  String get pvGenerateLinkPreviewsDesc =>
+      '你的设备会加载一次网页，并将预览随链接一同发送。关闭后将只发送普通链接。';
+
+  @override
   String get pvShowReceipts => '显示已读回执';
 
   @override
@@ -14805,6 +14812,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get privacyVanishShareReadsAnytime => '你可以随时更改。';
+
+  @override
+  String get privacyDeviceHeader => '在此设备上';
+
+  @override
+  String get privacyHideInSwitcherTitle => '在应用切换器中隐藏内容';
+
+  @override
+  String get privacyHideInSwitcherDesc =>
+      '在应用切换器中模糊显示 MonkeyHub，聊天内容就不会出现在预览里。适用于 iPhone 和 iPad，以及 Android 13 及更高版本。';
+
+  @override
+  String get privacyIncognitoKeyboardTitle => '无痕键盘';
+
+  @override
+  String get privacyIncognitoKeyboardDesc => '在聊天中输入时，请键盘不要学习或推荐词语。在秘密房间中始终开启。';
 
   @override
   String get messageLifeAfterSeen => '已读后';

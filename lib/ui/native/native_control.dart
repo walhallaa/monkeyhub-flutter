@@ -899,8 +899,12 @@ class NativeSpec {
     bool trailingOn = false,
     String trailingLabel = '',
     bool enabled = true,
+    bool incognito = false,
   }) => NativeSpec._({
     'kind': 'composerField',
+    // Incognito keyboard: native turns autocorrect and spell checking off,
+    // which also stops the system keyboard learning from the text.
+    'autocorrect': !incognito,
     'text': text,
     'textRev': textRev,
     'selStart': ?selStart,

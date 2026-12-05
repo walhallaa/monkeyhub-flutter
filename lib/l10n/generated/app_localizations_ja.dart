@@ -10259,6 +10259,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pvSendReceiptsDesc => 'メッセージを読んだことを相手に表示します';
 
   @override
+  String get pvGenerateLinkPreviews => 'リンクプレビューを生成';
+
+  @override
+  String get pvGenerateLinkPreviewsDesc =>
+      'お使いのデバイスがページを一度読み込み、プレビューをリンクと一緒に送信します。オフにするとリンクのみ送信されます。';
+
+  @override
   String get pvShowReceipts => '既読を表示';
 
   @override
@@ -14944,6 +14951,23 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get privacyVanishShareReadsAnytime => 'いつでも変更できます。';
+
+  @override
+  String get privacyDeviceHeader => 'このデバイス';
+
+  @override
+  String get privacyHideInSwitcherTitle => 'アプリスイッチャーで内容を隠す';
+
+  @override
+  String get privacyHideInSwitcherDesc =>
+      'アプリスイッチャーでMonkeyHubをぼかし、チャットがプレビューに映らないようにします。iPhoneとiPad、およびAndroid 13以降で動作します。';
+
+  @override
+  String get privacyIncognitoKeyboardTitle => 'シークレットキーボード';
+
+  @override
+  String get privacyIncognitoKeyboardDesc =>
+      'チャットで入力するとき、キーボードに学習や単語の候補表示をしないよう依頼します。シークレットルームでは常にオンです。';
 
   @override
   String get messageLifeAfterSeen => '既読後';

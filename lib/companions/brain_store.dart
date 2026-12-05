@@ -15,14 +15,16 @@
 ///
 /// Application SUPPORT, not documents: these are large, re-downloadable, and
 /// have no business appearing in a user's Files app or being swept into an
-/// iCloud backup. `getApplicationSupportDirectory` is excluded from backup on
-/// both platforms, which for a 2.6 GB file is the difference between a working
-/// backup and a broken one.
+/// iCloud backup. `getApplicationSupportDirectory` is NOT excluded from backup
+/// on iOS (only the cache directory is), so `_brainsDir` marks the directory
+/// excluded through `FileProtection`. For a 2.6 GB file that is the difference
+/// between a working backup and a broken one.
 library;
 
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:monkeyhub/privacy/file_protection.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'brain_spec.dart';
@@ -45,7 +47,12 @@ class BrainStore {
     final cached = _dir;
     if (cached != null) return cached;
     final support = await getApplicationSupportDirectory();
-    return _dir = Directory('${support.path}/companions/brains');
+    final d = Directory('${support.path}/companions/brains');
+    try {
+      if (!d.existsSync()) d.createSync(recursive: true);
+      FileProtection.protect(d.path);
+    } catch (_) {}
+    return _dir = d;
   }
 
   /// The installed weights. Existing at the right length IS the install.

@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show Random;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
-import '../backend/hashing.dart';
 import '../models/expression_item.dart';
 import '../ui/foundation/caps.dart';
 
@@ -47,8 +48,8 @@ class KlipyClient {
 
   final String appKey;
 
-  /// A stable, opaque per-user id. KLIPY keys recents and personalisation on
-  /// it; see [klipyCustomerId].
+  /// A random per-install id, not derived from the user. KLIPY keys recents and personalisation on
+  /// it; see [klipyInstallId].
   final String customerId;
 
   /// Ads requested at all. False for child accounts regardless of the server
@@ -250,13 +251,47 @@ class KlipyClient {
   void close() => _http.close();
 }
 
-/// A stable id for [userId] that is not [userId].
+/// The id KLIPY keys recents on: 32 random hex characters minted once per
+/// install and kept in secure storage.
 ///
-/// KLIPY needs the same value for a user on every device and every call — it
-/// keys recents on it — but has no business holding our internal ids. A
-/// salted hash is both: deterministic, and meaningless outside this app.
-String klipyCustomerId(String userId) =>
-    sha256Hash('monkeyhub-klipy:$userId').substring(0, 32);
+/// Deliberately NOT derived from the user id. The old value was a hash of it,
+/// which is stable across devices but also lets anyone who knows (or guesses)
+/// an id confirm it; a random per-install value links nothing to the account.
+/// The cost is that recents no longer follow a person between devices, which is
+/// the point. A keychain that cannot be read falls back to a value that lives
+/// for this launch only, rather than failing a GIF search over it.
+Future<String> klipyInstallId() => _klipyInstallId ??= _loadKlipyInstallId();
+Future<String>? _klipyInstallId;
+
+const _klipyIdKey = 'monkeyhub.klipy_install_id';
+const _klipyStorage = FlutterSecureStorage(
+  iOptions: IOSOptions(
+    accessibility: KeychainAccessibility.first_unlock_this_device,
+  ),
+);
+
+String _randomHex32() {
+  final r = Random.secure();
+  return List<int>.generate(16, (_) => r.nextInt(256))
+      .map((x) => x.toRadixString(16).padLeft(2, '0'))
+      .join();
+}
+
+Future<String> _loadKlipyInstallId() async {
+  try {
+    final existing = await _klipyStorage.read(key: _klipyIdKey);
+    if (existing != null && existing.length == 32) return existing;
+    final fresh = _randomHex32();
+    await _klipyStorage.write(key: _klipyIdKey, value: fresh);
+    return fresh;
+  } catch (_) {
+    return _randomHex32();
+  }
+}
+
+/// Tests only: forget the memoised id.
+@visibleForTesting
+void resetKlipyInstallIdForTest() => _klipyInstallId = null;
 
 class KlipyException implements Exception {
   const KlipyException(this.status);

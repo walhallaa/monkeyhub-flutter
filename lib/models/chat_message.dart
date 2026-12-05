@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../data/profile_scope.dart';
+import '../services/link_preview_service.dart' show LinkPreview;
 import 'chat_user.dart';
 import 'enums.dart';
 import 'expression_item.dart';
@@ -131,6 +132,7 @@ class ChatMessage {
     this.mimeType,
     this.mediaDurationMs,
     this.posterStorageId,
+    this.linkPreview,
     this.expiresAt,
     this.vanishUntil,
     this.status = MessageStatus.sent,
@@ -230,6 +232,16 @@ class ChatMessage {
   /// Mutable for the same reason [mediaStorageId] is: the upload queue fills it
   /// in when the poster blob lands, before the message itself is posted.
   String? posterStorageId;
+
+  /// The preview the SENDER built for the first link in a text message: title,
+  /// description, site name. Its picture is [posterStorageId]. Receivers draw
+  /// this and never fetch the linked page themselves, which is what kept their
+  /// IP address from the site. Null on older messages and when the sender had
+  /// "Generate link previews" off; those show the plain link.
+  ///
+  /// Mutable like [posterStorageId]: the optimistic row is built before the
+  /// preview is ready and carries it once the send gate resolves.
+  LinkPreview? linkPreview;
 
   DateTime? expiresAt;
 
@@ -556,6 +568,7 @@ class ChatMessage {
       mimeType: j['mimeType'] as String?,
       mediaDurationMs: (j['mediaDurationMs'] as num?)?.toInt(),
       posterStorageId: j['posterStorageId'] as String?,
+      linkPreview: LinkPreview.fromJson(j['linkPreview']),
       expiresAt: ex is num ? DateTime.fromMillisecondsSinceEpoch(ex.toInt()) : null,
       vanishUntil: j['vanishUntil'] is num
           ? DateTime.fromMillisecondsSinceEpoch((j['vanishUntil'] as num).toInt())
@@ -640,6 +653,7 @@ class ChatMessage {
         // acquires both when the subscription lands.
         if (mediaDurationMs != null) 'mediaDurationMs': mediaDurationMs,
         if (posterStorageId != null) 'posterStorageId': posterStorageId,
+        if (linkPreview != null) 'linkPreview': linkPreview!.toJson(),
         if (expiresAt != null) 'expiresAt': expiresAt!.millisecondsSinceEpoch,
         if (vanishUntil != null)
           'vanishUntil': vanishUntil!.millisecondsSinceEpoch,
@@ -748,6 +762,7 @@ class ChatMessage {
         mimeType: mimeType,
         mediaDurationMs: mediaDurationMs,
         posterStorageId: posterStorageId,
+        linkPreview: linkPreview,
         expiresAt: expiresAt,
         vanishUntil: vanishUntil,
         status: status ?? this.status,

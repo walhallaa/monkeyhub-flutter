@@ -32,7 +32,11 @@ class NativeComposerInput extends StatefulWidget {
     this.onTrailing,
     this.onChanged,
     this.onFieldTap,
+    this.incognito = false,
   });
+
+  /// Keyboard must not learn from or suggest on this text.
+  final bool incognito;
 
   final TextEditingController controller;
   final FocusNode? focusNode;
@@ -179,6 +183,7 @@ class _NativeComposerInputState extends State<NativeComposerInput> {
       trailingSymbol: widget.trailingSymbol,
       trailingOn: widget.trailingOn,
       trailingLabel: widget.trailingLabel,
+      incognito: widget.incognito,
     );
     return LayoutBuilder(
       builder: (context, box) => Focus(

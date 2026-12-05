@@ -28,6 +28,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:monkeyhub/privacy/file_protection.dart';
 import 'package:path_provider/path_provider.dart';
 
 class TranslationCache {
@@ -237,6 +238,7 @@ class TranslationCache {
       try {
         final f = await _file();
         await f.parent.create(recursive: true);
+        FileProtection.protect(f.parent.path);
         await f.writeAsString(jsonEncode({
           'v': _version,
           'e': {

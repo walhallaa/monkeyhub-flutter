@@ -10806,6 +10806,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Deixe os outros verem quando leu as mensagens deles';
 
   @override
+  String get pvGenerateLinkPreviews => 'Gerar pré-visualizações de ligações';
+
+  @override
+  String get pvGenerateLinkPreviewsDesc =>
+      'O seu dispositivo carrega a página uma vez e envia a pré-visualização com a ligação. Desativado, as ligações seguem sem pré-visualização.';
+
+  @override
   String get pvShowReceipts => 'Mostrar confirmações de leitura';
 
   @override
@@ -15779,6 +15786,24 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get privacyVanishShareReadsAnytime =>
       'Podes alterar isto quando quiseres.';
+
+  @override
+  String get privacyDeviceHeader => 'Neste dispositivo';
+
+  @override
+  String get privacyHideInSwitcherTitle =>
+      'Ocultar conteúdo no seletor de apps';
+
+  @override
+  String get privacyHideInSwitcherDesc =>
+      'Desfoca o MonkeyHub no seletor de apps para que os chats não apareçam na pré-visualização. Funciona no iPhone e no iPad, e no Android 13 ou superior.';
+
+  @override
+  String get privacyIncognitoKeyboardTitle => 'Teclado incógnito';
+
+  @override
+  String get privacyIncognitoKeyboardDesc =>
+      'Pede ao teu teclado que não aprenda nem sugira palavras enquanto escreves nos chats. Sempre ativo nas salas secretas.';
 
   @override
   String get messageLifeAfterSeen => 'Depois de vista';
@@ -28599,6 +28624,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Deixe outras pessoas verem quando você leu as mensagens delas';
 
   @override
+  String get pvGenerateLinkPreviews => 'Gerar pré-visualizações de links';
+
+  @override
+  String get pvGenerateLinkPreviewsDesc =>
+      'Seu dispositivo carrega a página uma vez e envia a pré-visualização junto com o link. Desativado, os links são enviados sem pré-visualização.';
+
+  @override
   String get pvShowReceipts => 'Mostrar confirmações de leitura';
 
   @override
@@ -33562,6 +33594,24 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get privacyVanishShareReadsAnytime =>
       'Você pode mudar isso quando quiser.';
+
+  @override
+  String get privacyDeviceHeader => 'Neste dispositivo';
+
+  @override
+  String get privacyHideInSwitcherTitle =>
+      'Ocultar conteúdo no seletor de apps';
+
+  @override
+  String get privacyHideInSwitcherDesc =>
+      'Desfoca o MonkeyHub no seletor de apps para que os chats não apareçam na pré-visualização. Funciona no iPhone e no iPad, e no Android 13 ou superior.';
+
+  @override
+  String get privacyIncognitoKeyboardTitle => 'Teclado incógnito';
+
+  @override
+  String get privacyIncognitoKeyboardDesc =>
+      'Pede ao seu teclado que não aprenda nem sugira palavras enquanto você digita nos chats. Sempre ativo nas salas secretas.';
 
   @override
   String get messageLifeAfterSeen => 'Após ser vista';

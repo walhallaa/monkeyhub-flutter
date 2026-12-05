@@ -10853,6 +10853,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Permet aux autres de voir quand vous avez lu leurs messages';
 
   @override
+  String get pvGenerateLinkPreviews => 'Générer des aperçus de liens';
+
+  @override
+  String get pvGenerateLinkPreviewsDesc =>
+      'Votre appareil charge la page une fois et envoie l’aperçu avec le lien. Désactivé, les liens partent sans aperçu.';
+
+  @override
   String get pvShowReceipts => 'Afficher les accusés de lecture';
 
   @override
@@ -15845,6 +15852,24 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get privacyVanishShareReadsAnytime =>
       'Tu peux changer ça quand tu veux.';
+
+  @override
+  String get privacyDeviceHeader => 'Sur cet appareil';
+
+  @override
+  String get privacyHideInSwitcherTitle =>
+      'Masquer le contenu dans le sélecteur d\'apps';
+
+  @override
+  String get privacyHideInSwitcherDesc =>
+      'Floute MonkeyHub dans le sélecteur d\'apps pour que les chats n\'apparaissent pas dans l\'aperçu. Fonctionne sur iPhone et iPad, et sur Android 13 et versions ultérieures.';
+
+  @override
+  String get privacyIncognitoKeyboardTitle => 'Clavier incognito';
+
+  @override
+  String get privacyIncognitoKeyboardDesc =>
+      'Demande à ton clavier de ne pas apprendre ni suggérer de mots quand tu écris dans les chats. Toujours activé dans les salons secrets.';
 
   @override
   String get messageLifeAfterSeen => 'Après la vue';

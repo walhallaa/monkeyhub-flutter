@@ -1602,13 +1602,22 @@ List<String>? messageJumboEmoji(ChatMessage message,
 /// (`hasUrls && !hasText`). One reading of it, so the bubble and the row beneath
 /// it can never disagree about which of them owns the timestamp.
 bool _isStandaloneLinkCard(ChatMessage message, bool showLinkUrls) {
-  if (showLinkUrls) return false;
+  if (!_hidesPreviewUrl(message, showLinkUrls)) return false;
   final matches = UrlDetector.matches(message.content);
-  if (matches.isEmpty) return false;
   return DisplayTransform.of(message.content, hidden: matches)
       .text
       .trim()
       .isEmpty;
+}
+
+/// Whether the link in [message] is folded out of its text because the card
+/// under it already says it. Only when the sender shipped a preview AND that
+/// link is the only one in the text: a message with several links, or an old
+/// one with no preview, keeps every link visible and tappable (the card is
+/// never fetched on the reader's device, so nothing would stand in for it).
+bool _hidesPreviewUrl(ChatMessage message, bool showLinkUrls) {
+  if (showLinkUrls || message.linkPreview == null) return false;
+  return UrlDetector.matches(message.content).length == 1;
 }
 
 /// The plate a picture message draws when it carries nothing to show — a GIF
@@ -2457,6 +2466,7 @@ Widget buildMessageContent({
       }
       return _LinkAwareBubble(
         theme: theme,
+        api: api,
         message: message,
         isMine: isMine,
         // Never a Chamber of Secrets message or a view-once one: both are
@@ -2487,11 +2497,6 @@ Widget buildMessageContent({
       );
   }
 }
-
-/// Most link cards stacked under one caption. Matches `_LinkAwareBubble`'s own
-/// limit, for the same reason: two is already a tall bubble and the third is
-/// always the one nobody reads.
-const int _kMaxCaptionPreviews = 2;
 
 /// ONE bubble holding an attachment, the words under it, and any links those
 /// words carry.
@@ -2531,29 +2536,8 @@ Widget _captionedAttachment({
   String? currentUserId,
   void Function(String userId)? onMentionTap,
 }) {
-  final showUrls = SettingsStore.instance.showLinkUrls;
-  final urls = UrlDetector.extract(message.content);
-
-  // Whether to fold the bare URLs out of the caption, as the text bubble does
-  // when `showLinkUrls` is off.
-  //
-  // Only when something is LEFT once they are gone, and that condition is the
-  // whole of the rule. A text message that is nothing but a link drops its
-  // bubble entirely and becomes the preview card — see `_LinkAwareBubble`'s
-  // card-only mode, and `messageStampsInline`, which moves the timestamp to a
-  // row underneath in exactly that case. An attachment cannot do either: the
-  // bubble is already there holding a photograph, and this message's type says
-  // its stamp is inline. Folding a caption away to nothing would leave an
-  // empty padded row with the timestamp sitting in it.
-  //
-  // So a caption of "look at this https://…" renders as "look at this" with a
-  // card under it, and a caption of just "https://…" keeps its link, visible
-  // and tappable, with the card under that. Which is also what the sender
-  // typed, so it is no lie either way.
-  final hidden = showUrls ? const <UrlMatch>[] : UrlDetector.matches(message.content);
-  final folded = DisplayTransform.of(message.content, hidden: hidden).text;
-  final hideAutoUrls = hidden.isNotEmpty && folded.trim().isNotEmpty;
-
+  // A caption's links stay visible and tappable: the sender's preview card
+  // rides only on a plain text message, so there is nothing to fold them for.
   return Container(
     decoration: deco,
     clipBehavior: Clip.antiAlias,
@@ -2576,7 +2560,6 @@ Widget _captionedAttachment({
           onMentionTap: onMentionTap,
           formatting: message.formatting,
           spoilerContextId: message.id,
-          hideAutoUrls: hideAutoUrls,
           onLinkTap: (url) => LinkOpener.open(context, url),
           // Qualified because it is a static on `_LinkAwareBubble` — shared
           // rather than copied, so a caption's link entity confirms through
@@ -2585,16 +2568,6 @@ Widget _captionedAttachment({
               _LinkAwareBubble._confirmAndOpenEntityLink(context, url),
         ),
         ),
-        // Below the words, inside the frame — the same place and the same
-        // `insideBubble` card the text bubble uses, so a link sent with a
-        // photo and a link sent on its own look like the same feature.
-        for (final url in urls.take(_kMaxCaptionPreviews))
-          LinkPreviewCard(
-            url: url,
-            isMine: isMine,
-            insideBubble: true,
-            onTap: (u) => LinkOpener.open(context, u),
-          ),
       ],
     ),
   );
@@ -3829,6 +3802,7 @@ class _AvatarSlot extends StatelessWidget {
 class _LinkAwareBubble extends StatelessWidget {
   const _LinkAwareBubble({
     required this.theme,
+    required this.api,
     required this.message,
     required this.isMine,
     this.quote,
@@ -3841,6 +3815,7 @@ class _LinkAwareBubble extends StatelessWidget {
   });
 
   final AppTheme theme;
+  final ChatApi api;
   final ChatMessage message;
   final bool isMine;
 
@@ -3870,8 +3845,6 @@ class _LinkAwareBubble extends StatelessWidget {
   /// non-reply or any other reply style.
   final Widget? quote;
 
-  static const int _maxPreviews = 2;
-
   @override
   Widget build(BuildContext context) {
     // Null outside a chat pane, where this falls back to the 320 it used to
@@ -3883,8 +3856,11 @@ class _LinkAwareBubble extends StatelessWidget {
       animation: SettingsStore.instance,
       builder: (context, _) {
         final showUrls = SettingsStore.instance.showLinkUrls;
-        final urls = UrlDetector.extract(message.content);
-        final hasUrls = urls.isNotEmpty;
+        // The card comes from the sender's preview only, never from a fetch
+        // here. `hasUrls` below means "there is a card to draw".
+        final preview = message.linkPreview;
+        final hasUrls = preview != null;
+        final hideUrl = _hidesPreviewUrl(message, showUrls);
 
         // What text do we actually render? When the user has kept URLs
         // hidden, strip them out of the inline body — otherwise mixed
@@ -3893,7 +3869,7 @@ class _LinkAwareBubble extends StatelessWidget {
         // message's stored formatting offsets are MAPPED through it rather
         // than broken by it; this call only answers "is there any text left",
         // which decides the card-only branch below.
-        final displayText = showUrls
+        final displayText = !hideUrl
             ? message.content
             : DisplayTransform.of(
                 message.content,
@@ -3901,7 +3877,7 @@ class _LinkAwareBubble extends StatelessWidget {
               ).text;
         final hasText = displayText.trim().isNotEmpty;
 
-        if (hasUrls && !hasText) {
+        if (preview != null && !hasText) {
           // URL-only message, URLs hidden → the preview *is* the bubble.
           // No outer bubble decoration; alignment in the parent row
           // already conveys ownership the way iMessage rich links do.
@@ -3919,18 +3895,14 @@ class _LinkAwareBubble extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final url in urls.take(_maxPreviews))
-                  Padding(
-                    padding: EdgeInsets.only(
-                      top: url == urls.first ? 0 : 8,
-                    ),
-                    child: LinkPreviewCard(
-                      url: url,
-                      isMine: isMine,
-                      insideBubble: false,
-                      onTap: (u) => LinkOpener.open(context, u),
-                    ),
-                  ),
+                LinkPreviewCard(
+                  preview: preview,
+                  api: api,
+                  imageStorageId: message.posterStorageId,
+                  isMine: isMine,
+                  insideBubble: false,
+                  onTap: (u) => LinkOpener.open(context, u),
+                ),
               ],
             ),
           );
@@ -3982,7 +3954,7 @@ class _LinkAwareBubble extends StatelessWidget {
           // and the trailing-whitespace trim that keeps the stamp off a line
           // of its own), because the formatting offsets index this string.
           text: message.content,
-          hideAutoUrls: !showUrls,
+          hideAutoUrls: hideUrl,
           trimRight: true,
           style: baseStyle,
           linkStyle: theme.body.copyWith(
@@ -4042,14 +4014,15 @@ class _LinkAwareBubble extends StatelessWidget {
                       stamp: stamp,
                       padding: textPad,
                       child: _selectableOr(context, body)),
-              if (hasUrls)
-                for (final url in urls.take(_maxPreviews))
-                  LinkPreviewCard(
-                    url: url,
-                    isMine: isMine,
-                    insideBubble: true,
-                    onTap: (u) => LinkOpener.open(context, u),
-                  ),
+              if (preview != null)
+                LinkPreviewCard(
+                  preview: preview,
+                  api: api,
+                  imageStorageId: message.posterStorageId,
+                  isMine: isMine,
+                  insideBubble: true,
+                  onTap: (u) => LinkOpener.open(context, u),
+                ),
               // Last inside the bubble, under the previews as well as the
               // text. The whole original message — words, links, cards — reads
               // as one thing, and what it MEANS arrives after it. Draws

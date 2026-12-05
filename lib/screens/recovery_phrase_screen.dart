@@ -1,5 +1,6 @@
-import 'dart:async' show unawaited;
+import 'dart:async' show Timer, unawaited;
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter/material.dart';
 
 import '../auth/auth_errors.dart';
@@ -136,6 +137,25 @@ class _RecoveryPhraseScreenState extends State<RecoveryPhraseScreen> {
       toast: AppLocalizations.of(context).recoveryPhraseScreenCopiedSnackbar,
       haptic: CopyHaptic.light,
     ));
+    _scheduleClipboardClear(widget.phrase.canonical);
+  }
+
+  static Timer? _clipboardClear;
+
+  /// The phrase is a root secret: 60 s after copying, wipe the clipboard if it
+  /// still holds exactly the phrase (a later copy of something else is left
+  /// alone). Static so leaving the screen does not cancel it. A Dart timer
+  /// does not run while the app is suspended; it fires on return.
+  static void _scheduleClipboardClear(String phrase) {
+    _clipboardClear?.cancel();
+    _clipboardClear = Timer(const Duration(seconds: 60), () async {
+      try {
+        final now = await Clipboard.getData(Clipboard.kTextPlain);
+        if (now?.text == phrase) {
+          await Clipboard.setData(const ClipboardData(text: ''));
+        }
+      } catch (_) {}
+    });
   }
 
   /// Takes "I saved them" at its word and moves on.

@@ -10656,6 +10656,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Mesajlarını okuduğunda başkaları görebilsin';
 
   @override
+  String get pvGenerateLinkPreviews => 'Bağlantı önizlemeleri oluştur';
+
+  @override
+  String get pvGenerateLinkPreviewsDesc =>
+      'Cihazın sayfayı bir kez yükler ve önizlemeyi bağlantıyla birlikte gönderir. Kapalıyken düz bağlantı gönderilir.';
+
+  @override
   String get pvShowReceipts => 'Okundu bilgisini göster';
 
   @override
@@ -15563,6 +15570,24 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get privacyVanishShareReadsAnytime =>
       'Bunu istediğin zaman değiştirebilirsin.';
+
+  @override
+  String get privacyDeviceHeader => 'Bu cihazda';
+
+  @override
+  String get privacyHideInSwitcherTitle =>
+      'Uygulama değiştiricide içeriği gizle';
+
+  @override
+  String get privacyHideInSwitcherDesc =>
+      'Sohbetler önizlemede görünmesin diye MonkeyHub\'ı uygulama değiştiricide bulanıklaştırır. iPhone ve iPad\'de, ayrıca Android 13 ve üzerinde çalışır.';
+
+  @override
+  String get privacyIncognitoKeyboardTitle => 'Gizli klavye';
+
+  @override
+  String get privacyIncognitoKeyboardDesc =>
+      'Sohbetlerde yazarken klavyenin öğrenmemesini ve kelime önermemesini ister. Gizli odalarda her zaman açıktır.';
 
   @override
   String get messageLifeAfterSeen => 'Görüldükten sonra';

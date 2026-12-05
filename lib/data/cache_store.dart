@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:monkeyhub/privacy/file_protection.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/chat_message.dart';
@@ -43,6 +44,8 @@ class CacheStore {
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
+    // One native call per path per launch; covers outbox/ inside it.
+    FileProtection.protect(dir.path);
     return dir;
   }
 
@@ -507,6 +510,7 @@ class CacheStore {
     try {
       final dir = Directory('${(await _ensureDir(userId)).path}/outbox');
       if (!await dir.exists()) await dir.create(recursive: true);
+      FileProtection.protect(dir.path);
       final keep = <String>{'outbox.json'};
       final entries = <Map<String, dynamic>>[];
       for (final m in snapshot) {

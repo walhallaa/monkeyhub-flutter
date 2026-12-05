@@ -12466,6 +12466,14 @@
   "@pvSendReceiptsDesc": {
     "description": "Explanation under Send read receipts."
   },
+  "pvGenerateLinkPreviews": "Generate link previews",
+  "@pvGenerateLinkPreviews": {
+    "description": "Setting: whether sending a link builds its preview on this device."
+  },
+  "pvGenerateLinkPreviewsDesc": "Your device loads the page once and sends the preview with the link. Off sends plain links.",
+  "@pvGenerateLinkPreviewsDesc": {
+    "description": "Explanation under Generate link previews."
+  },
   "pvShowReceipts": "Show read receipts",
   "@pvShowReceipts": {
     "description": "Setting: whether you see who read your messages."
@@ -18604,6 +18612,16 @@
   "@privacyVanishShareReadsFootnote": {"description": "Footnote under the 'Share my reads in vanishing chats' switch in Privacy settings."},
   "privacyVanishShareReadsAnytime": "You can change this anytime.",
   "@privacyVanishShareReadsAnytime": {"description": "Reassurance line under the 'Share my reads in vanishing chats' footnote in Privacy settings."},
+  "privacyDeviceHeader": "On this device",
+  "@privacyDeviceHeader": {"description": "Section header in Privacy settings for switches that apply to this device only."},
+  "privacyHideInSwitcherTitle": "Hide content in app switcher",
+  "@privacyHideInSwitcherTitle": {"description": "Title of the Privacy settings switch that blurs the app in the OS app switcher."},
+  "privacyHideInSwitcherDesc": "Blurs MonkeyHub in the app switcher so chats stay out of the preview. Works on iPhone and iPad, and on Android 13 and up.",
+  "@privacyHideInSwitcherDesc": {"description": "Explanation under the 'Hide content in app switcher' switch; says where it works."},
+  "privacyIncognitoKeyboardTitle": "Incognito keyboard",
+  "@privacyIncognitoKeyboardTitle": {"description": "Title of the Privacy settings switch that asks the keyboard not to learn from typed chat text."},
+  "privacyIncognitoKeyboardDesc": "Asks your keyboard not to learn from or suggest words as you type in chats. Always on in secret rooms.",
+  "@privacyIncognitoKeyboardDesc": {"description": "Explanation under the 'Incognito keyboard' switch; says it is always on in secret rooms."},
   "messageLifeAfterSeen": "After seen",
   "@messageLifeAfterSeen": {"description": "Segment label in the secret-room message timer: the countdown starts when the message is read. Paired with 'After sent'."},
   "messageLifeAfterSent": "After sent",

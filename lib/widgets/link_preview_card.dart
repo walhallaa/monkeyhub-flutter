@@ -1,8 +1,5 @@
-import 'package:flutter/cupertino.dart'
-    show CupertinoActivityIndicator, CupertinoIcons;
-import 'dart:math' as math;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../keyboard/focusable_tap.dart';
@@ -12,9 +9,8 @@ import '../services/link_preview_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_scope.dart';
 import 'attachment_bubble_frame.dart';
-import 'skeleton_rows.dart' show SkeletonBox, SkeletonSweep;
-
-import 'teardown_safe.dart';
+import '../backend/chat_api.dart';
+import 'remote_image.dart';
 import '../l10n/text_case.dart';
 
 /// Premium OG-card preview for a single URL.
@@ -36,17 +32,27 @@ import '../l10n/text_case.dart';
 /// the entire bubble surface ([insideBubble] = false). When standalone the
 /// image bleeds edge-to-edge into the bubble's corners; when inline a
 /// rounded surface separates it from the text above.
-class LinkPreviewCard extends StatefulWidget {
+class LinkPreviewCard extends StatelessWidget {
   const LinkPreviewCard({
     super.key,
-    required this.url,
+    required this.preview,
+    required this.api,
     required this.isMine,
     required this.onTap,
+    this.imageStorageId,
     this.insideBubble = true,
     this.borderRadius,
   });
 
-  final String url;
+  /// What the SENDER shipped with the message. The card never fetches the
+  /// linked site: doing so from every recipient's device would hand that site
+  /// each reader's IP address.
+  final LinkPreview preview;
+  final ChatApi api;
+
+  /// The picture the sender uploaded with the message (its poster file), or
+  /// null for a card without one.
+  final String? imageStorageId;
   final bool isMine;
   final void Function(String url) onTap;
 
@@ -58,67 +64,12 @@ class LinkPreviewCard extends StatefulWidget {
   /// enclosing bubble. Defaults to the theme's [AppTheme.radiusLg].
   final BorderRadius? borderRadius;
 
-  @override
-  State<LinkPreviewCard> createState() => _LinkPreviewCardState();
-}
-
-class _LinkPreviewCardState extends State<LinkPreviewCard>
-    with TeardownSafe<LinkPreviewCard> {
-  LinkPreview? _preview;
-  bool _loading = false;
-  bool _failed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void didUpdateWidget(covariant LinkPreviewCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.url != widget.url) {
-      _preview = null;
-      _failed = false;
-      _load();
-    }
-  }
-
-  Future<void> _load() async {
-    final service = LinkPreviewService.instance;
-    if (service.hasCached(widget.url)) {
-      final cached = service.cached(widget.url);
-      setState(() {
-        _preview = cached;
-        _loading = false;
-        _failed = cached == null || !cached.hasContent;
-      });
-      return;
-    }
-    setState(() => _loading = true);
-    try {
-      final preview = await service.fetch(widget.url);
-      if (!mounted) return;
-      setState(() {
-        _preview = preview;
-        _loading = false;
-        _failed = preview == null || !preview.hasContent;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _failed = true;
-      });
-    }
-  }
-
   String get _domain {
     try {
-      final host = Uri.parse(widget.url).host;
+      final host = Uri.parse(preview.url).host;
       return host.startsWith('www.') ? host.substring(4) : host;
     } catch (_) {
-      return widget.url;
+      return preview.url;
     }
   }
 
@@ -126,74 +77,51 @@ class _LinkPreviewCardState extends State<LinkPreviewCard>
   Widget build(BuildContext context) {
     final theme = ThemeScope.of(context);
     final radius =
-        widget.borderRadius ??
+        borderRadius ??
         BorderRadius.circular(
-          widget.insideBubble ? theme.radiusMd : theme.radiusLg,
+          insideBubble ? theme.radiusMd : theme.radiusLg,
         );
-    final preview = _preview;
-    final hasImage = preview != null && (preview.imageUrl?.isNotEmpty ?? false);
-    final hasContent = preview != null && preview.hasContent;
-
-    final showSkeleton = preview == null && (_loading || !_failed);
+    final hasImage = imageStorageId != null && imageStorageId!.isNotEmpty;
+    final hasContent = preview.hasContent;
 
     final card = ClipRRect(
       borderRadius: radius,
-      child: AnimatedSwitcher(
-        // Cross-fade between the skeleton (visible immediately on mount)
-        // and the resolved layout, so chatroom entry doesn't leave empty
-        // pre-card placeholders. Cached previews skip the skeleton path
-        // entirely (set in initState) so there's no flash either.
-        duration: const Duration(milliseconds: 220),
-        switchInCurve: Curves.easeOut,
-        switchOutCurve: Curves.easeIn,
-        child: showSkeleton
-            ? _Skeleton(
-                key: const ValueKey('skeleton'),
-                theme: theme,
-                isMine: widget.isMine,
-                insideBubble: widget.insideBubble,
-                hasImage: true,
-              )
-            : KeyedSubtree(
-                key: const ValueKey('content'),
-                child: hasContent
-                    ? hasImage
-                          ? _HeroLayout(
-                              theme: theme,
-                              preview: preview,
-                              domain: _domain,
-                              isMine: widget.isMine,
-                              insideBubble: widget.insideBubble,
-                            )
-                          : _CompactLayout(
-                              theme: theme,
-                              preview: preview,
-                              domain: _domain,
-                              isMine: widget.isMine,
-                            )
-                    : _BareLayout(
-                        theme: theme,
-                        domain: _domain,
-                        isMine: widget.isMine,
-                        failed: _failed,
-                      ),
-              ),
-      ),
+      child: hasContent
+          ? hasImage
+                ? _HeroLayout(
+                    theme: theme,
+                    preview: preview,
+                    api: api,
+                    imageStorageId: imageStorageId!,
+                    domain: _domain,
+                    isMine: isMine,
+                    insideBubble: insideBubble,
+                  )
+                : _CompactLayout(
+                    theme: theme,
+                    preview: preview,
+                    domain: _domain,
+                    isMine: isMine,
+                  )
+          : _BareLayout(
+              theme: theme,
+              domain: _domain,
+              isMine: isMine,
+              failed: false,
+            ),
     );
 
     // Keyboard reach, the hand cursor and the hover fill, hugging the card
     // itself rather than the breathing room around it inside a bubble. The
     // GestureDetector below still owns the pointer.
     final focusable = FocusableTap(
-      onTap: () => widget.onTap(widget.url),
+      onTap: () => onTap(preview.url),
       radius: radius.topLeft.x,
       hover: HoverEffect.tint,
       child: card,
     );
-    final outer = widget.insideBubble
+    final outer = insideBubble
         ? Padding(
-            // Inline card under text — breathe away from the text bubble's
-            // inner padding so the seam doesn't feel cramped.
             padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
             child: focusable,
           )
@@ -203,7 +131,7 @@ class _LinkPreviewCardState extends State<LinkPreviewCard>
       scale: 0.985,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => widget.onTap(widget.url),
+        onTap: () => onTap(preview.url),
         child: outer,
       ),
     );
@@ -215,6 +143,8 @@ class _HeroLayout extends StatelessWidget {
   const _HeroLayout({
     required this.theme,
     required this.preview,
+    required this.api,
+    required this.imageStorageId,
     required this.domain,
     required this.isMine,
     required this.insideBubble,
@@ -222,6 +152,8 @@ class _HeroLayout extends StatelessWidget {
 
   final AppTheme theme;
   final LinkPreview preview;
+  final ChatApi api;
+  final String imageStorageId;
   final String domain;
   final bool isMine;
   final bool insideBubble;
@@ -245,7 +177,11 @@ class _HeroLayout extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                _HeroImage(url: preview.imageUrl!, tone: tone, theme: theme),
+                _HeroImage(
+                  storageId: imageStorageId,
+                  api: api,
+                  tone: tone,
+                ),
                 // Subtle gradient at the bottom of the image so the seam
                 // melts into the info panel rather than slicing.
                 IgnorePointer(
@@ -286,46 +222,29 @@ class _HeroLayout extends StatelessWidget {
 
 class _HeroImage extends StatelessWidget {
   const _HeroImage({
-    required this.url,
+    required this.storageId,
+    required this.api,
     required this.tone,
-    required this.theme,
   });
 
-  final String url;
+  final String storageId;
+  final ChatApi api;
   final _CardTones tone;
-  final AppTheme theme;
 
   @override
   Widget build(BuildContext context) {
-    // OG images are arbitrary third-party URLs and routinely far larger than the
-    // 1.91:1 strip they're painted into, so the same decode cap that RemoteImage
-    // applies matters here too. Cached on disk for the same reason: a preview
-    // re-rendered on every scroll back through the room shouldn't re-fetch a
-    // stranger's server.
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final decodeWidth = math.max(
-      1,
-      (MediaQuery.sizeOf(context).width * dpr).round(),
-    );
-    return CachedNetworkImage(
-      imageUrl: url,
-      fit: BoxFit.cover,
-      memCacheWidth: decodeWidth,
-      fadeInDuration: const Duration(milliseconds: 240),
-      fadeOutDuration: Duration.zero,
-      errorWidget: (_, _, _) => Container(
-        color: tone.surface,
-        alignment: Alignment.center,
-        child: Icon(CupertinoIcons.photo, color: tone.inkMuted, size: 22),
-      ),
-      placeholder: (_, _) => Container(
-        color: tone.surface,
-        alignment: Alignment.center,
-        child: SizedBox(
-          width: 22,
-          height: 22,
-          child: CupertinoActivityIndicator(radius: 11, color: theme.inkMuted),
-        ),
+    // The sender's own upload, through the same file path as every other
+    // picture in the chat: cached, decode-capped, never a third-party fetch.
+    return ColoredBox(
+      color: tone.surface,
+      child: RemoteImage(
+        storageId: storageId,
+        api: api,
+        fit: BoxFit.cover,
+        quiet: true,
+        decodeWidth: (MediaQuery.sizeOf(context).width *
+                MediaQuery.devicePixelRatioOf(context))
+            .round(),
       ),
     );
   }
@@ -548,70 +467,6 @@ class _InfoBlock extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _Skeleton extends StatefulWidget {
-  const _Skeleton({
-    super.key,
-    required this.theme,
-    required this.isMine,
-    required this.insideBubble,
-    required this.hasImage,
-  });
-
-  final AppTheme theme;
-  final bool isMine;
-  final bool insideBubble;
-  final bool hasImage;
-
-  @override
-  State<_Skeleton> createState() => _SkeletonState();
-}
-
-class _SkeletonState extends State<_Skeleton> {
-  @override
-  Widget build(BuildContext context) {
-    final theme = widget.theme;
-    final tone = _CardTones.of(theme, widget.isMine, widget.insideBubble);
-    // THE skeleton: boxes under one shared sweep, the language every other
-    // placeholder in the app speaks — not a private controller and its own
-    // colour maths.
-    return Container(
-      decoration: BoxDecoration(
-        color: tone.surface,
-        borderRadius: BorderRadius.circular(theme.radiusMd),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: SkeletonSweep(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (widget.hasImage)
-              const AspectRatio(
-                aspectRatio: 1.91,
-                child: SkeletonBox(height: double.infinity, radius: 0),
-              ),
-            const Padding(
-              padding: EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SkeletonBox(width: 64, height: 8, radius: 2),
-                  SizedBox(height: 10),
-                  SkeletonBox(height: 11, radius: 2),
-                  SizedBox(height: 6),
-                  SkeletonBox(width: 180, height: 11, radius: 2),
-                  SizedBox(height: 10),
-                  SkeletonBox(width: 100, height: 8, radius: 2),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

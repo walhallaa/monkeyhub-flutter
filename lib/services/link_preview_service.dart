@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:html/parser.dart' as html_parser;
 import 'package:http/http.dart' as http;
 
+import '../media/image_raster.dart' show CroppedImage, compressForSend;
+
 /// Parsed metadata for a single URL, used to render a preview card.
 ///
 /// Any field may be null when the source page omits it. A preview with
@@ -34,12 +36,50 @@ class LinkPreview {
     }
   }
 
+  /// The wire form: only what the sender ships with a message. The picture
+  /// travels as the message's poster file, never as a URL.
+  Map<String, dynamic> toJson() => {
+        'url': url,
+        if (title != null && title!.isNotEmpty) 'title': title,
+        if (description != null && description!.isNotEmpty)
+          'description': description,
+        if (siteName != null && siteName!.isNotEmpty) 'siteName': siteName,
+      };
+
+  static LinkPreview? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final url = j['url'];
+    if (url is! String || url.isEmpty) return null;
+    return LinkPreview(
+      url: url,
+      title: j['title'] as String?,
+      description: j['description'] as String?,
+      siteName: j['siteName'] as String?,
+    );
+  }
+
   bool get hasContent =>
       (title?.isNotEmpty ?? false) ||
       (description?.isNotEmpty ?? false) ||
       (imageUrl?.isNotEmpty ?? false);
 }
 
+/// A preview ready to ship with a message: the text fields plus the picture,
+/// already shrunk for the wire. Built by the SENDER, once.
+class BuiltLinkPreview {
+  const BuiltLinkPreview({required this.preview, this.image});
+  final LinkPreview preview;
+
+  /// At most [LinkPreviewService.maxImageEdge] px on the longest side and
+  /// [LinkPreviewService.maxImageBytes] bytes, JPEG. Null when the page had no
+  /// usable picture.
+  final CroppedImage? image;
+}
+
+/// Builds link previews on the SENDING device. Receivers never call this: they
+/// draw what the sender shipped, so a linked site sees one request, from the
+/// person who chose to share the link, and not one from every recipient.
+///
 /// In-memory cache + deduper for [LinkPreview] fetches. Singleton via
 /// [LinkPreviewService.instance] — each message bubble re-mounts on rebuild
 /// and would otherwise re-fetch the same OG metadata on every scroll.
@@ -76,6 +116,65 @@ class LinkPreviewService {
 
     _inflight[url] = future;
     return future;
+  }
+
+  /// Longest side of the picture that ships with a message.
+  static const int maxImageEdge = 512;
+
+  /// Upper bound for that picture. Quality steps down until it fits.
+  static const int maxImageBytes = 80 * 1024;
+
+  /// Biggest download we are willing to decode for the picture.
+  static const int _maxDownloadBytes = 6 * 1024 * 1024;
+
+  /// Fetches [url]'s metadata and picture, shrinks the picture, and returns
+  /// both, or null when nothing useful came back inside [budget] (the caller
+  /// then sends the plain link; a send is never held longer than this).
+  Future<BuiltLinkPreview?> buildForSend(
+    String url, {
+    Duration budget = const Duration(seconds: 3),
+  }) async {
+    try {
+      return await _build(url).timeout(budget);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<BuiltLinkPreview?> _build(String url) async {
+    final preview = await fetch(url);
+    if (preview == null || !preview.hasContent) return null;
+    CroppedImage? image;
+    final imageUrl = preview.imageUrl;
+    if (imageUrl != null && imageUrl.isNotEmpty) {
+      image = await _shrunkImage(imageUrl);
+    }
+    return BuiltLinkPreview(preview: preview, image: image);
+  }
+
+  Future<CroppedImage?> _shrunkImage(String imageUrl) async {
+    try {
+      final uri = Uri.parse(imageUrl);
+      if (uri.scheme != 'http' && uri.scheme != 'https') return null;
+      final response = await http
+          .get(uri, headers: _headers)
+          .timeout(const Duration(seconds: 3));
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      final bytes = response.bodyBytes;
+      if (bytes.isEmpty || bytes.length > _maxDownloadBytes) return null;
+      for (final quality in const [70, 55, 40]) {
+        final best = await compressForSend(
+          bytes,
+          maxEdge: maxImageEdge,
+          quality: quality,
+        );
+        if (best.bytes.length <= maxImageBytes) return best;
+      }
+      // Still too big at the lowest quality: ship the text without a picture.
+      return null;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<LinkPreview?> _fetch(String url) async {

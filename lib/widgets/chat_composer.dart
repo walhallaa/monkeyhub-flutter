@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/mention_session.dart';
+import '../data/settings_store.dart';
 import '../keyboard/focusable_tap.dart';
 import '../keyboard/mention_keyboard_nav.dart';
 import '../keyboard/submit_on_enter.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../theme/app_theme.dart' show AppTheme;
 import '../theme/motion.dart';
 import '../theme/theme_preference.dart';
 import '../theme/theme_scope.dart';
@@ -332,7 +334,12 @@ class ComposerTextField extends StatelessWidget {
     this.mention,
     this.onExpressions,
     this.expressionsOpen = false,
+    this.incognito = false,
   });
+
+  /// Keyboard must not learn from or suggest on this text. Forced on in
+  /// secret rooms by the composers; otherwise it follows the Privacy setting.
+  final bool incognito;
 
   final TextEditingController controller;
   final FocusNode? focusNode;
@@ -360,6 +367,14 @@ class ComposerTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = ThemeScope.of(context);
+    return ListenableBuilder(
+      listenable: SettingsStore.instance,
+      builder: (context, _) => _field(context, theme),
+    );
+  }
+
+  Widget _field(BuildContext context, AppTheme theme) {
+    final quiet = incognito || SettingsStore.instance.incognitoKeyboard;
     return ComposerKeys(
       controller: controller,
       onEditLast: onEditLast,
@@ -377,6 +392,9 @@ class ComposerTextField extends StatelessWidget {
                   controller: controller,
                   focusNode: focusNode,
                   onTap: onFieldTap,
+                  enableIMEPersonalizedLearning: !quiet,
+                  autocorrect: !quiet,
+                  enableSuggestions: !quiet,
                   contentInsertionConfiguration: _insertion(onContentInserted),
                   keyboardAppearance:
                       theme.isLight ? Brightness.light : Brightness.dark,
@@ -636,6 +654,7 @@ class ChatComposerClassic extends StatelessWidget {
                 onChanged: onChanged,
                 onFieldTap: onFieldTap,
                 onContentInserted: onContentInserted,
+                incognito: ephemeral,
                 onSend: onSend,
                 onEditLast: onEditLast,
                 onPasteMedia: onPasteMedia,
@@ -885,6 +904,8 @@ class ChatComposerLiquid extends StatelessWidget {
                         ? AppLocalizations.of(context).expressionShowKeyboard
                         : AppLocalizations.of(context).expressionOpenPanel,
                     onTrailing: onExpressions,
+                    incognito: ephemeral ||
+                        SettingsStore.instance.incognitoKeyboard,
                   )
                 : LiquidGlass(
               shape: LiquidGlassShape.rounded,
@@ -908,6 +929,7 @@ class ChatComposerLiquid extends StatelessWidget {
                 onChanged: onChanged,
                 onFieldTap: onFieldTap,
                 onContentInserted: onContentInserted,
+                incognito: ephemeral,
                 onSend: onSend,
                 onEditLast: onEditLast,
                 onPasteMedia: onPasteMedia,

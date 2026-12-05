@@ -10732,6 +10732,13 @@ class AppLocalizationsSv extends AppLocalizations {
       'Låt andra se när du har läst deras meddelanden';
 
   @override
+  String get pvGenerateLinkPreviews => 'Skapa länkförhandsvisningar';
+
+  @override
+  String get pvGenerateLinkPreviewsDesc =>
+      'Din enhet läser in sidan en gång och skickar förhandsvisningen med länken. Av skickar länkar utan förhandsvisning.';
+
+  @override
   String get pvShowReceipts => 'Visa läskvitton';
 
   @override
@@ -15667,6 +15674,23 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get privacyVanishShareReadsAnytime =>
       'Du kan ändra detta när som helst.';
+
+  @override
+  String get privacyDeviceHeader => 'På den här enheten';
+
+  @override
+  String get privacyHideInSwitcherTitle => 'Dölj innehåll i appväxlaren';
+
+  @override
+  String get privacyHideInSwitcherDesc =>
+      'Gör MonkeyHub suddig i appväxlaren så att chattar inte syns i förhandsvisningen. Fungerar på iPhone och iPad samt på Android 13 och senare.';
+
+  @override
+  String get privacyIncognitoKeyboardTitle => 'Inkognitotangentbord';
+
+  @override
+  String get privacyIncognitoKeyboardDesc =>
+      'Ber tangentbordet att inte lära sig av eller föreslå ord när du skriver i chattar. Alltid på i hemliga rum.';
 
   @override
   String get messageLifeAfterSeen => 'Efter läst';

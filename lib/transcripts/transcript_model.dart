@@ -23,6 +23,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:monkeyhub/privacy/file_protection.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../companions/brain_download.dart';
@@ -93,7 +94,12 @@ class TranscriptStore {
     final cached = _dir;
     if (cached != null) return cached;
     final support = await getApplicationSupportDirectory();
-    return _dir = Directory('${support.path}/transcripts');
+    final d = Directory('${support.path}/transcripts');
+    try {
+      if (!d.existsSync()) d.createSync(recursive: true);
+      FileProtection.protect(d.path);
+    } catch (_) {}
+    return _dir = d;
   }
 
   Future<File> modelFile(TranscriptModel m) async =>
