@@ -569,6 +569,28 @@ got on 2026-08-19).</li>
 <li>It protects <b>today's</b> plaintext chats from the vendors immediately; the server still sees content until
 phase 1.</li>
 </ul>
+<h3>10.1b Envelope wire format v1 (normative)</h3>
+<ul>
+<li><b>Key.</b> 32 random bytes made on the device (<code>Random.secure</code>), kept by native code (iOS/macOS keychain item
+service <code>mh.pushKey</code>, account <code>v1</code>, shared access group, <code>AfterFirstUnlockThisDeviceOnly</code>;
+Android: SharedPreferences blob wrapped by an Android Keystore AES-GCM key, alias <code>mh_push_wrap</code>). Dart hands it
+over through channel <code>monkeyhub/pushKey</code> (<code>setKey(base64)</code>, <code>clear()</code>) <b>before</b>
+uploading it as <code>pushKey</code> (base64url string) with the device's token registration. Cleared on sign-out. A
+device without a key gets today's payload (compat; removed after a forced minimum).</li>
+<li><b>Inner plaintext.</b> UTF-8 JSON <code>{"v":1,"t":title?,"s":subtitle?,"b":body?,"d":{…every data key sent today…}}</code>.</li>
+<li><b>Seal.</b> AES-256-GCM, 12-byte random nonce, AAD = UTF-8 <code>mh-push-v1</code>.
+<code>e = base64(nonce ‖ ciphertext ‖ tag16)</code> (standard alphabet, padded). If <code>e</code> would exceed 3000
+bytes, <code>b</code> and <code>d.content</code> are truncated until it fits.</li>
+<li><b>APNs alert.</b> <code>aps.alert = {title: "MonkeyHub", body: localized fallback}</code>, <code>mutable-content: 1</code>,
+<code>thread-id = hex(HMAC-SHA256(key, "thread:" + roomId))[0:16]</code>, badge/sound/category/interruption-level as today,
+sibling key <code>e</code> and nothing else. <code>apns-collapse-id = hex(HMAC-SHA256(key, "collapse:" + id))[0:32]</code>.
+The NSE restores title, subtitle, body, <code>threadIdentifier</code> and <code>userInfo</code> from the inner payload
+before any existing logic runs. Background (content-available) pushes: <code>{aps:{content-available:1}, e}</code>.</li>
+<li><b>VoIP (PushKit).</b> Payload <code>{"e": …}</code> only. The handler opens it before reporting to CallKit. If it
+cannot, it reports a generic "Incoming call" and ends it at once (iOS requires every VoIP push to be reported).</li>
+<li><b>FCM.</b> <code>data = {"e": …}</code>; priority unchanged; VoIP <code>collapse_key</code> = the collapse HMAC.</li>
+<li><b>Web.</b> Unchanged: RFC 8291 already encrypts to a browser-held key.</li>
+</ul>
 <h3>10.2 Content under MLS (phase 1)</h3>
 <p>Inside the envelope the message part is the MLS <code>ct</code> (if the envelope stays ≤ 3.5 KB; otherwise
 <code>fetch:1</code>, and the extension fetches the row through an authenticated endpoint using the existing
@@ -802,6 +824,7 @@ files live. Keep the chunked-AEAD format storage-agnostic (plain range requests,
 stays a drop-in later.</p>
 
 <h2 id="open">23. Open questions (each has a recommendation)</h2>
+<div class="verdict"><p><b>Answered 2026-12-05</b> ("let's do everything possible"): every recommendation below is taken. Q1 history on by default; Q2 web included via wasm; Q3 keep with an opt-in purge; Q4 plaintext reactions until phase 3; Q5 encrypted profiles go ahead (phase 4); Q6 phases 0a to 0c first. Q7 and Q8 remain open (budget and TURN).</p></div>
 <div class="q"><b>Q1. History on new devices:</b> default on via AK (<b>recommended</b>, for Mac + phone), or Signal-style none?</div>
 <div class="q"><b>Q2. Web in phase 1:</b> include via frb wasm (<b>recommended</b>, gated on the 0d spike), or make E2EE rooms app-only on web like secret rooms? Since every DM becomes E2EE, app-only would effectively end web chat.</div>
 <div class="q"><b>Q3. Old plaintext history:</b> keep as is by default and offer a per-room "remove unencrypted history from the server" in phase 4 (<b>recommended</b>; it runs through the deletion engine, so nothing dangles)?</div>
@@ -830,6 +853,7 @@ huddle and Jungle Fist.</li>
 <li><b>2026-12-05</b> Friend requests get a pre-room MLS group adopted on accept: no plaintext prefix in any DM.</li>
 <li><b>2026-12-05</b> <code>mh_crypto</code> goes into the existing convex_flutter Rust crate (no workspace exists).</li>
 <li><b>2026-12-05</b> R2 is out of scope; E2EE makes storage location privacy-neutral.</li>
+<li><b>2026-12-05</b> <code>mh_crypto</code> is developed first as a standalone crate (<code>third_party/mh_crypto</code>, tested with <code>cargo test</code> in its own target dir) and folded into the convex_flutter crate when it is wired through frb, so nothing touches the app build until then.</li>
 </ul>
 
 </div>
