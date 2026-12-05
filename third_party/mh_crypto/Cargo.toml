@@ -1,0 +1,46 @@
+[package]
+name = "mh_crypto"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+description = "MonkeyHub E2EE crypto core: MLS (OpenMLS), sealed signals, media AEAD, push envelope, archive keys"
+publish = false
+
+[lib]
+crate-type = ["rlib"]
+
+[features]
+default = ["storage", "pq"]
+# SQLite keystore (native only). Disable for wasm builds.
+storage = ["dep:rusqlite"]
+# Hybrid post-quantum ciphersuite (draft-ietf-mls-pq-ciphersuites, NOT stable in openmls 0.9.x).
+pq = ["openmls/draft-ietf-mls-pq-ciphersuites", "openmls_rust_crypto/draft-ietf-mls-pq-ciphersuites", "openmls_basic_credential/draft-ietf-mls-pq-ciphersuites"]
+
+[dependencies]
+openmls = { version = "=0.9.2" }
+openmls_rust_crypto = { version = "=0.6.0" }
+openmls_basic_credential = { version = "=0.6.0" }
+openmls_traits = { version = "=0.6.0" }
+rusqlite = { version = "0.37", features = ["bundled"], optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+aes-gcm = "0.10"
+hmac = "0.13"
+sha2 = "0.11"
+hkdf = "0.13"
+ed25519-dalek = { version = "2", features = ["rand_core"] }
+rand_core = { version = "0.6", features = ["getrandom"] }
+hpke = { package = "hpke-rs", version = "0.7", default-features = false, features = ["hazmat", "serialization"] }
+hpke-rs-crypto = "0.7"
+hpke-rs-rust-crypto = "0.7"
+unicode-normalization = "0.1"
+base64 = "0.22"
+subtle = "2"
+thiserror = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1

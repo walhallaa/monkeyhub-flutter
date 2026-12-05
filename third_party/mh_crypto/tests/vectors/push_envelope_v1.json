@@ -1,0 +1,10 @@
+{
+  "aad_utf8": "mh-push-v1",
+  "collapse_id_for_m1": "6c45b16d9023745632ebf784996ec905",
+  "description": "MonkeyHub push envelope v1: e = base64(nonce12 | AES-256-GCM(key, nonce, aad=\"mh-push-v1\", plaintext) | tag16)",
+  "e": "ZGVmZ2hpamtsbW5vMzmoREPYerxKQGXKmxwZmGDuJGipVtEfwqPEKZnCh2S2jWL6NzDpa5KeMVvfeOi9Knm0xU0vMlublsmfi6OfqGW9+XOrk+TZVz45wa5oLluDFvh1Mg==",
+  "key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "nonce_hex": "6465666768696a6b6c6d6e6f",
+  "plaintext_utf8": "{\"v\":1,\"t\":\"Ayse\",\"b\":\"merhaba\",\"d\":{\"roomId\":\"r1\",\"messageId\":\"m1\"}}",
+  "thread_id_for_room_r1": "766865f0d4fd8681"
+}
