@@ -656,3 +656,105 @@ describe("call log, mention inbox, device engagement (D3)", () => {
     expect(left.map((r: any) => r.seq).sort()).toEqual([1000, 1001]);
   });
 });
+
+describe("E2EE retention (handbook R14)", () => {
+  const buf = (n = 4) => new Uint8Array(n).fill(1).buffer;
+
+  async function e2eeBase(t: ReturnType<typeof convexTest>) {
+    const { userId, otherId, room } = await world(t);
+    const mk = (uid: any, id: string, extra: any = {}): Promise<any> =>
+      t.run((ctx) =>
+        ctx.db.insert("e2eeDevices", {
+          userId: uid, deviceId: id, sigPublic: buf(), hpkePublic: buf(), credential: buf(), platform: "ios", createdAt: 1, ...extra,
+        }),
+      );
+    const group = await t.run((ctx) =>
+      ctx.db.insert("mlsGroups", {
+        roomId: room, status: "active", epoch: 1, groupInfo: buf(), suite: 1, pendingRemovals: 0, lastCommitAt: 1,
+      }),
+    );
+    return { userId, otherId, group, dev: await mk(userId, "live"), mk };
+  }
+
+  test("mlsCommits: drains past 60 days (creation time), boundary exact, keeps newer", async () => {
+    const t = convexTest(schema);
+    // convex-test's creation times only move forward, so start in the past.
+    vi.setSystemTime(NOW - 62 * DAY);
+    const { group, dev } = await e2eeBase(t);
+    const commit = () =>
+      t.run((ctx) => ctx.db.insert("mlsCommits", { groupId: group, epoch: 1, commit: buf(), senderDeviceKeyId: dev }));
+    vi.setSystemTime(NOW - 61 * DAY);
+    for (let i = 0; i < 450; i++) await commit();
+    vi.setSystemTime(NOW - 60 * DAY);
+    const edge = await commit();
+    vi.setSystemTime(NOW - 59 * DAY);
+    const fresh = await commit();
+    vi.setSystemTime(NOW);
+    await t.mutation(internal.retention.gcMlsCommits, {});
+    await drain(t);
+    const left = await all(t, "mlsCommits");
+    // The row exactly 60 days old is kept (strictly below the cutoff goes).
+    expect(left.map((r: any) => r._id).sort()).toEqual([edge, fresh].sort());
+  });
+
+  test("mlsWelcomes: drains past 30 days, boundary exact; both ends bound (createdAt 0 untouched sorts)", async () => {
+    const t = convexTest(schema);
+    const { group, dev } = await e2eeBase(t);
+    await t.run(async (ctx) => {
+      for (let i = 0; i < 450; i++) {
+        await ctx.db.insert("mlsWelcomes", { targetDeviceKeyId: dev, groupId: group, welcome: buf(), createdAt: NOW - 30 * DAY - 1 - i });
+      }
+      await ctx.db.insert("mlsWelcomes", { targetDeviceKeyId: dev, groupId: group, welcome: buf(), createdAt: NOW - 30 * DAY });
+      await ctx.db.insert("mlsWelcomes", { targetDeviceKeyId: dev, groupId: group, welcome: buf(), createdAt: NOW - DAY });
+    });
+    await t.mutation(internal.retention.gcMlsWelcomes, {});
+    await drain(t);
+    expect((await all(t, "mlsWelcomes")).map((r: any) => r.createdAt).sort()).toEqual([NOW - 30 * DAY, NOW - DAY]);
+  });
+
+  test("e2eeDevices: only tombstones past the grace with zero leaves go; live rows (undefined revokedAt) never match", async () => {
+    const t = convexTest(schema);
+    const { userId, otherId, group, dev, mk } = await e2eeBase(t);
+    const ins = (table: any, doc: any): Promise<any> => t.run((ctx) => ctx.db.insert(table, doc));
+    // Backlog of deletable tombstones with leftover packages and welcomes.
+    for (let i = 0; i < 60; i++) {
+      const d = await mk(userId, `old${i}`, { revokedAt: NOW - 2 * DAY - i, revokedReason: "session_ended" });
+      await ins("e2eeKeyPackages", { deviceKeyId: d, kp: buf(), lastResort: false });
+      await ins("mlsWelcomes", { targetDeviceKeyId: d, groupId: group, welcome: buf(), createdAt: NOW });
+    }
+    // Tombstones that must stay: still holds a leaf (head of the range), inside the grace.
+    const held = await mk(otherId, "held", { revokedAt: NOW - 400 * DAY, revokedReason: "session_ended" });
+    await ins("mlsLeaves", { groupId: group, deviceKeyId: held, userId: otherId, leafIndex: 5, removalPending: true });
+    const recent = await mk(otherId, "recent", { revokedAt: NOW - DAY + 1000 });
+    const ids = { held, recent };
+    await t.mutation(internal.retention.gcE2eeDevices, {});
+    await drain(t);
+    const left = (await all(t, "e2eeDevices")).map((d: any) => d._id).sort();
+    expect(left).toEqual([dev, ids.held, ids.recent].sort());
+    expect(await all(t, "e2eeKeyPackages")).toEqual([]);
+    expect(await all(t, "mlsWelcomes")).toEqual([]);
+  });
+
+  test("gcStaleRemovals only reports: revoked devices still holding a leaf after a week", async () => {
+    const t = convexTest(schema);
+    const { otherId, group, mk } = await e2eeBase(t);
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const held = await mk(otherId, "held", { revokedAt: NOW - 8 * DAY, revokedReason: "session_ended" });
+    await t.run((ctx) =>
+      ctx.db.insert("mlsLeaves", { groupId: group, deviceKeyId: held, userId: otherId, leafIndex: 5, removalPending: true }),
+    );
+    await mk(otherId, "free", { revokedAt: NOW - 8 * DAY, revokedReason: "session_ended" });
+    const before = JSON.stringify([await all(t, "e2eeDevices"), await all(t, "mlsLeaves"), await all(t, "mlsGroups")]);
+    await t.mutation(internal.retention.gcStaleRemovals, {});
+    expect(err).toHaveBeenCalledTimes(1);
+    expect(String(err.mock.calls[0][0])).toContain("1 revoked devices");
+    expect(JSON.stringify([await all(t, "e2eeDevices"), await all(t, "mlsLeaves"), await all(t, "mlsGroups")])).toBe(before);
+    err.mockClear();
+    // Nothing stale: silent.
+    await t.run(async (ctx) => {
+      for (const l of await ctx.db.query("mlsLeaves").collect()) await ctx.db.delete(l._id);
+    });
+    await t.mutation(internal.retention.gcStaleRemovals, {});
+    expect(err).not.toHaveBeenCalled();
+  });
+});

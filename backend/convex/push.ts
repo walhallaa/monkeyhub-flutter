@@ -8,6 +8,11 @@ import {
   stringifyValues,
   type ApnsEnv,
 } from "./pushTransport";
+import {
+  decodePushKey,
+  sealApnsBody,
+  sealFcmData,
+} from "./pushSeal";
 import { badgeTotalFor } from "./badges";
 import { mayReachDevices } from "./deployment";
 import { liveSessionDeviceIds } from "./sessionCore";
@@ -142,6 +147,36 @@ const SECRET_PREVIEW: Record<string, string> = {
 export function secretPreviewFor(tag: string | undefined): string {
   const norm = (tag ?? "en").toLowerCase().replace("_", "-");
   return SECRET_PREVIEW[norm] ?? SECRET_PREVIEW[norm.split("-")[0]] ?? SECRET_PREVIEW.en;
+}
+
+/**
+ * What a SEALED push shows if the device cannot open its envelope (docs/design/
+ * e2ee.html 10.1b): the vendor sees only this. Message kinds say "New message",
+ * everything else "New notification". Same locale set as [secretPreviewFor].
+ */
+const SEALED_FALLBACK: Record<string, { message: string; other: string }> = {
+  en: { message: "New message", other: "New notification" },
+  tr: { message: "Yeni mesaj", other: "Yeni bildirim" },
+  es: { message: "Mensaje nuevo", other: "Notificación nueva" },
+  fr: { message: "Nouveau message", other: "Nouvelle notification" },
+  pt: { message: "Nova mensagem", other: "Nova notificação" },
+  "pt-br": { message: "Nova mensagem", other: "Nova notificação" },
+  sv: { message: "Nytt meddelande", other: "Ny avisering" },
+  ar: { message: "رسالة جديدة", other: "إشعار جديد" },
+  hi: { message: "नया संदेश", other: "नई सूचना" },
+  ja: { message: "新しいメッセージ", other: "新しい通知" },
+  ko: { message: "새 메시지", other: "새 알림" },
+  zh: { message: "新消息", other: "新通知" },
+};
+
+export function sealedFallbackFor(
+  tag: string | undefined,
+  kind: AlertKind | "message" | "other" | string,
+): string {
+  const norm = (tag ?? "en").toLowerCase().replace("_", "-");
+  const row =
+    SEALED_FALLBACK[norm] ?? SEALED_FALLBACK[norm.split("-")[0]] ?? SEALED_FALLBACK.en;
+  return kind === "message" ? row.message : row.other;
 }
 
 /**
@@ -364,6 +399,8 @@ type AlertDevice = {
   apnsToken?: string;
   apnsEnv?: ApnsEnv;
   apnsBundle?: string;
+  /** base64url push key; present = seal everything for this device. */
+  pushKey?: string;
   fcmToken?: string;
   web?: WebPushSubscription;
   /**
@@ -699,6 +736,46 @@ export const retryAlertToDevice = internalAction({
 });
 
 /**
+ * The APNs body and `apns-collapse-id` for [spec] on [d].
+ *
+ * The seal decision lives in these two functions, and `alertToDevice` (the one
+ * place every alert kind funnels through) is their only caller, so no kind can
+ * skip it. A device that registered a push key gets the vendor-visible payload
+ * from pushSeal.ts and nothing else; no key = today's payload. See
+ * docs/design/e2ee.html 10.1b.
+ */
+export async function apnsWireFor(
+  spec: AlertSpec,
+  d: Pick<AlertDevice, "pushKey" | "locale">,
+): Promise<{ body: Record<string, unknown>; collapseId: string | undefined }> {
+  const plain = buildApnsBody(spec);
+  const key = decodePushKey(d.pushKey);
+  if (!key) return { body: plain, collapseId: spec.collapseId };
+  const sealed = await sealApnsBody(plain, key, {
+    fallbackBody: sealedFallbackFor(d.locale, spec.kind),
+    threadId: spec.threadId,
+    collapseId: spec.collapseId,
+  });
+  return { body: sealed.body, collapseId: sealed.collapseHeader };
+}
+
+/** The FCM `message` for [spec] on [d]: `data` is `{e}` when the device has a key. */
+export async function fcmWireFor(
+  spec: AlertSpec,
+  token: string,
+  d: Pick<AlertDevice, "pushKey">,
+): Promise<Record<string, unknown>> {
+  const msg = buildFcmMessage(spec, token);
+  const key = decodePushKey(d.pushKey);
+  if (!key) return msg;
+  const silent = spec.kind === "dismiss";
+  return {
+    ...msg,
+    data: await sealFcmData(msg.data as Record<string, string>, key, silent),
+  };
+}
+
+/**
  * Deliver one spec to one device over whichever transports it holds.
  *
  * Mirrors `voipPush.pushToDevice`: three error classes, three responses —
@@ -726,6 +803,7 @@ async function alertToDevice(
 
   if (d.apnsToken) {
     try {
+      const wire = await apnsWireFor(spec, d);
       await apnsPost(ctx, {
         token: d.apnsToken,
         env: d.apnsEnv,
@@ -738,8 +816,8 @@ async function alertToDevice(
         pushType: "alert",
         priority: "10",
         expiration: Math.floor(Date.now() / 1000) + ttl,
-        collapseId: spec.collapseId,
-        body: buildApnsBody(spec),
+        collapseId: wire.collapseId,
+        body: wire.body,
       });
       console.log(`sendAlert: APNs OK device=${d.deviceId} kind=${spec.kind}`);
     } catch (e) {
@@ -767,7 +845,7 @@ async function alertToDevice(
 
   if (d.fcmToken) {
     try {
-      await fcmPost(ctx, buildFcmMessage(spec, d.fcmToken));
+      await fcmPost(ctx, await fcmWireFor(spec, d.fcmToken, d));
       console.log(`sendAlert: FCM OK device=${d.deviceId} kind=${spec.kind}`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);

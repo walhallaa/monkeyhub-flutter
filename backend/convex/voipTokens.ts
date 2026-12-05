@@ -4,6 +4,7 @@ import { internalQuery } from "./_generated/server";
 import { internalMutation } from "./dbHooks";
 import { mutation, query } from "./functions";
 import { knownApnsBundle } from "./pushTransport";
+import { normalizePushKey } from "./pushSeal";
 import {
   revokeSessionsForDevice,
   revokeOtherSessions,
@@ -32,6 +33,7 @@ type DevicePatch = Partial<
     | "apnsToken"
     | "apnsEnv"
     | "apnsBundle"
+    | "pushKey"
     | "fcmToken"
     | "webEndpoint"
     | "webP256dh"
@@ -87,6 +89,12 @@ function deviceContextPatch(args: DeviceContextArgs): DevicePatch {
     patch.tzOffsetMinutes = snapOffset(args.tzOffsetMinutes);
   }
   return patch;
+}
+
+/** `{ pushKey }` for a valid key (canonicalised), else nothing: never clears one. */
+function pushKeyPatch(pushKey: string | undefined): DevicePatch {
+  const k = normalizePushKey(pushKey);
+  return k ? { pushKey: k } : {};
 }
 
 /**
@@ -198,6 +206,24 @@ async function upsertDevice(
 }
 
 /**
+ * Patch [rowId] with [clear] (a credential set to undefined), and drop the
+ * row's `pushKey` too when that was its last credential. The key is per
+ * device, shared by the alert, PushKit and FCM legs, so clearing ONE dead token
+ * must not unseal the others; an empty row holds no key.
+ */
+async function clearCredential(
+  ctx: any,
+  rowId: Id<"userDevices">,
+  clear: DevicePatch,
+): Promise<void> {
+  const row = await ctx.db.get(rowId);
+  if (!row) return;
+  const next = { ...row, ...clear };
+  const none = !(next.voipToken || next.apnsToken || next.fcmToken || next.webEndpoint);
+  await ctx.db.patch(rowId, none ? { ...clear, pushKey: undefined } : clear);
+}
+
+/**
  * Strip a credential from every row that is not (userId, deviceId).
  *
  * A push credential belongs to exactly one device-app pair at any moment, so
@@ -220,7 +246,7 @@ async function claimExclusively(
     if (d.userId.toString() === userId.toString() && d.deviceId === deviceId) {
       continue;
     }
-    await ctx.db.patch(d._id, clear);
+    await clearCredential(ctx, d._id, clear);
   }
 }
 
@@ -237,15 +263,19 @@ export const setVoipToken = mutation({
     // The build's bundle id, so the push goes out on its topic. See
     // `userDevices.apnsBundle`. Unknown ids are dropped, never stored.
     apnsBundle: v.optional(v.string()),
+    // The device's sealed-push key (base64url, 32 bytes). See
+    // `userDevices.pushKey`. Anything that is not a valid key is dropped.
+    pushKey: v.optional(v.string()),
     ...vDeviceContext,
   },
   handler: async (
     ctx,
-    { userId, deviceId, platform, token, deviceName, apnsEnv, apnsBundle, ...context },
+    { userId, deviceId, platform, token, deviceName, apnsEnv, apnsBundle, pushKey, ...context },
   ) => {
     const bundle = knownApnsBundle(apnsBundle);
     await upsertDevice(ctx, userId, deviceId, platform, deviceName, {
       voipToken: token,
+      ...pushKeyPatch(pushKey),
       ...(apnsEnv ? { apnsEnv } : {}),
       ...(bundle ? { apnsBundle: bundle } : {}),
       ...deviceContextPatch(context),
@@ -277,15 +307,19 @@ export const setApnsToken = mutation({
     // The build's bundle id, so the push goes out on its topic. See
     // `userDevices.apnsBundle`. Unknown ids are dropped, never stored.
     apnsBundle: v.optional(v.string()),
+    // The device's sealed-push key (base64url, 32 bytes). See
+    // `userDevices.pushKey`. Anything that is not a valid key is dropped.
+    pushKey: v.optional(v.string()),
     ...vDeviceContext,
   },
   handler: async (
     ctx,
-    { userId, deviceId, platform, token, deviceName, apnsEnv, apnsBundle, ...context },
+    { userId, deviceId, platform, token, deviceName, apnsEnv, apnsBundle, pushKey, ...context },
   ) => {
     const bundle = knownApnsBundle(apnsBundle);
     await upsertDevice(ctx, userId, deviceId, platform, deviceName, {
       apnsToken: token,
+      ...pushKeyPatch(pushKey),
       ...(apnsEnv ? { apnsEnv } : {}),
       ...(bundle ? { apnsBundle: bundle } : {}),
       ...deviceContextPatch(context),
@@ -307,14 +341,18 @@ export const setFcmToken = mutation({
     platform: v.string(),
     token: v.string(),
     deviceName: v.optional(v.string()),
+    // The device's sealed-push key (base64url, 32 bytes). See
+    // `userDevices.pushKey`. Anything that is not a valid key is dropped.
+    pushKey: v.optional(v.string()),
     ...vDeviceContext,
   },
   handler: async (
     ctx,
-    { userId, deviceId, platform, token, deviceName, ...context },
+    { userId, deviceId, platform, token, deviceName, pushKey, ...context },
   ) => {
     await upsertDevice(ctx, userId, deviceId, platform, deviceName, {
       fcmToken: token,
+      ...pushKeyPatch(pushKey),
       ...deviceContextPatch(context),
     });
     const dupes = await ctx.db
@@ -628,28 +666,28 @@ export const clearDeviceToken = mutation({
 export const clearVoipTokenForDeviceInternal = internalMutation({
   args: { deviceRowId: v.id("userDevices") },
   handler: async (ctx, { deviceRowId }) => {
-    await ctx.db.patch(deviceRowId, { voipToken: undefined });
+    await clearCredential(ctx, deviceRowId, { voipToken: undefined });
   },
 });
 
 export const clearApnsTokenForDeviceInternal = internalMutation({
   args: { deviceRowId: v.id("userDevices") },
   handler: async (ctx, { deviceRowId }) => {
-    await ctx.db.patch(deviceRowId, { apnsToken: undefined });
+    await clearCredential(ctx, deviceRowId, { apnsToken: undefined });
   },
 });
 
 export const clearFcmTokenForDeviceInternal = internalMutation({
   args: { deviceRowId: v.id("userDevices") },
   handler: async (ctx, { deviceRowId }) => {
-    await ctx.db.patch(deviceRowId, { fcmToken: undefined });
+    await clearCredential(ctx, deviceRowId, { fcmToken: undefined });
   },
 });
 
 export const clearWebPushForDeviceInternal = internalMutation({
   args: { deviceRowId: v.id("userDevices") },
   handler: async (ctx, { deviceRowId }) => {
-    await ctx.db.patch(deviceRowId, {
+    await clearCredential(ctx, deviceRowId, {
       webEndpoint: undefined,
       webP256dh: undefined,
       webAuth: undefined,

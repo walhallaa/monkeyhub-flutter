@@ -3,6 +3,7 @@ import {
   mutation as baseMutation,
 } from "./_generated/server";
 import { COUNTED_FIELDS, applyMessageChange } from "./contentCountsCore";
+import { applyLeafChange, onSessionEnded } from "./e2eeCore";
 import {
   FRIEND_PENDING_FIELDS,
   INVITE_PENDING_FIELDS,
@@ -49,6 +50,12 @@ import {
  *  - `rooms` → an insert is born with `lastSeq: 0`.
  *  - `friendships` and `roomInvitations` → `userBadgeCounts`. Moved by exact
  *    deltas when status/stage/recipient change.
+ *  - `sessions` → `e2eeDevices` (rule E2, `e2eeCore.onSessionEnded`). A session
+ *    going from live to revoked or deleted, with no other live session for the
+ *    same (user, deviceId), revokes that device: tombstone, key packages and
+ *    welcomes deleted, leaves flagged `removalPending`. Deferred to the end of
+ *    the mutation, so re-minting a session on the same device keeps the device.
+ *  - `mlsLeaves` → `mlsGroups.pendingRemovals` (`e2eeCore.applyLeafChange`).
  */
 
 type Hook = {
@@ -62,8 +69,14 @@ type Hook = {
    * the mutation (before it commits): a derived row that is a function of many
    * source rows is recomputed once, not once per source write.
    */
-  apply(db: any, before: any, after: any, defer: Defer): Promise<void>;
+  apply(db: any, before: any, after: any, defer: Defer, env: HookEnv): Promise<void>;
 };
+
+/**
+ * What a hook may need beyond the raw `db`: the hooked `db` (for writes whose
+ * own hooks must run, like flagging leaves) and the scheduler (batches).
+ */
+type HookEnv = { db: any; scheduler: any; inline?: { left: number } };
 
 /** Queues [run] under [key] (deferred mode) or runs it now (immediate mode). Always awaited. */
 type Defer = (key: string, run: () => Promise<void>) => Promise<void>;
@@ -100,11 +113,22 @@ const HOOKS: Record<string, Hook> = {
     fields: PUSH_SESSION_FIELDS,
     // "Sign out everywhere" revokes up to 50 sessions in one mutation: one
     // recompute at the end, not 50.
-    apply: async (db, before, after, defer) => {
+    apply: async (db, before, after, defer, env) => {
       for (const id of new Set([before?.userId, after?.userId])) {
         if (id) await defer(`push:${id}`, () => refreshPushState(db, id));
       }
+      // Rule E2: a live session ended (revoked or deleted).
+      if (before && before.revokedAt === undefined && (after === null || after.revokedAt !== undefined)) {
+        await defer(`e2ee:${before.userId}:${before.deviceId}`, () =>
+          onSessionEnded(env, before.userId, before.deviceId),
+        );
+      }
     },
+  },
+  // Only a change of `removalPending` matters; leaf inserts and deletes always pass.
+  mlsLeaves: {
+    fields: ["removalPending"],
+    apply: (db, before, after) => applyLeafChange(db, before, after),
   },
   friendships: {
     fields: FRIEND_PENDING_FIELDS,
@@ -165,14 +189,16 @@ function target(db: any, args: any[]): { id: any; rest: any[]; hook: Hook | unde
  * deferred work runs at the end of the mutation; without it (tests calling
  * this directly), it runs immediately.
  */
-export function hookDb(db: any, defer?: Defer): any {
+export function hookDb(db: any, defer?: Defer, scheduler?: any): any {
   const later: Defer = defer ?? ((_key, run) => run());
+  // Filled once the proxy exists; hooks that must write through the hooks get it.
+  const env: HookEnv = { db: undefined, scheduler };
   const overrides: Record<string, any> = {
     async insert(table: string, value: any) {
       const hook = HOOKS[table];
       const row = hook?.prepare ? await hook.prepare(db, value) : value;
       const id = await db.insert(table, row);
-      if (hook) await hook.apply(db, null, row, later);
+      if (hook) await hook.apply(db, null, row, later, env);
       return id;
     },
     async patch(...args: any[]) {
@@ -186,30 +212,32 @@ export function hookDb(db: any, defer?: Defer): any {
       if (before && !changesHookedField(hook, before, value)) return;
       // An `undefined` in a patch unsets the field, and reads as unset to
       // `contribution` too, so the merge is exact.
-      await hook.apply(db, before, before ? { ...before, ...value } : null, later);
+      await hook.apply(db, before, before ? { ...before, ...value } : null, later, env);
     },
     async replace(...args: any[]) {
       const { id, rest, hook } = target(db, args);
       if (!hook) return db.replace(...args);
       const before = await db.get(id);
       await db.replace(...args);
-      await hook.apply(db, before, { ...rest[0], roomId: rest[0]?.roomId ?? before?.roomId }, later);
+      await hook.apply(db, before, { ...rest[0], roomId: rest[0]?.roomId ?? before?.roomId }, later, env);
     },
     async delete(...args: any[]) {
       const { id, hook } = target(db, args);
       if (!hook) return db.delete(...args);
       const before = await db.get(id);
       await db.delete(...args);
-      if (before) await hook.apply(db, before, null, later);
+      if (before) await hook.apply(db, before, null, later, env);
     },
   };
-  return new Proxy(db, {
+  const proxy = new Proxy(db, {
     get(t, prop, _receiver) {
       if (typeof prop === "string" && prop in overrides) return overrides[prop];
       const value = Reflect.get(t, prop, t);
       return typeof value === "function" ? value.bind(t) : value;
     },
   });
+  env.db = proxy;
+  return proxy;
 }
 
 /**
@@ -223,7 +251,7 @@ function hookCtx(ctx: any, queue: Map<string, () => Promise<void>>): any {
   const defer: Defer = async (key, run) => {
     if (!queue.has(key)) queue.set(key, run);
   };
-  return { ...ctx, db: hookDb(ctx.db, defer) };
+  return { ...ctx, db: hookDb(ctx.db, defer, ctx.scheduler) };
 }
 
 /**

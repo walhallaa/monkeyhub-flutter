@@ -32,6 +32,7 @@
 
 import { mutation, query } from "./functions";
 import { purgeMentionsForMember } from "./mentions";
+import { flagLeavesForRoomUser } from "./e2eeCore";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { assertNotSystemRoom } from "./systemAccount";
@@ -279,6 +280,10 @@ export async function removeMembership(
   await deleteMemberRows(ctx, roomId, userId);
   await decrementRoomCount(ctx, userId);
   await revokeRoomAccess(ctx, roomId, userId);
+  // E2EE (docs/design/e2ee.html 8.6): their leaves in the room's active group
+  // are flagged for removal in this same transaction (leave, kick and ban all
+  // come through here). One probe when the room has no group.
+  await flagLeavesForRoomUser(ctx.db, roomId, userId);
 
   // Their typing row. It names them in a room they have left, and the last
   // member out would otherwise leave it for the room teardown to find.

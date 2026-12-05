@@ -212,6 +212,11 @@ export default defineSchema({
     // of APNS_BUNDLE_ID, i.e. a build from before the field existed. Only ids
     // in `pushTransport.APNS_BUNDLES` are stored.
     apnsBundle: v.optional(v.string()),
+    // Sealed push (docs/design/e2ee.html 10.1b): this device's 32-byte push
+    // key, base64url. Every APNs/PushKit/FCM payload for the device is
+    // AES-GCM sealed under it, so Apple and Google see no content. A SECRET:
+    // never log it, never return it from a query. Absent = legacy plaintext.
+    pushKey: v.optional(v.string()),
     fcmToken: v.optional(v.string()),        // Android FCM
     // Web Push subscription (RFC 8030), on `platform: "web"` rows only. The
     // three fields are what `PushSubscription.toJSON()` yields, and all three
@@ -490,6 +495,7 @@ export default defineSchema({
           v.union(v.literal("sandbox"), v.literal("production")),
         ),
         apnsBundle: v.optional(v.string()),
+        pushKey: v.optional(v.string()),
         fcmToken: v.optional(v.string()),
         web: v.optional(
           v.object({
@@ -935,6 +941,12 @@ export default defineSchema({
     expiresAt: v.number(),
     approvedByUserId: v.optional(v.id("users")),
     approvedAt: v.optional(v.number()),
+    // E2EE device link (e2ee.html 8.2): the new device's HPKE public key and
+    // nonce (also carried in the QR, so the server cannot swap them) and the
+    // approver's HPKE-sealed {ASK, AK}. Deleted with the row by the 3-minute sweep.
+    newDeviceHpkePublic: v.optional(v.bytes()),
+    newDeviceNonce: v.optional(v.bytes()),
+    sealedTransfer: v.optional(v.bytes()),
   })
     .index("by_requestId", ["requestId"])
     .index("by_codeHash", ["codeHash"])
@@ -1191,6 +1203,30 @@ export default defineSchema({
     // The tab already receives `content` and re-derives with the real
     // `UrlDetector`.
     hasLink: v.optional(v.boolean()),
+    // E2EE rows (docs/design/e2ee.html 6.2): the payload lives on the row itself so
+    // hand-written message deletion needs no side-table cleanup (rule E4).
+    // `mlsGroupId` is a softRef (no index; groups are deleted only with their room).
+    e2ee: v.optional(v.literal(1)),
+    ct: v.optional(v.bytes()),
+    mlsGroupId: v.optional(v.id("mlsGroups")),
+    epoch: v.optional(v.number()),
+    frank: v.optional(v.bytes()),
+
+    // Link preview built ONCE by the sender (title, description, site name),
+    // so no recipient ever fetches the linked page and leaks their IP to it.
+    // The picture is `posterStorageId` on the same row: the strong file field
+    // already carries refs, quotas, the reaper and deletion, so this adds no
+    // new reference rule. Text rows only; `send` caps every string and drops
+    // the preview (and releases the image) when the text no longer holds the
+    // url, which is what `editMessage` does on an edit that removes the link.
+    linkPreview: v.optional(
+      v.object({
+        url: v.string(),
+        title: v.optional(v.string()),
+        description: v.optional(v.string()),
+        siteName: v.optional(v.string()),
+      })
+    ),
 
     // Playing time of an audio or video attachment, in milliseconds, when the
     // sender could measure it. Lets a list row show "0:42" without fetching
@@ -3848,4 +3884,100 @@ export default defineSchema({
     isSystem: v.optional(v.boolean()),
     updatedAt: v.number(),
   }).index("by_user", ["userId"]),
+
+  // ── E2EE (docs/design/e2ee.html 6.1, reference integrity in section 7) ─────
+  // Rule E1: every relationship is a v.id; the only string id is
+  // e2eeDevices.deviceId (the install id) and nothing hangs off it.
+  // Byte columns are v.bytes(), never base64.
+
+  // One per user: the account signing key (ASK) public half, and the
+  // phrase-wrapped ASK/AK blobs for recovery. Created once.
+  e2eeAccounts: defineTable({
+    userId: v.id("users"),
+    askPublic: v.bytes(),
+    askVersion: v.number(),
+    createdAt: v.number(),
+    phraseWrappedAk: v.optional(v.bytes()),
+    phraseWrappedAsk: v.optional(v.bytes()),
+  }).index("by_user", ["userId"]),
+
+  // One per install. Tombstoned on revoke (E2/E3), deleted when no leaf points
+  // at it (gcE2eeDevices) or with the account.
+  e2eeDevices: defineTable({
+    userId: v.id("users"),
+    deviceId: v.string(),
+    sigPublic: v.bytes(),
+    hpkePublic: v.bytes(),
+    credential: v.bytes(),
+    platform: v.string(),
+    createdAt: v.number(),
+    revokedAt: v.optional(v.number()),
+    revokedReason: v.optional(v.string()),
+  })
+    .index("by_user_device", ["userId", "deviceId"])
+    .index("by_user_live", ["userId", "revokedAt"])
+    .index("by_revoked", ["revokedAt"]),
+
+  // At most 100 per device; deleted when claimed.
+  e2eeKeyPackages: defineTable({
+    deviceKeyId: v.id("e2eeDevices"),
+    kp: v.bytes(),
+    lastResort: v.boolean(),
+  }).index("by_device", ["deviceKeyId"]),
+
+  // One active group per room (or per friend request until it is accepted).
+  mlsGroups: defineTable({
+    roomId: v.optional(v.id("rooms")),
+    requestId: v.optional(v.id("friendships")),
+    status: v.union(v.literal("active"), v.literal("retired")),
+    epoch: v.number(),
+    groupInfo: v.bytes(),
+    suite: v.number(),
+    pendingRemovals: v.number(),
+    lastCommitAt: v.number(),
+  })
+    .index("by_room_status", ["roomId", "status"])
+    .index("by_request", ["requestId"]),
+
+  mlsCommits: defineTable({
+    groupId: v.id("mlsGroups"),
+    epoch: v.number(),
+    commit: v.bytes(),
+    senderDeviceKeyId: v.id("e2eeDevices"),
+  }).index("by_group_epoch", ["groupId", "epoch"]),
+
+  // The server's view of the ratchet tree, so it can enforce the roster.
+  mlsLeaves: defineTable({
+    groupId: v.id("mlsGroups"),
+    deviceKeyId: v.optional(v.id("e2eeDevices")),
+    userId: v.optional(v.id("users")),
+    leafIndex: v.number(),
+    removalPending: v.boolean(),
+  })
+    // [groupId, leafIndex]: a commit finds or rejects a leaf by index with one probe.
+    .index("by_group", ["groupId", "leafIndex"])
+    .index("by_device", ["deviceKeyId"])
+    // [userId, groupId]: the first field is the cascade path, the second makes
+    // "this user's leaves in this group" (membership writers) one exact probe.
+    .index("by_user", ["userId", "groupId"])
+    .index("by_group_pending", ["groupId", "removalPending"]),
+
+  mlsWelcomes: defineTable({
+    targetDeviceKeyId: v.id("e2eeDevices"),
+    groupId: v.id("mlsGroups"),
+    welcome: v.bytes(),
+    createdAt: v.number(),
+  })
+    .index("by_target", ["targetDeviceKeyId"])
+    .index("by_group", ["groupId"])
+    .index("by_created", ["createdAt"]),
+
+  e2eeHistoryKeys: defineTable({
+    userId: v.id("users"),
+    groupId: v.id("mlsGroups"),
+    epoch: v.number(),
+    wrapped: v.bytes(),
+  })
+    .index("by_user_group_epoch", ["userId", "groupId", "epoch"])
+    .index("by_group", ["groupId"]),
 });

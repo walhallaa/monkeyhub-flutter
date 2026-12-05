@@ -13,7 +13,8 @@
  *                        with fresh seqs above the kept room's `lastSeq`
  *   tier 30    walks     fields with no index (`MERGE_RULES` rule `walk`)
  *   tier 45    fold:*    every room rule, for each fold
- *   tier 48    custom    identities, fileRefs, reports, folders
+ *   tier 45    mlsFold   the folded room's E2EE groups move to the kept room, retired
+ *   tier 48    custom    identities, fileRefs, reports, folders, e2ee
  *   tier 50    user:*    every user rule
  *   tier 1000  finish    a pass that fixed anything runs the plan again; a
  *                        clean pass finalizes the folds, re-syncs the
@@ -28,6 +29,7 @@ import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { MERGE_RULES, type MergeRule, type WalkName } from "./accountMergeRules";
 import { LAUNCH_GIFT } from "./catalog";
+import { retireUserE2ee } from "./e2eeCore";
 import {
   Budget,
   cursorOf,
@@ -1238,6 +1240,70 @@ const countersStep: Step = {
   },
 };
 
+/**
+ * E2EE of the loser (docs/design/e2ee.html 8.8): its leaves are flagged
+ * `removalPending` and unlinked, its devices (already tombstoned by the first
+ * transaction's session revokes) are deleted with their key packages and
+ * welcomes, so no `userId` or `deviceKeyId` names the deleted account.
+ * Counts a fix per row, so the pass that finds nothing proves it is done.
+ */
+const e2eeStep: Step = {
+  id: "e2ee",
+  tier: 48,
+  async run(ctx, job, b) {
+    const fromId = ctx.db.normalizeId("users", job.targetId);
+    if (!fromId) return { done: true };
+    const done = await retireUserE2ee(
+      ctx.db,
+      fromId,
+      {
+        spent: () => b.spent(),
+        read: (n) => b.read(n),
+        write: (n) => {
+          b.write(n);
+          b.fix("e2ee");
+        },
+      },
+      tuning.pageRows,
+    );
+    return { done };
+  },
+};
+
+/**
+ * A DM fold: the absorbed room's groups move to the kept room as `retired`.
+ * Their messages keep `mlsGroupId` and still decrypt; the kept room's own
+ * active group is untouched. Walks every status (a retired group moves too).
+ */
+const mlsFoldStep: Step = {
+  id: "mlsFold",
+  tier: 45,
+  async run(ctx, job, b) {
+    const a = await argsOf(ctx, job);
+    for (const fold of a.folds ?? []) {
+      const from = ctx.db.normalizeId("rooms", fold.from);
+      const to = ctx.db.normalizeId("rooms", fold.to);
+      if (!from || !to) continue;
+      for (;;) {
+        if (b.spent()) return { done: false };
+        const groups = await ctx.db
+          .query("mlsGroups")
+          .withIndex("by_room_status", (q) => q.eq("roomId", from))
+          .take(tuning.pageRows);
+        b.read(Math.max(groups.length, 1));
+        if (groups.length === 0) break;
+        for (const g of groups) {
+          await ctx.db.patch(g._id, { roomId: to, status: "retired" });
+          b.write();
+          b.fix("mlsGroups.roomId");
+        }
+        if (groups.length < tuning.pageRows) break;
+      }
+    }
+    return { done: true };
+  },
+};
+
 // ── Finish ──────────────────────────────────────────────────────────────────
 
 /** Fold bookkeeping once nothing points at the absorbed room any more. */
@@ -1322,6 +1388,8 @@ function buildMergeSteps(): Step[] {
     fileRefsStep,
     reportsStep,
     countersStep,
+    e2eeStep,
+    mlsFoldStep,
     finishStep,
   ];
   for (const [key, rule] of Object.entries(MERGE_RULES)) {
@@ -1336,7 +1404,7 @@ function buildMergeSteps(): Step[] {
 export const mergeSteps: Step[] = buildMergeSteps();
 
 /** Custom step ids `MERGE_RULES` may name (`custom.step`), checked by the test. */
-export const CUSTOM_MERGE_STEPS = new Set(["folders", "identities", "fileRefs", "reports", "foldMessages", "counters"]);
+export const CUSTOM_MERGE_STEPS = new Set(["folders", "identities", "fileRefs", "reports", "foldMessages", "counters", "e2ee", "mlsFold"]);
 /** Walk names that have a step, checked by the test. */
 export const WALK_STEPS = new Set<WalkName>(["rooms", "callPeers", "family", "momentThreads", "folders"]);
 

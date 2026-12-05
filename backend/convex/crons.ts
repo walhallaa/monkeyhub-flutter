@@ -398,6 +398,10 @@ for (const [name, fn] of [
   ["retention.gcMentionInbox", internal.retention.gcMentionInbox],
   ["retention.gcDeviceEngagement", internal.retention.gcDeviceEngagement],
   ["retention.gcMessageGaps", internal.retention.gcMessageGaps],
+  ["retention.gcMlsCommits", internal.retention.gcMlsCommits],
+  ["retention.gcMlsWelcomes", internal.retention.gcMlsWelcomes],
+  ["retention.gcE2eeDevices", internal.retention.gcE2eeDevices],
+  ["retention.gcStaleRemovals", internal.retention.gcStaleRemovals],
 ] as const) {
   crons.interval(name, { hours: 24 }, fn, {});
 }

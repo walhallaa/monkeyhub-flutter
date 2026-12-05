@@ -8,6 +8,7 @@ import {
   stringifyValues,
   type ApnsEnv,
 } from "./pushTransport";
+import { decodePushKey, sealVoipPayload } from "./pushSeal";
 import { liveSessionDeviceIds } from "./sessionCore";
 import { ringFields } from "./receiptToken";
 
@@ -58,6 +59,7 @@ export const _loadUserDevices = internalQuery({
           voipToken: r.voipToken,
           apnsEnv: r.apnsEnv,
           apnsBundle: r.apnsBundle,
+          pushKey: r.pushKey,
           fcmToken: r.fcmToken,
         }));
     }
@@ -538,6 +540,7 @@ type DeviceRow =
       voipToken?: string;
       apnsEnv?: ApnsEnv;
       apnsBundle?: string;
+      pushKey?: string;
       fcmToken?: string;
     }
   | {
@@ -548,6 +551,7 @@ type DeviceRow =
       voipToken?: string;
       apnsEnv?: ApnsEnv;
       apnsBundle?: string;
+      pushKey?: string;
       fcmToken?: string;
     };
 
@@ -670,7 +674,7 @@ async function pushToDevice(
   // realtime subscription path covers them.
   if (d.voipToken && d.platform !== "ios-simulator") {
     try {
-      await sendApnsVoip(ctx, d.voipToken, payload, d.apnsEnv, d.apnsBundle);
+      await sendApnsVoip(ctx, d.voipToken, payload, d.apnsEnv, d.apnsBundle, d.pushKey);
       delivered = true;
       console.log(
         `sendVoip: APNs OK device=${d.deviceId} env=${d.apnsEnv ?? "default"}`,
@@ -714,7 +718,7 @@ async function pushToDevice(
   }
   if (d.fcmToken) {
     try {
-      await sendFcmData(ctx, d.fcmToken, payload);
+      await sendFcmData(ctx, d.fcmToken, payload, d.pushKey);
       delivered = true;
       console.log(`sendVoip: FCM OK device=${d.deviceId}`);
     } catch (e) {
@@ -786,13 +790,42 @@ export function voipExpirySeconds(payload: Record<string, unknown>): number {
   return payload.kind === "taken" || payload.kind === "group_taken" ? 60 : 30;
 }
 
+/**
+ * PushKit body and `apns-collapse-id`. Sealed (docs/design/e2ee.html 10.1b): a
+ * device with a push key gets `{e}` only and an HMAC collapse id; no key =
+ * today's payload. Every VoIP/call push (invite, taken, group, ...) is sent
+ * through `pushToDevice`, so this is the single choke point.
+ */
+export async function voipApnsWire(
+  payload: Record<string, unknown>,
+  pushKey: string | undefined,
+): Promise<{ body: Record<string, unknown>; collapseId: string | undefined }> {
+  const key = decodePushKey(pushKey);
+  if (!key) return { body: payload, collapseId: voipCollapseId(payload) };
+  const s = await sealVoipPayload(payload, key, voipCollapseId(payload));
+  return { body: s.body, collapseId: s.collapse };
+}
+
+/** FCM `data` and `collapse_key` for a call push; same rule as [voipApnsWire]. */
+export async function voipFcmWire(
+  payload: Record<string, unknown>,
+  pushKey: string | undefined,
+): Promise<{ data: Record<string, string>; collapseKey: string | undefined }> {
+  const key = decodePushKey(pushKey);
+  if (!key) return { data: stringifyValues(payload), collapseKey: voipCollapseId(payload) };
+  const s = await sealVoipPayload(stringifyValues(payload), key, voipCollapseId(payload));
+  return { data: s.body, collapseKey: s.collapse };
+}
+
 async function sendApnsVoip(
   ctx: any,
   voipToken: string,
   payload: Record<string, unknown>,
   apnsEnv?: ApnsEnv,
   apnsBundle?: string,
+  pushKey?: string,
 ): Promise<void> {
+  const wire = await voipApnsWire(payload, pushKey);
   await apnsPost(ctx, {
     token: voipToken,
     env: apnsEnv,
@@ -801,9 +834,9 @@ async function sendApnsVoip(
     pushType: "voip",
     priority: "10",
     expiration: Math.floor(Date.now() / 1000) + voipExpirySeconds(payload),
-    collapseId: voipCollapseId(payload),
+    collapseId: wire.collapseId,
     // A PushKit payload has no `aps` — the whole body is ours.
-    body: payload,
+    body: wire.body,
   });
 }
 
@@ -811,14 +844,16 @@ async function sendFcmData(
   ctx: any,
   fcmToken: string,
   payload: Record<string, unknown>,
+  pushKey?: string,
 ): Promise<void> {
   // Same coalescing as the APNs side — see `voipCollapseId`. FCM caps
   // distinct collapse keys at 4, but only PENDING messages count, so per-call
-  // keys are fine.
-  const collapseKey = voipCollapseId(payload);
+  // keys are fine. Sealed devices get the HMAC of it (see sendApnsVoip).
+  const wire = await voipFcmWire(payload, pushKey);
+  const collapseKey = wire.collapseKey;
   await fcmPost(ctx, {
     token: fcmToken,
-    data: stringifyValues(payload),
+    data: wire.data,
     android: {
       priority: "high",
       // The same expiry as the APNs leg. This was a flat 60s, twice the

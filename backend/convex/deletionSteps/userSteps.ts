@@ -8,6 +8,7 @@ import {
   tuning,
   type Step,
 } from "../deletionCore";
+import { flagLeavesForRoomUser, retireUserE2ee } from "../e2eeCore";
 import { purgeUserExpressions } from "../expressions";
 import { releaseFile, releaseRowFiles } from "../files";
 import { removeUserFromRoomGroupCall } from "../groupCalls";
@@ -187,6 +188,7 @@ export const userSteps: Step[] = [
       await deleteMemberRows(ctx, roomId, userId);
       await decrementRoomCount(ctx, userId);
       await revokeRoomAccess(ctx, roomId, userId);
+      await flagLeavesForRoomUser(ctx.db, roomId, userId);
       // Before the room can go: forfeiting writes to the games.
       await leaveMatchesInRoom(ctx, roomId, userId);
       await removeUserFromRoomGroupCall(ctx, roomId, userId);
@@ -481,6 +483,23 @@ export const userSteps: Step[] = [
       const userId = userOf(ctx, job);
       if (!userId) return { done: true };
       return { done: await purgeRecordsOf(ctx, userId, b) };
+    },
+  },
+  {
+    id: "e2ee",
+    tier: 7,
+    claims: ["e2eeDevices.userId", "mlsLeaves.userId"],
+    /**
+     * E2EE (docs/design/e2ee.html 8.7): flag every leaf the person holds
+     * `removalPending` and unlink it (`deviceKeyId` and `userId` cleared in the
+     * SAME patch, since a bare setNull would lose the flag), delete their key
+     * packages and welcomes, then their devices. The remaining members' next
+     * send commits the removals. Accounts and history keys are generic cascades.
+     */
+    async run(ctx, job, b) {
+      const userId = userOf(ctx, job);
+      if (!userId) return { done: true };
+      return { done: await retireUserE2ee(ctx.db, userId, b, tuning.pageRows) };
     },
   },
   {

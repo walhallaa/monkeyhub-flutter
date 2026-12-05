@@ -1,4 +1,5 @@
 import { syncProfile } from "./profilesCore";
+import { deleteFriendshipRow } from "./users";
 import { assertCleanName } from "./contentFilter";
 import { searchNameOf } from "./userSearch";
 import { TERMS_VERSION } from "./terms";
@@ -1087,8 +1088,8 @@ export const allowContactByUsername = mutation({
     ) {
       return { userId: target._id, requested: false };
     }
-    if (outgoing?.status === "denied") await ctx.db.delete(outgoing._id);
-    if (incoming?.status === "denied") await ctx.db.delete(incoming._id);
+    if (outgoing?.status === "denied") await deleteFriendshipRow(ctx, outgoing);
+    if (incoming?.status === "denied") await deleteFriendshipRow(ctx, incoming);
 
     // Enters the relay at whatever hop the pre-approval just unlocked: with
     // the recipient if they're an adult, with THEIR guardian if they're a
@@ -1161,8 +1162,8 @@ async function severContact(ctx: any, childId: any, contactUserId: any) {
       q.eq("userId", contactUserId).eq("friendId", childId),
     )
     .first();
-  if (a) await ctx.db.delete(a._id);
-  if (b) await ctx.db.delete(b._id);
+  if (a) await deleteFriendshipRow(ctx, a);
+  if (b) await deleteFriendshipRow(ctx, b);
 
   for (const roomId of await findDmRoomsBetween(ctx, childId, contactUserId)) {
     await wipeRoomCompletely(ctx, roomId);

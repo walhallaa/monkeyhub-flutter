@@ -44,6 +44,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalQuery, type MutationCtx } from "./_generated/server";
 import { internalMutation } from "./dbHooks";
+import { E2EE_CHECKS } from "./integrityE2ee";
 import { FILE_FIELDS, REFERENCE_RULES } from "./referenceRules";
 import schema from "./schema";
 import { refKey, schemaRefs, type SchemaRef } from "./schemaRefs";
@@ -312,6 +313,15 @@ export const start = internalMutation({
         })),
       });
     }
+    // The string-aware E2EE checks (integrityE2ee.ts) get a counts row each,
+    // keyed by their own counter name.
+    for (const check of E2EE_CHECKS) {
+      await ctx.db.insert("integrityCounts", {
+        runId,
+        table: check.key,
+        counts: [{ key: check.key, checked: 0, dangling: 0, inGrace: 0, examples: [] }],
+      });
+    }
     await ctx.scheduler.runAfter(0, internal.integrity.step, { runId });
     return { started: true, runId, reason: "new" };
   },
@@ -326,7 +336,30 @@ export const step = internalMutation({
     const now = Date.now();
     const entry = SCAN_TABLES[run.tableIdx];
     if (!entry) {
-      await finish(ctx, run);
+      // Past the reference tables: the E2EE checks, one table position each.
+      const check = E2EE_CHECKS[run.tableIdx - SCAN_TABLES.length];
+      if (!check) {
+        await finish(ctx, run);
+        return;
+      }
+      const page = await ctx.db
+        .query(check.table as any)
+        .paginate({ numItems: run.pageSize ?? check.pageSize, cursor: run.cursor });
+      const countRow = (await ctx.db
+        .query("integrityCounts")
+        .withIndex("by_run_table", (q) => q.eq("runId", runId).eq("table", check.key))
+        .unique())!;
+      const c = { ...countRow.counts[0], examples: [...countRow.counts[0].examples] };
+      await check.run(ctx, page.page as any[], c);
+      await ctx.db.patch(countRow._id, { counts: [c] });
+      await ctx.db.patch(runId, {
+        lastProgressAt: now,
+        pages: run.pages + 1,
+        rowsScanned: run.rowsScanned + page.page.length,
+        tableIdx: page.isDone ? run.tableIdx + 1 : run.tableIdx,
+        cursor: page.isDone ? null : page.continueCursor,
+      });
+      await ctx.scheduler.runAfter(PAGE_DELAY_MS, internal.integrity.step, { runId });
       return;
     }
 

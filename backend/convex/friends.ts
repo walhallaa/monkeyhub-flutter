@@ -259,7 +259,7 @@ export const sendRequest = mutation({
       .first();
     // A guardian's "no" isn't permanent — a denied row is replaceable.
     if (existing && existing.status === "denied") {
-      await ctx.db.delete(existing._id);
+      await deleteFriendshipRow(ctx, existing);
     } else if (existing) {
       throw new Error("ALREADY_FRIENDS_OR_PENDING");
     }
@@ -443,8 +443,8 @@ export const createDirectRequest = mutation({
     }
     // A guardian's "no" isn't permanent. Clear the dead row so the child can
     // ask again later; the guardian simply sees the request a second time.
-    if (outgoing?.status === "denied") await ctx.db.delete(outgoing._id);
-    if (incoming?.status === "denied") await ctx.db.delete(incoming._id);
+    if (outgoing?.status === "denied") await deleteFriendshipRow(ctx, outgoing);
+    if (incoming?.status === "denied") await deleteFriendshipRow(ctx, incoming);
 
     // Where this request enters the guardian relay. `undefined` for adult to
     // adult, which behaves exactly as it did before child accounts existed.

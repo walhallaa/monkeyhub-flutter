@@ -8,7 +8,7 @@ import { removeMessageBounded } from "./messages";
 import { releaseRowFiles } from "./files";
 import { CODE_GAME, foldSolveIntoYear, yearOfDayKey } from "./recordBook";
 import { SYSTEM_ROOM_LOGS, LOG_USERNAME, LOG_FORMER_USERNAMES } from "./systemAccount";
-import { continueSweep, sweepArgs } from "./sweep";
+import { MAX_SWEEP_CHAIN, continueSweep, sweepArgs } from "./sweep";
 import { sweepOverdueVanish } from "./vanish";
 
 /**
@@ -56,6 +56,14 @@ export const RETENTION = {
   mentionInboxMs: 365 * DAY,
   /** Which device a person chats on, by last stamp. */
   deviceEngagementMs: 90 * DAY,
+  /** MLS commits: a device offline longer rejoins by external commit. */
+  mlsCommitMs: 60 * DAY,
+  /** Welcomes nobody picked up (the device was revoked or never attached). */
+  mlsWelcomeMs: 30 * DAY,
+  /** A revoked device with no leaf left is deleted after this grace. */
+  deviceTombstoneMs: 1 * DAY,
+  /** A revoked device still holding leaves this long is reported (nobody committed its removal). */
+  staleRemovalMs: 7 * DAY,
 } as const;
 
 /**
@@ -614,6 +622,118 @@ export const gcDeviceEngagement = internalMutation({
       .take(PAGE);
     for (const row of rows) await ctx.db.delete(row._id);
     await continueSweep(ctx, internal.retention.gcDeviceEngagement, rows.length === PAGE, chain);
+    return null;
+  },
+});
+
+// ── E2EE (docs/design/e2ee.html 7.2, handbook R14) ──────────────────────────
+
+/** Commits older than 60 days. Ranged on the built-in creation-time index. */
+export const gcMlsCommits = internalMutation({
+  args: sweepArgs,
+  returns: v.null(),
+  handler: async (ctx, { chain }) => {
+    const cutoff = Date.now() - RETENTION.mlsCommitMs;
+    const rows = await ctx.db
+      .query("mlsCommits")
+      .withIndex("by_creation_time", (q) => q.gt("_creationTime", 0).lt("_creationTime", cutoff))
+      .take(PAGE);
+    for (const row of rows) await ctx.db.delete(row._id);
+    await continueSweep(ctx, internal.retention.gcMlsCommits, rows.length === PAGE, chain);
+    return null;
+  },
+});
+
+/** Welcomes nobody consumed in 30 days. */
+export const gcMlsWelcomes = internalMutation({
+  args: sweepArgs,
+  returns: v.null(),
+  handler: async (ctx, { chain }) => {
+    const cutoff = Date.now() - RETENTION.mlsWelcomeMs;
+    const rows = await ctx.db
+      .query("mlsWelcomes")
+      .withIndex("by_created", (q) => q.gt("createdAt", 0).lt("createdAt", cutoff))
+      .take(PAGE);
+    for (const row of rows) await ctx.db.delete(row._id);
+    await continueSweep(ctx, internal.retention.gcMlsWelcomes, rows.length === PAGE, chain);
+    return null;
+  },
+});
+
+/**
+ * Revoked devices past the tombstone grace whose last leaf is gone: leftover
+ * key packages and welcomes (the revoke hook is bounded), then the device. A
+ * device that still holds a leaf is the stale-removal case and stays (E3).
+ * `revokedAt` is optional, so BOTH ends are bound (`gt(0).lt(cutoff)`): live
+ * devices have it unset and sort lowest. The cursor `after` steps over the
+ * stale ones that stay at the head of the range.
+ */
+export const gcE2eeDevices = internalMutation({
+  args: { ...sweepArgs, after: v.optional(v.number()) },
+  returns: v.null(),
+  handler: async (ctx, { chain, after }) => {
+    const cutoff = Date.now() - RETENTION.deviceTombstoneMs;
+    const rows = await ctx.db
+      .query("e2eeDevices")
+      .withIndex("by_revoked", (q) => q.gt("revokedAt", after ?? 0).lt("revokedAt", cutoff))
+      .take(PAGE_HEAVY);
+    for (const d of rows) {
+      const leaf = await ctx.db
+        .query("mlsLeaves")
+        .withIndex("by_device", (q) => q.eq("deviceKeyId", d._id))
+        .first();
+      if (leaf) continue;
+      const kps = await ctx.db
+        .query("e2eeKeyPackages")
+        .withIndex("by_device", (q) => q.eq("deviceKeyId", d._id))
+        .take(PAGE);
+      for (const k of kps) await ctx.db.delete(k._id);
+      const ws = await ctx.db
+        .query("mlsWelcomes")
+        .withIndex("by_target", (q) => q.eq("targetDeviceKeyId", d._id))
+        .take(PAGE);
+      for (const w of ws) await ctx.db.delete(w._id);
+      // More than a page of either: the next run finishes before deleting the device.
+      if (kps.length === PAGE || ws.length === PAGE) continue;
+      await ctx.db.delete(d._id);
+    }
+    const n = chain ?? 0;
+    if (rows.length === PAGE_HEAVY && n + 1 < MAX_SWEEP_CHAIN) {
+      await ctx.scheduler.runAfter(0, internal.retention.gcE2eeDevices, {
+        chain: n + 1,
+        after: rows[rows.length - 1].revokedAt,
+      });
+    }
+    return null;
+  },
+});
+
+/**
+ * Alert only: revoked devices that still hold leaves a week later, i.e. nobody
+ * has opened or sent in those rooms to commit the removal. Reads the oldest
+ * page of tombstones past the window and one leaf probe each; logs ids and
+ * counts only (the handbook log script, R18). Never writes.
+ */
+export const gcStaleRemovals = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const cutoff = Date.now() - RETENTION.staleRemovalMs;
+    const rows = await ctx.db
+      .query("e2eeDevices")
+      .withIndex("by_revoked", (q) => q.gt("revokedAt", 0).lt("revokedAt", cutoff))
+      .take(PAGE_HEAVY);
+    const stale: string[] = [];
+    for (const d of rows) {
+      const leaf = await ctx.db
+        .query("mlsLeaves")
+        .withIndex("by_device", (q) => q.eq("deviceKeyId", d._id))
+        .first();
+      if (leaf) stale.push(d._id);
+    }
+    if (stale.length > 0) {
+      console.error(`e2ee stale removals: ${stale.length} revoked devices past 7 days still hold leaves, e.g. ${stale.slice(0, 5).join(",")}`);
+    }
     return null;
   },
 });

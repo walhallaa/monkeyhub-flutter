@@ -68,6 +68,13 @@ export const MERGE_RULES: Record<string, MergeRule> = {
   "chatFolders.userId": { rule: "custom", step: "folders" },
   "continueKeys.userId": { rule: "drop", index: "by_user" },
   "deviceEngagement.userId": { rule: "drop", index: "by_user" },
+  // E2EE (docs/design/e2ee.html 8.8). The loser's sessions are revoked first, which
+  // already tombstoned its devices; the `e2ee` step flags and unlinks its leaves
+  // and deletes its devices. Its ASK and wrapped history keys are dropped (a
+  // device holding both archive keys re-wraps before the merge, client-side).
+  "e2eeAccounts.userId": { rule: "drop", index: "by_user" },
+  "e2eeDevices.userId": { rule: "custom", step: "e2ee" },
+  "e2eeHistoryKeys.userId": { rule: "drop", index: "by_user_group_epoch" },
   "deviceLoginRequests.approvedByUserId": { rule: "drop", index: "by_approver" },
   "dismissPending.userId": { rule: "unique", index: "by_user", twin: "by_room_user", resolve: "keepTo" },
   "fightSignals.fromUserId": { rule: "ignore", why: SECONDS },
@@ -106,6 +113,7 @@ export const MERGE_RULES: Record<string, MergeRule> = {
   "messages.mentions[].userId": { rule: "walk", walk: "rooms" },
   "messages.replyToPreview.senderId": { rule: "walk", walk: "rooms" },
   "messages.userId": { rule: "repoint", index: "by_user" },
+  "mlsLeaves.userId": { rule: "custom", step: "e2ee" },
   "momentCommentReactions.userId": { rule: "unique", index: "by_user", twin: "by_comment_user", resolve: "keepTo" },
   "momentComments.replyToUserId": { rule: "walk", walk: "momentThreads" },
   "momentComments.userId": { rule: "repoint", index: "by_user" },
@@ -192,6 +200,9 @@ export const MERGE_RULES: Record<string, MergeRule> = {
   // every member read up to the kept room's new `lastSeq`, so none is needed.
   "messageGaps.roomId": { rule: "drop", index: "by_room_seq" },
   "messageInteractions.roomId": { rule: "repoint", index: "by_room_time" },
+  // The folded room's group moves to the kept room as `retired`: its messages
+  // keep their mlsGroupId and still decrypt; the kept room's own group stays active.
+  "mlsGroups.roomId": { rule: "custom", step: "mlsFold" },
   "messages.roomId": { rule: "custom", step: "foldMessages" },
   "pinnedMessages.roomId": { rule: "repoint", index: "by_room_message" },
   "receiptMoves.roomId": { rule: "drop", index: "by_room_user_kind_at" },
@@ -288,7 +299,10 @@ export const STRING_ID_FIELDS: Record<
   "releaseCodes.consumedDeviceId": { holds: "notAnId" },
   "scheduledMessages.clientId": { holds: "notAnId" },
   "sessions.deviceId": { holds: "notAnId" },
+  "e2eeDevices.deviceId": { holds: "notAnId" },
   "userDevices.deviceId": { holds: "notAnId" },
+  "userDevices.pushKey": { holds: "secret" },
+  "userPushState.devices[].pushKey": { holds: "secret" },
   "userPushState.devices[].deviceId": { holds: "notAnId" },
   "userPushState.devices[].deviceRowId": { holds: "notAnId" },
 };

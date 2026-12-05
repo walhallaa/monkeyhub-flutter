@@ -20,6 +20,7 @@ import {
   isChild,
 } from "./childGuard";
 import { findDmRoomsBetween, wipeRoomCompletely } from "./roomCleanup";
+import { deleteRequestGroups } from "./e2eeCore";
 import {
   ERR_DISPLAY_NAME_RESERVED,
   ERR_USERNAME_RESERVED,
@@ -807,6 +808,10 @@ export async function deleteFriendshipRow(ctx: any, friendship: any) {
   if (friendship.status !== "accepted") {
     await clearFriendRequestMessages(ctx, friendship._id);
   }
+  // A request's E2EE group goes with the request (docs/design/e2ee.html 8.4,
+  // reference rule mlsGroups.requestId). One probe on `by_request`; an accepted
+  // request's group was repointed to the room, so this finds nothing.
+  await deleteRequestGroups(ctx, friendship._id);
   await ctx.db.delete(friendship._id);
 }
 

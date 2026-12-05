@@ -547,6 +547,7 @@ type SocialDevice = {
   apnsToken?: string;
   apnsEnv?: "sandbox" | "production";
   apnsBundle?: string;
+  pushKey?: string;
   fcmToken?: string;
   web?: { endpoint: string; p256dh: string; auth: string };
   locale?: string;
@@ -585,6 +586,7 @@ function reachableDevice(r: Doc<"userDevices">): SocialDevice | null {
     apnsToken: r.apnsToken,
     apnsEnv: r.apnsEnv,
     apnsBundle: r.apnsBundle,
+    pushKey: r.pushKey,
     fcmToken: r.fcmToken,
     web,
     locale: r.locale,

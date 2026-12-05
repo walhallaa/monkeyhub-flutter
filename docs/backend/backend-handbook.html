@@ -457,6 +457,20 @@ Merge the two send rate buckets into one document (−1 write per send).
 </div>
 
 <div class="item">
+<h4>D3b. E2EE tables: growth stories (R14, 2026-12-05)</h4>
+<div class="meta"><span class="tag v">built</span><span class="tag s">server-only</span></div>
+<dl>
+<dt>e2eeAccounts</dt><dd>One row per user. Deleted with the account (generic cascade).</dd>
+<dt>e2eeDevices</dt><dd>One per install, tombstoned when its last live session ends (a hook on <code>sessions</code>). <code>retention.gcE2eeDevices</code> deletes tombstones older than 1 day with no leaf left, after sweeping leftover packages and welcomes (<code>gt(0).lt(cutoff)</code> on <code>by_revoked</code>, since live rows have it unset). A tombstone that still holds a leaf stays until a member commits its removal; <code>gcStaleRemovals</code> logs those after 7 days (alert only).</dd>
+<dt>e2eeKeyPackages</dt><dd>At most 100 per device. Deleted when claimed, by the revoke cleanup (bounded inline, then <code>e2eeJobs.finishRevoke</code>), and by the device GC.</dd>
+<dt>mlsGroups, mlsLeaves, e2eeHistoryKeys</dt><dd>Bounded by the room (or friend request): the room plan's <code>mlsGroups</code> step pages each group's children before the group; a declined or deleted request deletes its group. A leaf leaves the table only through a member's removal commit, the group teardown, or (flagged and unlinked) account deletion.</dd>
+<dt>mlsCommits</dt><dd>Swept at 60 days (<code>retention.gcMlsCommits</code>, on the built-in creation-time index). An older device rejoins by external commit.</dd>
+<dt>mlsWelcomes</dt><dd>Deleted when consumed, when the device is revoked, and swept at 30 days (<code>retention.gcMlsWelcomes</code>).</dd>
+<dt>Idle cost</dt><dd>Four sweeps, one index probe each when idle. The revoke and group-purge jobs exist only while there is work.</dd>
+</dl>
+</div>
+
+<div class="item">
 <h4>D4. Cron tidy-up</h4>
 <div class="meta"><span class="tag v">verified</span><span class="tag s">server-only</span></div>
 <dl>

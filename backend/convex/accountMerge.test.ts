@@ -159,6 +159,29 @@ describe("account merge", () => {
     await ins(t, "rateBuckets", { key: `presence:${z}`, windowStart: 1, count: 1 });
     await ins(t, "authAttempts", { key: `login:${s}`, failures: 1, windowStartedAt: 1, updatedAt: 1 });
 
+    // E2EE (docs/design/e2ee.html 8.8): the source's account, device, key packages, welcome,
+    // history key and leaves in the group and in the ABSORBED DM; the kept DM has its own
+    // active group; x has a device in every group.
+    const buf = (n: number) => new Uint8Array(n).fill(1).buffer;
+    const e2ee = {
+      accS: await ins(t, "e2eeAccounts", { userId: s, askPublic: buf(32), askVersion: 1, createdAt: 1 }),
+      devS: await ins(t, "e2eeDevices", { userId: s, deviceId: "d", sigPublic: buf(32), hpkePublic: buf(32), credential: buf(64), platform: "ios", createdAt: 1 }),
+      devX: await ins(t, "e2eeDevices", { userId: x, deviceId: "dx", sigPublic: buf(32), hpkePublic: buf(32), credential: buf(64), platform: "ios", createdAt: 1 }),
+    };
+    const grp = async (roomId: any) =>
+      ins(t, "mlsGroups", { roomId, status: "active", epoch: 1, groupInfo: buf(8), suite: 1, pendingRemovals: 0, lastCommitAt: 1 });
+    const gGroup = await grp(group);
+    const dGroup = await grp(dmSX);
+    const kGroup = await grp(dmZX);
+    for (const g of [gGroup, dGroup]) {
+      await ins(t, "mlsLeaves", { groupId: g, deviceKeyId: e2ee.devS, userId: s, leafIndex: 0, removalPending: false });
+      await ins(t, "mlsLeaves", { groupId: g, deviceKeyId: e2ee.devX, userId: x, leafIndex: 1, removalPending: false });
+    }
+    await ins(t, "mlsLeaves", { groupId: kGroup, deviceKeyId: e2ee.devX, userId: x, leafIndex: 0, removalPending: false });
+    await ins(t, "e2eeKeyPackages", { deviceKeyId: e2ee.devS, kp: buf(8), lastResort: false });
+    await ins(t, "mlsWelcomes", { targetDeviceKeyId: e2ee.devS, groupId: gGroup, welcome: buf(8), createdAt: 1 });
+    await ins(t, "e2eeHistoryKeys", { userId: s, groupId: gGroup, epoch: 1, wrapped: buf(8) });
+
     // The scanner below must be able to fail: before the merge it sees s everywhere.
     const before = await leftovers(t, [s, dmSX, selfS]);
     expect(before.length).toBeGreaterThan(30);
@@ -247,6 +270,29 @@ describe("account merge", () => {
 
     // The report follows the person.
     expect((await all(t, "reports"))[0].targetId).toBe(z);
+
+    // E2EE: the source's account, device, packages, welcome and history key are gone; its
+    // leaves stay in their groups, flagged for removal and unlinked (no dangling ids), and
+    // the counters say so. The absorbed DM's group moved to the kept DM as retired; the
+    // kept DM's own group is still the active one.
+    for (const table of ["e2eeAccounts", "e2eeKeyPackages", "mlsWelcomes", "e2eeHistoryKeys"]) {
+      expect(await all(t, table), table).toEqual([]);
+    }
+    expect((await all(t, "e2eeDevices")).map((d) => d._id)).toEqual([e2ee.devX]);
+    const leaves = await all(t, "mlsLeaves");
+    const orphaned = leaves.filter((l) => l.deviceKeyId === undefined);
+    expect(orphaned).toHaveLength(2);
+    expect(orphaned.every((l) => l.removalPending && l.userId === undefined)).toBe(true);
+    expect((await get(t, gGroup)).pendingRemovals).toBe(1);
+    expect((await get(t, dGroup)).pendingRemovals).toBe(1);
+    // Whichever DM was absorbed lost its active group to `retired` on the kept room;
+    // the kept DM's group is untouched.
+    const [dAbsorbed, kAbsorbed] = [absorbed.includes(dmSX), absorbed.includes(dmZX)];
+    expect(dAbsorbed !== kAbsorbed).toBe(true);
+    const [retired, active] = dAbsorbed ? [dGroup, kGroup] : [kGroup, dGroup];
+    expect(await get(t, retired)).toMatchObject({ roomId: dms[0]._id, status: "retired" });
+    expect(await get(t, active)).toMatchObject({ roomId: dms[0]._id, status: "active" });
+    expect(await get(t, gGroup)).toMatchObject({ roomId: group, status: "active" });
 
     // Untouched ids survive.
     void selfZ;

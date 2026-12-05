@@ -800,6 +800,7 @@ type NudgeDevice = {
   apnsToken?: string;
   apnsEnv?: "sandbox" | "production";
   apnsBundle?: string;
+  pushKey?: string;
   fcmToken?: string;
   locale?: string;
 };
@@ -817,6 +818,7 @@ const vNudgeDevice = v.object({
     v.union(v.literal("sandbox"), v.literal("production")),
   ),
   apnsBundle: v.optional(v.string()),
+  pushKey: v.optional(v.string()),
   fcmToken: v.optional(v.string()),
   locale: v.optional(v.string()),
 });
@@ -859,6 +861,7 @@ function nudgeableDevice(r: Doc<"userDevices">): NudgeDevice | null {
     apnsToken: r.apnsToken,
     apnsEnv: r.apnsEnv,
     apnsBundle: r.apnsBundle,
+    pushKey: r.pushKey,
     fcmToken: r.fcmToken,
     locale: r.locale,
   };

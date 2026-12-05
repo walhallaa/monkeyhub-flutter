@@ -343,6 +343,23 @@ export const REFERENCE_RULES: Record<string, ReferenceRule> = {
   "viewOnceViews.messageId": { rule: "cascade", index: "by_message", why: "purgeViewOnceViews." },
   "viewOnceViews.roomId": { rule: "cascade", index: "by_room_user", why: "Room teardown." },
   "viewOnceViews.userId": { rule: "cascade", index: "by_user", why: "A viewer's ledger rows go with their account." },
+
+  // ── E2EE (docs/design/e2ee.html section 7.1) ───────────────────────────────
+  "e2eeAccounts.userId": { rule: "cascade", index: "by_user", why: "One signing key per person; it goes with the account (user plan, generic)." },
+  "e2eeDevices.userId": { rule: "cascade", index: "by_user_device", why: "User plan `e2ee` step: leaves are flagged removalPending and unlinked first, key packages and welcomes deleted, then the device." },
+  "e2eeHistoryKeys.groupId": { rule: "cascade", index: "by_group", why: "Group teardown (`mlsGroups` step and purgeMlsGroup)." },
+  "e2eeHistoryKeys.userId": { rule: "cascade", index: "by_user_group_epoch", why: "A person's wrapped history keys go with their account (user plan, generic)." },
+  "e2eeKeyPackages.deviceKeyId": { rule: "cascade", index: "by_device", why: "Deleted inline when the device is revoked, and by the device teardown; gcE2eeDevices sweeps any overflow." },
+  "messages.mlsGroupId": { rule: "softRef", why: "Groups are deleted only with their room, after its messages; a folded room's group is repointed and retired, and its messages keep decrypting." },
+  "mlsCommits.groupId": { rule: "cascade", index: "by_group_epoch", why: "Group teardown (`mlsGroups` step and purgeMlsGroup); gcMlsCommits trims old epochs at 60 days." },
+  "mlsCommits.senderDeviceKeyId": { rule: "history", why: "Kept dead on purpose as an audit of who committed; the row is swept at 60 days." },
+  "mlsGroups.requestId": { rule: "cascade", index: "by_request", why: "A friend request's group goes with the request (deleteFriendshipRow); an accepted request repoints it to the room first." },
+  "mlsGroups.roomId": { rule: "cascade", index: "by_room_status", why: "Room plan `mlsGroups` step pages each group's commits, leaves, welcomes and history keys, then the group.", },
+  "mlsLeaves.deviceKeyId": { rule: "setNull", index: "by_device", why: "Claimed by the user plan `e2ee` step, which sets removalPending in the same patch; a device revoke keeps the id (tombstone)." },
+  "mlsLeaves.groupId": { rule: "cascade", index: "by_group", why: "Group teardown (`mlsGroups` step and purgeMlsGroup)." },
+  "mlsLeaves.userId": { rule: "setNull", index: "by_user", why: "Claimed by the same `e2ee` step: the leaf stays flagged for removal, with no user pointer." },
+  "mlsWelcomes.groupId": { rule: "cascade", index: "by_group", why: "Group teardown; gcMlsWelcomes sweeps unconsumed ones at 30 days." },
+  "mlsWelcomes.targetDeviceKeyId": { rule: "cascade", index: "by_target", why: "Deleted when consumed, when the device is revoked, and by the device teardown." },
 };
 
 /**

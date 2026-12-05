@@ -10,6 +10,7 @@ import {
   type Job,
   type Step,
 } from "../deletionCore";
+import { purgeMlsGroup } from "../e2eeCore";
 import { releaseMessageBlobs, releaseRowFiles } from "../files";
 import { endGroupCallsInRoom } from "../groupCalls";
 import { decrementRoomCount } from "../roomCounts";
@@ -113,6 +114,33 @@ export async function sweepRows(
 }
 
 export const roomSteps: Step[] = [
+  {
+    id: "mlsGroups",
+    tier: 5,
+    claims: ["mlsGroups.roomId"],
+    /**
+     * The room's E2EE groups (any status). Their children are keyed by group,
+     * not room, so each group's commits, leaves, welcomes and history keys are
+     * paged out first (`purgeMlsGroup`), then the group row. After the messages
+     * step, which are the only rows that name a group (a soft reference).
+     */
+    async run(ctx, job, b) {
+      const roomId = roomOf(ctx, job);
+      if (!roomId) return { done: true };
+      for (;;) {
+        if (b.spent()) return { done: false };
+        const groups = await ctx.db
+          .query("mlsGroups")
+          .withIndex("by_room_status", (q) => q.eq("roomId", roomId))
+          .take(5);
+        b.read(Math.max(groups.length, 1));
+        if (groups.length === 0) return { done: true };
+        for (const g of groups) {
+          if (!(await purgeMlsGroup(ctx.db, g._id, b, tuning.pageRows))) return { done: false };
+        }
+      }
+    },
+  },
   {
     id: "gates",
     tier: 0,

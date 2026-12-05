@@ -16,6 +16,7 @@ import {
 } from "./childGuard";
 import {
   attachFile,
+  releaseFile,
   releaseMessageBlobs,
   releaseRowFiles,
   claimUpload,
@@ -320,6 +321,40 @@ export function galleryBucketFor(
     default:
       return undefined;
   }
+}
+
+export const LINK_PREVIEW_CAPS = { url: 2048, title: 300, description: 500, siteName: 100 } as const;
+
+/**
+ * The stored form of a sender-built link preview, or undefined when it may not
+ * be kept. Only a plain `text` message qualifies, and only when its text
+ * contains the previewed url verbatim.
+ */
+export function cleanLinkPreview(
+  msgType: string,
+  armed: boolean,
+  content: string,
+  preview:
+    | { url: string; title?: string; description?: string; siteName?: string }
+    | undefined
+) {
+  if (!preview || armed || msgType !== "text") return undefined;
+  const url = preview.url.trim();
+  if (url.length === 0 || url.length > LINK_PREVIEW_CAPS.url) return undefined;
+  if (!/^https?:\/\//i.test(url) || !(content ?? "").includes(url)) return undefined;
+  const clip = (s: string | undefined, n: number) => {
+    const t = s?.trim();
+    return t ? t.slice(0, n) : undefined;
+  };
+  const title = clip(preview.title, LINK_PREVIEW_CAPS.title);
+  const description = clip(preview.description, LINK_PREVIEW_CAPS.description);
+  const siteName = clip(preview.siteName, LINK_PREVIEW_CAPS.siteName);
+  return {
+    url,
+    ...(title !== undefined ? { title } : {}),
+    ...(description !== undefined ? { description } : {}),
+    ...(siteName !== undefined ? { siteName } : {}),
+  };
 }
 
 /**
@@ -1166,6 +1201,16 @@ export const send = mutation({
     // only a video note's micro poster (<= VIEW_ONCE_POSTER_MAX_BYTES) is
     // kept; anything else is deleted, not stored. See the schema comment.
     posterStorageId: v.optional(v.id("_storage")),
+    // Sender-built link preview on a text message; its image is
+    // `posterStorageId`. Capped and checked against `content` in `sendCore`.
+    linkPreview: v.optional(
+      v.object({
+        url: v.string(),
+        title: v.optional(v.string()),
+        description: v.optional(v.string()),
+        siteName: v.optional(v.string()),
+      })
+    ),
     senderName: v.optional(v.string()),
     replyToId: v.optional(v.id("messages")),
     // Burn-after-reading. Armed by the sender in the pre-send editor; see the
@@ -1298,7 +1343,7 @@ export const send = mutation({
  * the insert, the `scheduler` calls and the room patch all commit in the same
  * transaction as whoever called this.
  */
-export async function sendCore(ctx: any, { roomId, userId, content, type, mediaStorageId, mediaWidth, mediaHeight, fileName, fileSize, mimeType, mediaDurationMs, posterStorageId, senderName, replyToId, viewOnce, mediaSpoiler, clientId, mentionedUserIds, mentionsEveryone, latitude, longitude, locationAccuracyM, liveDurationMs, formatting, mediaSource, mediaUrl, mediaPreviewUrl, mediaRef, stickerId, albumId, replyToAlbum, replyAlbumCount, gameMove, quiet, fileMode }: any) {
+export async function sendCore(ctx: any, { roomId, userId, content, type, mediaStorageId, mediaWidth, mediaHeight, fileName, fileSize, mimeType, mediaDurationMs, posterStorageId, linkPreview, senderName, replyToId, viewOnce, mediaSpoiler, clientId, mentionedUserIds, mentionsEveryone, latitude, longitude, locationAccuracyM, liveDurationMs, formatting, mediaSource, mediaUrl, mediaPreviewUrl, mediaRef, stickerId, albumId, replyToAlbum, replyAlbumCount, gameMove, quiet, fileMode }: any) {
   if (typeof content === "string" && content.length > MAX_CONTENT_CHARS) {
     throw new Error(ERR_TOO_LONG);
   }
@@ -1628,6 +1673,23 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
   const armedPosterOk =
     armed && msgType === "videoNote" && (await isMicroPoster(ctx, posterStorageId));
 
+  // Sender-built link preview: text rows only, never armed, and only for a
+  // url the text really contains (a preview naming a link the bubble does not
+  // show would be a tappable URL that appears nowhere in the message). Every
+  // string is capped. A preview that is dropped takes its image with it, or
+  // the claimed blob would sit pointed at by nothing until the orphan sweep.
+  const cleanPreview = cleanLinkPreview(msgType, armed, content, linkPreview);
+  if (
+    !cleanPreview &&
+    msgType === "text" &&
+    mediaStorageId === undefined &&
+    posterStorageId !== undefined &&
+    fileMode !== "share"
+  ) {
+    await discardUpload(ctx, posterStorageId, userId);
+    posterStorageId = undefined;
+  }
+
   // One timestamp for the row AND the room card. Convex freezes Date.now()
   // per mutation in production, but nothing else does (convex-test, for
   // one), and `migrations.backfillSpoilerPreviews` matches the card to its
@@ -1683,6 +1745,7 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
       ? { hasLink: true }
       : {}),
     ...(fmt ? { formatting: fmt } : {}),
+    ...(cleanPreview ? { linkPreview: cleanPreview } : {}),
     expiresAt,
     // Vanish mode / seen-clock secret room: the 24h promise, from the room doc
     // `guardOutgoing` already read, so a send costs nothing extra. No job.
@@ -2503,7 +2566,19 @@ export const editMessage = mutation({
       mentionsEveryone: everyone ? true : undefined,
       hasLink: hasLink ? true : undefined,
       formatting: fmt,
+      // An edit that removes the previewed url drops the preview and frees its
+      // image; one that keeps the url leaves both as they were.
+      ...(msg.linkPreview && !content.includes(msg.linkPreview.url)
+        ? { linkPreview: undefined, posterStorageId: undefined }
+        : {}),
     });
+    if (msg.linkPreview && !content.includes(msg.linkPreview.url) && msg.posterStorageId) {
+      await releaseFile(ctx, msg.posterStorageId, {
+        table: "messages",
+        id: messageId.toString(),
+        field: "posterStorageId",
+      });
+    }
 
     // A mention the edit ADDED joins its target's `@` stack; one it removed is
     // dropped by `mentions.pendingForRoom`, which re-checks the row.
@@ -2790,6 +2865,9 @@ export const forwardToRoom = mutation({
           false
         ),
         ...(LINK_PATTERN.test(msg.content ?? "") ? { hasLink: true } : {}),
+        // The sender's preview travels with the text; its image is the shared
+        // posterStorageId attached below.
+        ...(msg.linkPreview ? { linkPreview: msg.linkPreview } : {}),
         // Carried, or a forwarded location would arrive as a `location`-typed
         // message with no coordinates — a bubble that renders nothing and can
         // only be deleted. Copied rather than re-derived because unlike the
@@ -3483,6 +3561,7 @@ async function burnBlobs(ctx: any, msg: any): Promise<Record<string, any>> {
     content: "",
     formatting: undefined,
     hasLink: undefined,
+    linkPreview: undefined,
     mentions: undefined,
     fileName: undefined,
     viewOnceBurnedAt: Date.now(),
