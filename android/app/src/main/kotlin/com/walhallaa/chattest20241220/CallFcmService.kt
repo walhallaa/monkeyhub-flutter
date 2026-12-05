@@ -112,7 +112,30 @@ class CallFcmService : FirebaseMessagingService() {
     }
 
     private fun dispatch(message: RemoteMessage) {
-        val data = message.data
+        var data: Map<String, String> = message.data
+        // Sealed push (docs/design/e2ee.html section 10.1b): the vendor only
+        // sees `{"e": ...}`. Swap in the inner payload before anything below
+        // reads a key. If it will not open (no key, tamper), the kind is
+        // unknowable, so show the generic banner rather than nothing.
+        val envelope = data["e"]
+        if (envelope != null) {
+            val opened = PushKey.open(this, envelope)
+            if (opened == null) {
+                // `q` marks a silent kind (dismiss, background sync): it must
+                // never become a banner, even an unreadable one.
+                if (data["q"] == "1") return
+                ChatNotifications.show(
+                    this,
+                    mapOf(
+                        "kind" to "message",
+                        "title" to "MonkeyHub",
+                        "body" to "New message",
+                    ),
+                )
+                return
+            }
+            data = opened
+        }
         when (data["kind"]) {
             "invite" -> handleInvite(data, message.sentTime)
             "taken" -> handleTaken(data)

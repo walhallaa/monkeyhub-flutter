@@ -1209,6 +1209,15 @@ struct NativeComposerTextView: UIViewRepresentable {
     tv.keyboardAppearance = spec.dark ? .dark : .light
     if let tint = spec.tint { tv.tintColor = UIColor(tint) }
     tv.isEditable = spec.enabled
+    // Incognito keyboard (Dart sends autocorrect=false): no autocorrect, no
+    // spell check, so the keyboard does not learn from what is typed.
+    let learn = spec.autocorrect ?? true
+    let wantType: UITextAutocorrectionType = learn ? .default : .no
+    if tv.autocorrectionType != wantType {
+      tv.autocorrectionType = wantType
+      tv.spellCheckingType = learn ? .default : .no
+      if tv.isFirstResponder { tv.reloadInputViews() }
+    }
     c.placeholder?.text = spec.placeholder
     if spec.textRev != c.lastRev {
       c.lastRev = spec.textRev

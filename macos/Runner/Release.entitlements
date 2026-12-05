@@ -26,6 +26,7 @@
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+		<string>$(AppIdentifierPrefix)com.walhallaa.monkeyhub.shared</string>
 	</array>
 	<!-- Sign in with Apple. macOS shows the button too — SocialSignIn.appleAvailable
 	     is true for iOS *and* macOS — so this key has to be here as well as in

@@ -521,7 +521,21 @@ import WebRTC
     // returning from this method, or the system kills the app. Hand off to
     // flutter_callkit_incoming, which talks to CXProvider and exposes the
     // accept/decline events back to Dart.
-    let dict = payload.dictionaryPayload
+    var dict = payload.dictionaryPayload
+    // Sealed push (docs/design/e2ee.html §10.1b): the whole payload is
+    // `{"e": ...}`. Open it here, synchronously (AES-GCM is microseconds), and
+    // let the inner `d` stand in for the payload so every branch below is
+    // unchanged. A payload that will not open must STILL be reported or iOS
+    // kills the app, so it is reported as a generic call and ended at once.
+    if let envelope = dict["e"] as? String {
+      guard let opened = PushKey.open(envelope) else {
+        NSLog("[voip] sealed push could not be opened; report-and-end")
+        reportAndEndCall(callerName: "Incoming call")
+        completion()
+        return
+      }
+      dict = opened.data
+    }
     let kind = (dict["kind"] as? String) ?? "invite"
     // A group call's identity is its groupCallId. Everything downstream —
     // the CallKit UUID, the `extra` Dart reads, the card a later dismissal
@@ -2143,6 +2157,34 @@ import WebRTC
       MediaCompose.register(with: composeRegistrar.messenger())
     }
 
+    // monkeyhub/pushKey — the sealed-push key (docs/design/e2ee.html §10.1b).
+    // Dart makes 32 random bytes and hands them over here; the keychain item
+    // is read by the Notification Service Extension and PushKit handler.
+    if let registrar = engine.registrar(forPlugin: "MonkeyHubPushKeyPlugin") {
+      let pushKeyChannel = FlutterMethodChannel(
+        name: "monkeyhub/pushKey",
+        binaryMessenger: registrar.messenger()
+      )
+      pushKeyChannel.setMethodCallHandler { call, result in
+        switch call.method {
+        case "setKey":
+          guard let b64 = call.arguments as? String,
+                let key = Data(base64Encoded: b64),
+                PushKey.store(key)
+          else {
+            result(FlutterError(code: "pushkey", message: "could not store key", details: nil))
+            return
+          }
+          result(nil)
+        case "clear":
+          PushKey.clear()
+          result(nil)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
+
     // monkeyhub/badge — set or clear the app icon badge count.
     // Register the channel via a plugin registrar so we get a binaryMessenger
     // without depending on the rootViewController being a FlutterViewController.
@@ -2191,7 +2233,7 @@ import WebRTC
         case "dismiss":
           let ids = (args["ids"] as? [String]) ?? []
           if !ids.isEmpty {
-            center.removeDeliveredNotifications(withIdentifiers: ids)
+            center.removeDeliveredNotifications(withIdentifiers: PushKey.identifiers(for: ids))
           }
           result(nil)
         case "dismissRoom":
@@ -2502,7 +2544,11 @@ import WebRTC
     // [String: Any] is only because userInfo is typed [AnyHashable: Any].
     // APNs payload keys are always strings, so the cast holds; an empty
     // dictionary just falls through to super below.
-    let data = (userInfo as? [String: Any]) ?? [:]
+    var data = (userInfo as? [String: Any]) ?? [:]
+    // Sealed background push (§10.1b): `{aps:{content-available:1}, e}`.
+    if let envelope = data["e"] as? String, let opened = PushKey.open(envelope) {
+      data = opened.data
+    }
 
     guard (data["kind"] as? String) == "dismiss" else {
       super.application(
@@ -2541,7 +2587,7 @@ import WebRTC
     // Fast path: APNs makes `apns-collapse-id` the delivered notification's
     // identifier, so removing by messageId usually just works.
     if !ids.isEmpty {
-      center.removeDeliveredNotifications(withIdentifiers: ids)
+      center.removeDeliveredNotifications(withIdentifiers: PushKey.identifiers(for: ids))
     }
 
     // …and then the same job again the hard way, because "usually" is doing a

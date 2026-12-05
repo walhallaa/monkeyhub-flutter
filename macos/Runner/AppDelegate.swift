@@ -84,6 +84,30 @@ class AppDelegate: FlutterAppDelegate {
       NSLog("[apns] no FlutterViewController; notification channel not installed")
       return
     }
+    // monkeyhub/pushKey: the sealed-push key (docs/design/e2ee.html §10.1b),
+    // read back by the Notification Service Extension.
+    let pushKeyChannel = FlutterMethodChannel(
+      name: "monkeyhub/pushKey",
+      binaryMessenger: controller.engine.binaryMessenger
+    )
+    pushKeyChannel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "setKey":
+        guard let b64 = call.arguments as? String,
+              let key = Data(base64Encoded: b64),
+              PushKey.store(key)
+        else {
+          result(FlutterError(code: "pushkey", message: "could not store key", details: nil))
+          return
+        }
+        result(nil)
+      case "clear":
+        PushKey.clear()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
     let channel = FlutterMethodChannel(
       name: "monkeyhub/notifications",
       binaryMessenger: controller.engine.binaryMessenger
@@ -96,7 +120,7 @@ class AppDelegate: FlutterAppDelegate {
       case "dismiss":
         let ids = (args["ids"] as? [String]) ?? []
         if !ids.isEmpty {
-          center.removeDeliveredNotifications(withIdentifiers: ids)
+          center.removeDeliveredNotifications(withIdentifiers: PushKey.identifiers(for: ids))
         }
         result(nil)
       case "dismissRoom":
@@ -199,8 +223,14 @@ class AppDelegate: FlutterAppDelegate {
   /// out of Notification Center. Nothing is displayed.
   override func application(
     _ application: NSApplication,
-    didReceiveRemoteNotification userInfo: [String: Any]
+    didReceiveRemoteNotification rawUserInfo: [String: Any]
   ) {
+    // Sealed push (docs/design/e2ee.html §10.1b): `{aps:{content-available:1}, e}`.
+    var userInfo = rawUserInfo
+    if let envelope = rawUserInfo["e"] as? String,
+       let opened = PushKey.open(envelope) {
+      userInfo = opened.data
+    }
     guard (userInfo["kind"] as? String) == "dismiss" else { return }
     var ids: [String] = []
     if let raw = userInfo["dismissIds"] as? String,
@@ -211,7 +241,7 @@ class AppDelegate: FlutterAppDelegate {
     let roomId = (userInfo["roomId"] as? String).flatMap { $0.isEmpty ? nil : $0 }
     let center = UNUserNotificationCenter.current()
     if !ids.isEmpty {
-      center.removeDeliveredNotifications(withIdentifiers: ids)
+      center.removeDeliveredNotifications(withIdentifiers: PushKey.identifiers(for: ids))
     }
     let wanted = Set(ids)
     center.getDeliveredNotifications { delivered in

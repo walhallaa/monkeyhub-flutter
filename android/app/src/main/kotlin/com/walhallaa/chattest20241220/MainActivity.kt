@@ -218,6 +218,25 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
                 }
             }
 
+        // monkeyhub/privacy — "Hide content in app switcher". API 33+ only:
+        // setRecentsScreenshotEnabled(false) makes the Recents thumbnail blank
+        // without FLAG_SECURE (which would also block screenshots). On older
+        // APIs there is no equivalent that leaves screenshots alone, so this
+        // does nothing there.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "monkeyhub/privacy")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setHideInSwitcher" -> {
+                        val hide = (call.arguments as? Boolean) ?: true
+                        if (Build.VERSION.SDK_INT >= 33) {
+                            runOnUiThread { setRecentsScreenshotEnabled(!hide) }
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         // monkeyhub/haptics — the continuous, two-way ramp of the swipe-up
         // fork (HapticTick in lib/widgets/haptic_tick.dart). Flutter's own
         // HapticFeedback has four fixed strengths; a smooth ramp needs an
@@ -320,6 +339,30 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
                     "setAlternateIconName" -> {
                         val target = call.argument<String>("iconName")  // nil → primary
                         applyAlternateIcon(target)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // monkeyhub/pushKey — the sealed-push key (docs/design/e2ee.html
+        // section 10.1b). Kept by PushKey.kt under a Keystore wrapper so
+        // CallFcmService can open an envelope with no Flutter running.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "monkeyhub/pushKey")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setKey" -> {
+                        val bytes = (call.arguments as? String)?.let {
+                            runCatching { android.util.Base64.decode(it, android.util.Base64.DEFAULT) }.getOrNull()
+                        }
+                        if (bytes != null && PushKey.store(applicationContext, bytes)) {
+                            result.success(null)
+                        } else {
+                            result.error("pushkey", "could not store key", null)
+                        }
+                    }
+                    "clear" -> {
+                        PushKey.clear(applicationContext)
                         result.success(null)
                     }
                     else -> result.notImplemented()

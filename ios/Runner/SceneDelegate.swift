@@ -13,6 +13,11 @@ class SceneDelegate: FlutterSceneDelegate {
   /// idle until Dart configures it.
   private var nativeChrome: NativeChrome?
   private var nativeOverlay: NativeOverlay?
+  private var fileProtectionChannel: FlutterMethodChannel?
+  private var privacyChannel: FlutterMethodChannel?
+  /// "Hide content in app switcher". Default on until Dart says otherwise.
+  private var hideInSwitcher = true
+  private var privacyCover: UIView?
 
   override func scene(
     _ scene: UIScene,
@@ -40,12 +45,95 @@ class SceneDelegate: FlutterSceneDelegate {
         hostController: flutterViewController
       )
       self.window = window
+      installPrivacyChannels(messenger: engine.binaryMessenger)
       window.makeKeyAndVisible()
       CaptureGuard.shared.install(in: window)
     }
     // Window is set BEFORE super so Flutter's automatic scene-event
     // registration finds the FlutterViewController in the hierarchy.
     super.scene(scene, willConnectTo: session, options: connectionOptions)
+  }
+
+  // MARK: Privacy
+
+  private func installPrivacyChannels(messenger: FlutterBinaryMessenger) {
+    let files = FlutterMethodChannel(
+      name: "monkeyhub/fileProtection", binaryMessenger: messenger)
+    files.setMethodCallHandler { call, result in
+      guard call.method == "protectDirectory",
+            let path = call.arguments as? String else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      DispatchQueue.global(qos: .utility).async {
+        let ok = SceneDelegate.protectDirectory(path)
+        DispatchQueue.main.async { result(ok) }
+      }
+    }
+    fileProtectionChannel = files
+
+    let privacy = FlutterMethodChannel(
+      name: "monkeyhub/privacy", binaryMessenger: messenger)
+    privacy.setMethodCallHandler { [weak self] call, result in
+      if call.method == "setHideInSwitcher" {
+        self?.hideInSwitcher = (call.arguments as? Bool) ?? true
+        if self?.hideInSwitcher == false { self?.removePrivacyCover() }
+        result(nil)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    privacyChannel = privacy
+  }
+
+  /// Excludes [path] from backups and sets the protection class on it and
+  /// the files already inside. Safe to call repeatedly; creates nothing.
+  private static func protectDirectory(_ path: String) -> Bool {
+    let fm = FileManager.default
+    var isDir: ObjCBool = false
+    guard fm.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue else {
+      return false
+    }
+    let attrs: [FileAttributeKey: Any] = [
+      .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication
+    ]
+    func protect(_ url: URL) {
+      var u = url
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      try? u.setResourceValues(values)
+      try? fm.setAttributes(attrs, ofItemAtPath: url.path)
+    }
+    let root = URL(fileURLWithPath: path, isDirectory: true)
+    protect(root)
+    if let walker = fm.enumerator(at: root, includingPropertiesForKeys: nil) {
+      for case let url as URL in walker { protect(url) }
+    }
+    return true
+  }
+
+  override func sceneWillResignActive(_ scene: UIScene) {
+    if hideInSwitcher, let window = window {
+      if privacyCover == nil {
+        let blur = UIVisualEffectView(effect: UIBlurEffect(style: .systemThickMaterial))
+        blur.frame = window.bounds
+        blur.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        blur.isUserInteractionEnabled = false
+        window.addSubview(blur)
+        privacyCover = blur
+      }
+    }
+    super.sceneWillResignActive(scene)
+  }
+
+  override func sceneDidBecomeActive(_ scene: UIScene) {
+    removePrivacyCover()
+    super.sceneDidBecomeActive(scene)
+  }
+
+  private func removePrivacyCover() {
+    privacyCover?.removeFromSuperview()
+    privacyCover = nil
   }
 }
 

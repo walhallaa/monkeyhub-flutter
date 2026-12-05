@@ -193,6 +193,40 @@ class MainFlutterWindow: NSWindow, NSDraggingDestination {
       result(nil)
     }
 
+    // monkeyhub/fileProtection: keeps app-owned stores out of Time Machine /
+    // iCloud backups. macOS has no per-file protection class.
+    let fileProtectionChannel = FlutterMethodChannel(
+      name: "monkeyhub/fileProtection",
+      binaryMessenger: flutterViewController.engine.binaryMessenger
+    )
+    fileProtectionChannel.setMethodCallHandler { call, result in
+      guard call.method == "protectDirectory",
+            let path = call.arguments as? String else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      DispatchQueue.global(qos: .utility).async {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue else {
+          DispatchQueue.main.async { result(false) }
+          return
+        }
+        func exclude(_ url: URL) {
+          var u = url
+          var values = URLResourceValues()
+          values.isExcludedFromBackup = true
+          try? u.setResourceValues(values)
+        }
+        let root = URL(fileURLWithPath: path, isDirectory: true)
+        exclude(root)
+        if let walker = fm.enumerator(at: root, includingPropertiesForKeys: nil) {
+          for case let url as URL in walker { exclude(url) }
+        }
+        DispatchQueue.main.async { result(true) }
+      }
+    }
+
     // monkeyhub/desktop — the settings screen's remote control for the
     // menu-bar item. The preference itself lives in native `UserDefaults`
     // (see `AppChrome.menuBarVisible`) because it has to be readable at launch,

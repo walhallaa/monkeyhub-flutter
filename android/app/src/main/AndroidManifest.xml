@@ -66,6 +66,8 @@
         android:label="MonkeyHub"
         android:name="${applicationName}"
         android:localeConfig="@xml/locales_config"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher">
         <!-- AdMob app id: rewarded ads pay bananas (docs/design/rewarded-ads.md). -->
         <meta-data

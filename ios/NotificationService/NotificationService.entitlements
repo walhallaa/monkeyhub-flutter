@@ -40,5 +40,15 @@
 	<array>
 		<string>group.com.walhallaa.monkeyhub</string>
 	</array>
+	<!-- Sealed push (docs/design/e2ee.html 10.1b): the push key lives in the
+	     keychain group listed second, readable by the app, the Notification
+	     Service Extension and the Share Extension. The target's own group stays
+	     FIRST so it remains the default and existing keychain items keep
+	     resolving. Needs the Keychain Sharing capability on the App ID. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+		<string>$(AppIdentifierPrefix)com.walhallaa.monkeyhub.shared</string>
+	</array>
 </dict>
 </plist>

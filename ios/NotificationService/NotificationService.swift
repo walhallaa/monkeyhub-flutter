@@ -89,7 +89,12 @@ class NotificationService: UNNotificationServiceExtension {
     withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
   ) {
     self.contentHandler = contentHandler
-    let original = request.content
+    // Sealed push (docs/design/e2ee.html §10.1b). If the payload carries an
+    // envelope, restore title/subtitle/body/thread/userInfo from it BEFORE any
+    // logic below reads them. If it cannot be opened (no key, tamper, bad
+    // data) the fallback alert stays exactly as delivered and, because the
+    // data keys never appear, nothing below stages or reports it.
+    let original = Self.unsealed(request.content)
     pending = original
 
     let info = original.userInfo
@@ -234,6 +239,25 @@ class NotificationService: UNNotificationServiceExtension {
       return room
     }
     return (info["senderAvatarUrl"] as? String) ?? ""
+  }
+
+  /// Opens a sealed push envelope (`e`) in place. See `didReceive`.
+  static func unsealed(_ content: UNNotificationContent) -> UNNotificationContent {
+    guard let envelope = content.userInfo["e"] as? String,
+          let opened = PushKey.open(envelope),
+          let mutable = content.mutableCopy() as? UNMutableNotificationContent
+    else { return content }
+    var info: [AnyHashable: Any] = [:]
+    for (key, value) in opened.data { info[key] = value }
+    if let aps = content.userInfo["aps"] { info["aps"] = aps }
+    mutable.userInfo = info
+    if let t = opened.title { mutable.title = t }
+    if let s = opened.subtitle { mutable.subtitle = s }
+    if let b = opened.body { mutable.body = b }
+    if let roomId = opened.data["roomId"] as? String, !roomId.isEmpty {
+      mutable.threadIdentifier = roomId
+    }
+    return mutable
   }
 
   /// The three lines of a chat banner as iOS should read them.

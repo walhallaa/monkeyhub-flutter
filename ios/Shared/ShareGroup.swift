@@ -1,4 +1,6 @@
+import CryptoKit
 import Foundation
+import Security
 
 /// The one place the app and its Share Extension agree.
 ///
@@ -96,6 +98,22 @@ enum ShareGroup {
     FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier)
   }
 
+  /// Keeps a directory out of iCloud / iTunes backups and, on iOS, sets the
+  /// protection class to "until first unlock" (the NSE writes after first
+  /// unlock, so a stricter class would drop pushes). Best-effort.
+  static func hardenDirectory(_ url: URL) {
+    var u = url
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try? u.setResourceValues(values)
+    #if os(iOS)
+    try? FileManager.default.setAttributes(
+      [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+      ofItemAtPath: url.path
+    )
+    #endif
+  }
+
   /// The push inbox, created if it does not exist. Nil only when the App Group
   /// is missing from this binary's entitlements or its provisioning profile.
   static func pushInboxURL(create: Bool = false) -> URL? {
@@ -105,6 +123,7 @@ enum ShareGroup {
       try? FileManager.default.createDirectory(
         at: url, withIntermediateDirectories: true
       )
+      hardenDirectory(url)
     }
     return url
   }
@@ -192,6 +211,7 @@ enum ShareGroup {
       try? FileManager.default.createDirectory(
         at: url, withIntermediateDirectories: true
       )
+      hardenDirectory(url)
     }
     return url
   }
@@ -258,5 +278,153 @@ enum AlertBurst {
     }
     defaults.set(rooms, forKey: key)
     return alert
+  }
+}
+
+// MARK: - Sealed push (docs/design/e2ee.html §10.1b)
+
+/// The device's push key and the envelope opener. Lives in this file only
+/// because ShareGroup.swift is already compiled into the app, the Notification
+/// Service Extension and the Share Extension on BOTH iOS and macOS, and the
+/// project file is not touched for a new source.
+///
+/// The key is a 32-byte secret made by Dart and handed over once through the
+/// `monkeyhub/pushKey` channel. It sits in the keychain as a generic password
+/// (service `mh.pushKey`, account `v1`, AfterFirstUnlockThisDeviceOnly) in a
+/// SHARED access group so the extension can open a push while the app is dead.
+///
+/// Wire format v1: `e = base64(nonce12 ‖ ciphertext ‖ tag16)`, AES-256-GCM,
+/// AAD = "mh-push-v1", plaintext = JSON `{"v":1,"t","s","b","d":{...}}`.
+/// `AES.GCM.SealedBox(combined:)` takes exactly that layout.
+enum PushKey {
+  static let service = "mh.pushKey"
+  static let account = "v1"
+  /// Appended to the team prefix: `$(AppIdentifierPrefix)com.walhallaa.monkeyhub.shared`.
+  static let sharedGroupSuffix = "com.walhallaa.monkeyhub.shared"
+  static let aad = Data("mh-push-v1".utf8)
+
+  /// The decrypted envelope.
+  struct Opened {
+    let title: String?
+    let subtitle: String?
+    let body: String?
+    let data: [String: Any]
+  }
+
+  /// `kSecAttrAccessGroup` wants the literal `TEAMID.group`, and the team
+  /// prefix is only known at build time through `$(AppIdentifierPrefix)`. So
+  /// ask the keychain: an item added with no group lands in the process's
+  /// default group (the first `keychain-access-groups` entry, which is the
+  /// target's own `TEAMID.bundleid`), and its prefix is the team id.
+  private static let resolvedGroup: String? = {
+    var base: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: "mh.pushKey.probe",
+      kSecAttrAccount as String: "probe",
+    ]
+    #if os(macOS)
+    base[kSecUseDataProtectionKeychain as String] = true
+    #endif
+    var query = base
+    query[kSecReturnAttributes as String] = true
+    query[kSecMatchLimit as String] = kSecMatchLimitOne
+    var result: CFTypeRef?
+    var status = SecItemCopyMatching(query as CFDictionary, &result)
+    if status == errSecItemNotFound {
+      var add = base
+      add[kSecValueData as String] = Data([0])
+      add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+      add[kSecReturnAttributes as String] = true
+      result = nil
+      status = SecItemAdd(add as CFDictionary, &result)
+    }
+    guard status == errSecSuccess,
+          let attrs = result as? [String: Any],
+          let group = attrs[kSecAttrAccessGroup as String] as? String,
+          let dot = group.firstIndex(of: "."), dot != group.startIndex
+    else { return nil }
+    return String(group[..<dot]) + "." + sharedGroupSuffix
+  }()
+
+  private static func query(_ group: String) -> [String: Any] {
+    var q: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: account,
+      kSecAttrAccessGroup as String: group,
+    ]
+    #if os(macOS)
+    q[kSecUseDataProtectionKeychain as String] = true
+    #endif
+    return q
+  }
+
+  /// Stores (replaces) the 32-byte key. False when the keychain refused.
+  @discardableResult
+  static func store(_ key: Data) -> Bool {
+    guard key.count == 32, let group = resolvedGroup else { return false }
+    SecItemDelete(query(group) as CFDictionary)
+    var add = query(group)
+    add[kSecValueData as String] = key
+    add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
+  }
+
+  /// Forgets the key (sign-out).
+  static func clear() {
+    guard let group = resolvedGroup else { return }
+    SecItemDelete(query(group) as CFDictionary)
+  }
+
+  /// The stored key, or nil when this device has none (or the keychain is
+  /// still locked before first unlock).
+  static func load() -> SymmetricKey? {
+    guard let group = resolvedGroup else { return nil }
+    var q = query(group)
+    q[kSecReturnData as String] = true
+    q[kSecMatchLimit as String] = kSecMatchLimitOne
+    var result: CFTypeRef?
+    guard SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess,
+          let data = result as? Data, data.count == 32
+    else { return nil }
+    return SymmetricKey(data: data)
+  }
+
+  /// Opens an `e` value with the stored key. Nil on any failure: no key, bad
+  /// base64, short input, tag mismatch, malformed JSON.
+  static func open(_ envelope: String) -> Opened? {
+    guard let key = load() else { return nil }
+    return open(envelope, key: key)
+  }
+
+  static func open(_ envelope: String, key: SymmetricKey) -> Opened? {
+    guard let raw = Data(base64Encoded: envelope),
+          raw.count >= 12 + 16,
+          let box = try? AES.GCM.SealedBox(combined: raw),
+          let plain = try? AES.GCM.open(box, using: key, authenticating: aad),
+          let json = try? JSONSerialization.jsonObject(with: plain) as? [String: Any]
+    else { return nil }
+    return Opened(
+      title: json["t"] as? String,
+      subtitle: json["s"] as? String,
+      body: json["b"] as? String,
+      data: json["d"] as? [String: Any] ?? [:]
+    )
+  }
+
+  /// hex(HMAC-SHA256(key, message)) – the server derives thread-id and
+  /// collapse-id this way; kept here for tests and cross-checks.
+  static func hmacHex(_ key: SymmetricKey, _ message: String) -> String {
+    let mac = HMAC<SHA256>.authenticationCode(for: Data(message.utf8), using: key)
+    return mac.map { String(format: "%02x", $0) }.joined()
+  }
+
+  /// Notification identifiers to try when removing by id. A sealed push's
+  /// `apns-collapse-id` (which iOS uses as the request identifier) is
+  /// `hex(HMAC(key, "collapse:" + id))[0:32]`, so each raw id is returned
+  /// together with its sealed form. Without a key only the raw ids come back.
+  static func identifiers(for ids: [String]) -> [String] {
+    guard !ids.isEmpty, let key = load() else { return ids }
+    return ids + ids.map { String(hmacHex(key, "collapse:" + $0).prefix(32)) }
   }
 }
