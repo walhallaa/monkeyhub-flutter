@@ -438,6 +438,10 @@ const LIST_ROOM_FIELDS = [
   "postingPolicy",
   "vanishMode",
   "vanishAfterSeen",
+  // E2EE state (docs/design/e2ee.html 8.3): lets the chat list show the lock
+  // and route sends without waiting for a row. Absent on plaintext rooms.
+  "e2ee",
+  "e2eeAt",
 ] as const;
 
 function listCard(room: any): Record<string, any> {
