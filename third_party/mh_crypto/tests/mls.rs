@@ -317,3 +317,67 @@ fn signals_via_engine() {
     assert_eq!(o.payload, b"offer sdp");
     assert_eq!(o.sender_user_id, "alice");
 }
+
+#[test]
+fn batch_encrypt_decrypt_isolates_failures_and_stays_consistent() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("k.sqlite");
+    let (alice, bob) = (User::new("alice"), User::new("bob"));
+    let a = first_device(&alice, None);
+    let b = first_device(&bob, Some(path.clone()));
+    let all = pins(&[&alice, &bob]);
+    let g = b"g".to_vec();
+    a.create_group(g.clone(), SUITE_CLASSIC).unwrap();
+    let out = a.add_members(g.clone(), vec![kp(&b, SUITE_CLASSIC)], all.clone()).unwrap();
+    a.merge_pending_commit(g.clone()).unwrap();
+    b.process_welcome(out.welcome.unwrap(), all).unwrap();
+
+    let items: Vec<EncryptItem> =
+        (0..20).map(|i| EncryptItem { plaintext: format!("m{i}").into_bytes(), history_message_id: if i == 3 { Some("h3".into()) } else { None } }).collect();
+    let enc = a.encrypt_batch(g.clone(), items).unwrap();
+    assert_eq!(enc.len(), 20);
+    assert!(enc[3].history_ciphertext.is_some() && enc[4].history_ciphertext.is_none());
+    // batch with a replay and garbage in the middle: those fail, the rest succeed in order
+    let mut cts: Vec<Vec<u8>> = enc.iter().map(|e| e.ciphertext.clone()).collect();
+    cts.insert(5, cts[0].clone());
+    cts.insert(9, vec![1, 2, 3]);
+    let res = b.decrypt_batch(g.clone(), cts).unwrap();
+    assert_eq!(res.len(), 22);
+    assert!(res[5].is_err() && res[9].is_err());
+    let got: Vec<String> = res.iter().filter_map(|r| r.as_ref().ok()).map(|d| String::from_utf8(d.plaintext.clone()).unwrap()).collect();
+    assert_eq!(got, (0..20).map(|i| format!("m{i}")).collect::<Vec<_>>());
+    // state persisted: a fresh engine on the same file refuses a replay, and keeps working
+    let b2 = MlsEngine::open(path.to_string_lossy().into(), KEY.to_vec()).unwrap();
+    assert!(b2.decrypt(g.clone(), enc[7].ciphertext.clone()).is_err());
+    let m = a.encrypt(g.clone(), b"after".to_vec(), None).unwrap();
+    assert_eq!(b2.decrypt(g.clone(), m.ciphertext).unwrap().plaintext, b"after");
+    // and the original engine notices b2's write (cache invalidated by data_version)
+    let m = a.encrypt(g.clone(), b"after2".to_vec(), None).unwrap();
+    assert_eq!(b.decrypt(g.clone(), m.ciphertext).unwrap().plaintext, b"after2");
+}
+
+#[test]
+fn cached_group_is_invalidated_by_another_connection_commit() {
+    // app caches the group, the NSE advances it (commit), the app must see the new epoch.
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("k.sqlite");
+    let (alice, bob) = (User::new("alice"), User::new("bob"));
+    let app = first_device(&alice, Some(path.clone()));
+    let nse = MlsEngine::open(path.to_string_lossy().into(), KEY.to_vec()).unwrap();
+    let b = first_device(&bob, None);
+    let all = pins(&[&alice, &bob]);
+    let g = b"g".to_vec();
+    b.create_group(g.clone(), SUITE_CLASSIC).unwrap();
+    let out = b.add_members(g.clone(), vec![kp(&app, SUITE_CLASSIC)], all.clone()).unwrap();
+    b.merge_pending_commit(g.clone()).unwrap();
+    app.process_welcome(out.welcome.unwrap(), all.clone()).unwrap();
+    let m0 = b.encrypt(g.clone(), b"x".to_vec(), None).unwrap().ciphertext;
+    assert_eq!(app.decrypt(g.clone(), m0).unwrap().plaintext, b"x"); // app now has it cached
+    let c = b.self_update(g.clone()).unwrap();
+    b.merge_pending_commit(g.clone()).unwrap();
+    nse.process_commit(g.clone(), c.commit, all).unwrap(); // other connection advances the epoch
+    let m1 = b.encrypt(g.clone(), b"y".to_vec(), None).unwrap();
+    assert_eq!(m1.epoch, 2);
+    assert_eq!(app.decrypt(g.clone(), m1.ciphertext).unwrap().plaintext, b"y");
+    assert_eq!(app.group_epoch(g).unwrap(), 2);
+}

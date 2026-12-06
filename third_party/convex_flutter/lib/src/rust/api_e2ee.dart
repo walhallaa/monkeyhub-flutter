@@ -7,7 +7,7 @@ import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `commit_out`, `keypair`, `kp_out`, `m`, `member`, `n`, `pins`, `u`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<E2eeKeyPair> e2EeAskGenerate() =>
     RustLib.instance.api.crateApiE2EeE2EeAskGenerate();
@@ -247,6 +247,13 @@ abstract class E2EeEngine implements RustOpaqueInterface {
     required List<int> ciphertext,
   });
 
+  /// Many ciphertexts in one keystore transaction, one result each, in order.
+  /// Use for a delivery or a page of previews (decrypt once per message id).
+  Future<List<E2eeDecryptResult>> decryptBatch({
+    required List<int> groupId,
+    required List<Uint8List> ciphertexts,
+  });
+
   Future<void> deleteGroup({required List<int> groupId});
 
   Future<E2eeDeviceKeys> deviceKeys();
@@ -257,6 +264,12 @@ abstract class E2EeEngine implements RustOpaqueInterface {
     required List<int> groupId,
     required List<int> plaintext,
     String? historyMessageId,
+  });
+
+  /// Many messages in one keystore transaction (~40 µs each vs ~90 single).
+  Future<List<E2eeEncrypted>> encryptBatch({
+    required List<int> groupId,
+    required List<E2eeEncryptItem> items,
   });
 
   Future<E2eeDeviceKeys> ensureDeviceKeys();
@@ -413,6 +426,26 @@ class E2eeCommitApplied {
           selfRemoved == other.selfRemoved;
 }
 
+/// One result of [E2eeEngine::decrypt_batch]: exactly one of `ok` / `error`
+/// is set. A bad ciphertext fails alone; the rest of the batch still decrypts.
+class E2eeDecryptResult {
+  final E2eeDecrypted? ok;
+  final String? error;
+
+  const E2eeDecryptResult({this.ok, this.error});
+
+  @override
+  int get hashCode => ok.hashCode ^ error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is E2eeDecryptResult &&
+          runtimeType == other.runtimeType &&
+          ok == other.ok &&
+          error == other.error;
+}
+
 class E2eeDecrypted {
   final Uint8List plaintext;
   final String senderUserId;
@@ -460,6 +493,25 @@ class E2eeDeviceKeys {
           runtimeType == other.runtimeType &&
           sigPub == other.sigPub &&
           hpkePub == other.hpkePub;
+}
+
+/// One plaintext for [E2eeEngine::encrypt_batch].
+class E2eeEncryptItem {
+  final Uint8List plaintext;
+  final String? historyMessageId;
+
+  const E2eeEncryptItem({required this.plaintext, this.historyMessageId});
+
+  @override
+  int get hashCode => plaintext.hashCode ^ historyMessageId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is E2eeEncryptItem &&
+          runtimeType == other.runtimeType &&
+          plaintext == other.plaintext &&
+          historyMessageId == other.historyMessageId;
 }
 
 class E2eeEncrypted {

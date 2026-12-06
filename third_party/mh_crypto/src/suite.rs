@@ -31,6 +31,7 @@ pub fn supported_suites() -> Vec<u16> {
     v
 }
 
+#[cfg_attr(not(feature = "storage"), allow(dead_code))]
 pub(crate) fn to_suite(id: u16) -> Res<Ciphersuite> {
     match id {
         SUITE_CLASSIC => Ok(Ciphersuite::MLS_128_DHKEMX25519_AES128GCM_SHA256_Ed25519),

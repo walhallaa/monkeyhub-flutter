@@ -69,6 +69,15 @@ fn msg_bench(suite: u16, label: &str) {
         b.decrypt(g.clone(), c.clone()).unwrap();
     }
     println!("[{label}] 200 decrypts (fresh stream)                  total {:.1} ms", t.elapsed().as_secs_f64() * 1e3);
+    // batch APIs: one transaction for the whole backlog
+    let items: Vec<EncryptItem> = (0..200).map(|_| EncryptItem { plaintext: text.clone(), history_message_id: None }).collect();
+    let t = Instant::now();
+    let cts3 = a.encrypt_batch(g.clone(), items).unwrap();
+    println!("[{label}] encrypt_batch 200                            total {:.1} ms", t.elapsed().as_secs_f64() * 1e3);
+    let t = Instant::now();
+    let r = b.decrypt_batch(g.clone(), cts3.into_iter().map(|o| o.ciphertext).collect()).unwrap();
+    assert!(r.iter().all(|x| x.is_ok()));
+    println!("[{label}] decrypt_batch 200 (previews)                 total {:.1} ms", t.elapsed().as_secs_f64() * 1e3);
 }
 
 fn commit_bench(suite: u16, label: &str, n: usize) {

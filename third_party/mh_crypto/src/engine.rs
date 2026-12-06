@@ -12,6 +12,7 @@ use openmls_basic_credential::SignatureKeyPair;
 use openmls_rust_crypto::RustCrypto;
 use openmls_traits::OpenMlsProvider;
 use rusqlite::{params, Connection, OptionalExtension};
+use std::collections::HashMap;
 use std::sync::Mutex;
 
 pub struct MhProvider {
@@ -103,9 +104,26 @@ pub struct HistoryKey {
     pub key: Vec<u8>,
 }
 
+/// Hot-path cache: loaded groups and the signing material, valid only while SQLite's
+/// `data_version` (bumped when ANOTHER connection/process commits) is unchanged. Any non-hot
+/// operation clears it, so a cached group is always identical to what is in the store.
+struct Cache {
+    dv: i64,
+    groups: HashMap<Vec<u8>, MlsGroup>,
+    signer: Option<(Vec<u8>, Vec<u8>, Vec<u8>)>, // (sig sk, sig pk, credential)
+}
+
 pub struct MlsEngine {
     p: MhProvider,
     op: Mutex<()>,
+    cache: Mutex<Cache>,
+}
+
+/// One plaintext for `encrypt_batch`.
+#[derive(Clone, Debug)]
+pub struct EncryptItem {
+    pub plaintext: Vec<u8>,
+    pub history_message_id: Option<String>,
 }
 
 const MAX_PAST_EPOCHS: usize = 10;
@@ -159,14 +177,40 @@ impl MlsEngine {
         )
         .map_err(e("schema"))?;
         let storage = SqlStorage::new(conn, &db_key)?;
-        Ok(MlsEngine { p: MhProvider { crypto: RustCrypto::default(), storage }, op: Mutex::new(()) })
+        Ok(MlsEngine {
+            p: MhProvider { crypto: RustCrypto::default(), storage },
+            op: Mutex::new(()),
+            cache: Mutex::new(Cache { dv: -1, groups: HashMap::new(), signer: None }),
+        })
     }
 
     /// One transaction (BEGIN IMMEDIATE = cross-process write lock; ops take microseconds).
     fn tx<T>(&self, f: impl FnOnce(&MhProvider) -> Res<T>) -> Res<T> {
+        self.tx_with(false, f)
+    }
+
+    /// `hot` operations (encrypt/decrypt) may reuse the in-memory group cache; everything else
+    /// clears it first, because it may change group or identity state.
+    fn tx_with<T>(&self, hot: bool, f: impl FnOnce(&MhProvider) -> Res<T>) -> Res<T> {
         let _g = self.op.lock().map_err(|_| "engine lock poisoned".to_string())?;
-        self.p.storage.conn.lock().unwrap().execute_batch("BEGIN IMMEDIATE").map_err(e("begin"))?;
+        {
+            let conn = self.p.storage.conn.lock().unwrap();
+            conn.execute_batch("BEGIN IMMEDIATE").map_err(e("begin"))?;
+            // Read under the write lock: nobody can commit between this value and our writes.
+            let dv: i64 = conn.query_row("PRAGMA data_version", [], |r| r.get(0)).map_err(e("data_version"))?;
+            let mut c = self.cache.lock().unwrap();
+            if !hot || c.dv != dv {
+                c.groups.clear();
+                c.signer = None;
+            }
+            c.dv = dv;
+        }
         let r = f(&self.p);
+        if r.is_ok() {
+            self.p.storage.flush();
+        } else {
+            self.p.storage.discard();
+        }
         let storage_err = self.p.storage.take_error();
         let conn = self.p.storage.conn.lock().unwrap();
         match (r, storage_err) {
@@ -175,6 +219,7 @@ impl MlsEngine {
                 Ok(v)
             }
             (r, se) => {
+                self.p.storage.discard();
                 let _ = conn.execute_batch("ROLLBACK");
                 match (r, se) {
                     (Err(x), _) => Err(x),
@@ -301,16 +346,43 @@ impl MlsEngine {
         crate::signal::open_signal(sk, pk, sealed, aad, pins)
     }
 
+    fn signer_cached(&self) -> Res<(SignatureKeyPair, CredentialWithKey, Vec<u8>)> {
+        let cached = self.cache.lock().unwrap().signer.clone();
+        let (sk, pk, cred) = match cached {
+            Some(t) => t,
+            None => {
+                let sk = self.meta_get_raw("dev_sig_sk")?.ok_or("device keys not generated")?;
+                let pk = self.meta_get_raw("dev_sig_pk")?.ok_or("device keys not generated")?;
+                let cred = self.meta_get_raw("dev_cred")?.ok_or("no device credential installed")?;
+                self.cache.lock().unwrap().signer = Some((sk.clone(), pk.clone(), cred.clone()));
+                (sk, pk, cred)
+            }
+        };
+        Ok(Self::build_signer(sk, pk, cred))
+    }
+
+    fn take_group(&self, p: &MhProvider, id: &[u8]) -> Res<MlsGroup> {
+        match self.cache.lock().unwrap().groups.remove(id) {
+            Some(g) => Ok(g),
+            None => self.load(p, id),
+        }
+    }
+
+    fn put_group(&self, id: &[u8], g: MlsGroup) {
+        self.cache.lock().unwrap().groups.insert(id.to_vec(), g);
+    }
+
     fn signer(&self) -> Res<(SignatureKeyPair, CredentialWithKey, Vec<u8>)> {
         let sk = self.meta_get_raw("dev_sig_sk")?.ok_or("device keys not generated")?;
         let pk = self.meta_get_raw("dev_sig_pk")?.ok_or("device keys not generated")?;
         let cred = self.meta_get_raw("dev_cred")?.ok_or("no device credential installed")?;
+        Ok(Self::build_signer(sk, pk, cred))
+    }
+
+    fn build_signer(sk: Vec<u8>, pk: Vec<u8>, cred: Vec<u8>) -> (SignatureKeyPair, CredentialWithKey, Vec<u8>) {
         let signer = SignatureKeyPair::from_raw(SignatureScheme::ED25519, sk, pk.clone());
-        let cwk = CredentialWithKey {
-            credential: BasicCredential::new(cred.clone()).into(),
-            signature_key: pk.into(),
-        };
-        Ok((signer, cwk, cred))
+        let cwk = CredentialWithKey { credential: BasicCredential::new(cred.clone()).into(), signature_key: pk.into() };
+        (signer, cwk, cred)
     }
 
     // ---- credential verification ------------------------------------------------------------
@@ -594,45 +666,100 @@ impl MlsEngine {
 
     // ---- application messages ---------------------------------------------------------------
 
+    fn encrypt_one(
+        p: &MhProvider,
+        g: &mut MlsGroup,
+        signer: &SignatureKeyPair,
+        group_id: &[u8],
+        plaintext: &[u8],
+        history_message_id: Option<String>,
+    ) -> Res<EncryptOut> {
+        let padded = pad_message(plaintext);
+        let m = g.create_message(p, signer, &padded).map_err(e("encrypt"))?;
+        let history_ciphertext = match history_message_id {
+            Some(id) => {
+                let hk = g.export_secret(p.crypto(), HISTORY_LABEL, group_id, 32).map_err(e("export"))?;
+                Some(history_seal(hk, id, plaintext.to_vec())?)
+            }
+            None => None,
+        };
+        Ok(EncryptOut { ciphertext: m.tls_serialize_detached().map_err(e("ser"))?, epoch: g.epoch().as_u64(), history_ciphertext })
+    }
+
+    fn decrypt_one(p: &MhProvider, g: &mut MlsGroup, ciphertext: &[u8]) -> Res<Decrypted> {
+        let msg = MlsMessageIn::tls_deserialize_exact(ciphertext).map_err(e("ct parse"))?;
+        let pm = msg.try_into_protocol_message().map_err(e("not a protocol message"))?;
+        let epoch = pm.epoch().as_u64();
+        let processed = g.process_message(p, pm).map_err(e("decrypt"))?;
+        let sender_idx = match processed.sender() {
+            Sender::Member(i) => *i,
+            _ => return Err("unexpected sender type".into()),
+        };
+        let ProcessedMessageContent::ApplicationMessage(app) = processed.into_content() else {
+            return Err("message is not an application message (use process_commit)".into());
+        };
+        let sender = g
+            .members()
+            .find(|m| m.index == sender_idx)
+            .map(|m| Self::member_info(&m, g.own_leaf_index()))
+            .transpose()?
+            .ok_or("sender leaf not in current tree")?;
+        Ok(Decrypted { plaintext: unpad_message(&app.into_bytes())?, sender_user_id: sender.user_id, sender_leaf_index: sender_idx.u32(), epoch })
+    }
+
     /// Pads (Padmé) and encrypts. With `history_message_id` also produces the history sidecar.
     pub fn encrypt(&self, group_id: Vec<u8>, plaintext: Vec<u8>, history_message_id: Option<String>) -> Res<EncryptOut> {
-        self.tx(|p| {
-            let (signer, _, _) = self.signer()?;
-            let mut g = self.load(p, &group_id)?;
-            let padded = pad_message(&plaintext);
-            let m = g.create_message(p, &signer, &padded).map_err(e("encrypt"))?;
-            let history_ciphertext = match history_message_id {
-                Some(id) => {
-                    let hk = g.export_secret(p.crypto(), HISTORY_LABEL, &group_id, 32).map_err(e("export"))?;
-                    Some(history_seal(hk, id, plaintext.clone())?)
-                }
-                None => None,
-            };
-            Ok(EncryptOut { ciphertext: m.tls_serialize_detached().map_err(e("ser"))?, epoch: g.epoch().as_u64(), history_ciphertext })
+        self.tx_with(true, |p| {
+            let (signer, _, _) = self.signer_cached()?;
+            let mut g = self.take_group(p, &group_id)?;
+            let out = Self::encrypt_one(p, &mut g, &signer, &group_id, &plaintext, history_message_id)?;
+            self.put_group(&group_id, g);
+            Ok(out)
+        })
+    }
+
+    /// Encrypts several messages in ONE transaction (all or nothing).
+    pub fn encrypt_batch(&self, group_id: Vec<u8>, items: Vec<EncryptItem>) -> Res<Vec<EncryptOut>> {
+        self.tx_with(true, |p| {
+            let (signer, _, _) = self.signer_cached()?;
+            let mut g = self.take_group(p, &group_id)?;
+            let mut outs = Vec::with_capacity(items.len());
+            for it in items {
+                outs.push(Self::encrypt_one(p, &mut g, &signer, &group_id, &it.plaintext, it.history_message_id)?);
+            }
+            self.put_group(&group_id, g);
+            Ok(outs)
         })
     }
 
     pub fn decrypt(&self, group_id: Vec<u8>, ciphertext: Vec<u8>) -> Res<Decrypted> {
-        self.tx(|p| {
-            let mut g = self.load(p, &group_id)?;
-            let msg = MlsMessageIn::tls_deserialize_exact(ciphertext.as_slice()).map_err(e("ct parse"))?;
-            let pm = msg.try_into_protocol_message().map_err(e("not a protocol message"))?;
-            let epoch = pm.epoch().as_u64();
-            let processed = g.process_message(p, pm).map_err(e("decrypt"))?;
-            let sender_idx = match processed.sender() {
-                Sender::Member(i) => *i,
-                _ => return Err("unexpected sender type".into()),
-            };
-            let ProcessedMessageContent::ApplicationMessage(app) = processed.into_content() else {
-                return Err("message is not an application message (use process_commit)".into());
-            };
-            let sender = g
-                .members()
-                .find(|m| m.index == sender_idx)
-                .map(|m| Self::member_info(&m, g.own_leaf_index()))
-                .transpose()?
-                .ok_or("sender leaf not in current tree")?;
-            Ok(Decrypted { plaintext: unpad_message(&app.into_bytes())?, sender_user_id: sender.user_id, sender_leaf_index: sender_idx.u32(), epoch })
+        self.tx_with(true, |p| {
+            let mut g = self.take_group(p, &group_id)?;
+            let out = Self::decrypt_one(p, &mut g, &ciphertext)?;
+            self.put_group(&group_id, g);
+            Ok(out)
+        })
+    }
+
+    /// Decrypts a backlog in ONE transaction. Each message gets its own result (a replayed or
+    /// corrupt message does not affect the others); the group is reloaded from the store after a
+    /// failure so a half-applied message can never leak into the next one. Storage errors still
+    /// fail the whole call. Results are in input order.
+    pub fn decrypt_batch(&self, group_id: Vec<u8>, ciphertexts: Vec<Vec<u8>>) -> Res<Vec<Result<Decrypted, String>>> {
+        self.tx_with(true, |p| {
+            let mut g = self.take_group(p, &group_id)?;
+            let mut outs = Vec::with_capacity(ciphertexts.len());
+            for ct in &ciphertexts {
+                match Self::decrypt_one(p, &mut g, ct) {
+                    Ok(d) => outs.push(Ok(d)),
+                    Err(err) => {
+                        outs.push(Err(err));
+                        g = self.load(p, &group_id)?;
+                    }
+                }
+            }
+            self.put_group(&group_id, g);
+            Ok(outs)
         })
     }
 

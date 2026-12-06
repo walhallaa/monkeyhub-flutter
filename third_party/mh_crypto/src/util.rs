@@ -54,7 +54,7 @@ pub fn aead_seal(key: &[u8], aad: &[u8], pt: &[u8]) -> Res<Vec<u8>> {
 pub fn aead_seal_with_nonce(key: &[u8], nonce: &[u8; 12], aad: &[u8], pt: &[u8]) -> Res<Vec<u8>> {
     let c = Aes256Gcm::new_from_slice(key).map_err(|_| "aead: key must be 32 bytes".to_string())?;
     let ct = c
-        .encrypt(Nonce::from_slice(nonce), Payload { msg: pt, aad })
+        .encrypt(&Nonce::from(*nonce), Payload { msg: pt, aad })
         .map_err(|_| "aead: seal failed".to_string())?;
     let mut out = Vec::with_capacity(12 + ct.len());
     out.extend_from_slice(nonce);
@@ -67,7 +67,7 @@ pub fn aead_open(key: &[u8], aad: &[u8], blob: &[u8]) -> Res<Vec<u8>> {
         return Err("aead: blob too short".into());
     }
     let c = Aes256Gcm::new_from_slice(key).map_err(|_| "aead: key must be 32 bytes".to_string())?;
-    c.decrypt(Nonce::from_slice(&blob[..12]), Payload { msg: &blob[12..], aad })
+    c.decrypt(&Nonce::from(<[u8; 12]>::try_from(&blob[..12]).expect("len checked")), Payload { msg: &blob[12..], aad })
         .map_err(|_| "aead: authentication failed".to_string())
 }
 

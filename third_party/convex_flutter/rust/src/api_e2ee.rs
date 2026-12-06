@@ -107,6 +107,21 @@ pub struct E2eeDecrypted {
     pub epoch: i64,
 }
 
+/// One plaintext for [E2eeEngine::encrypt_batch].
+#[derive(Clone, Debug)]
+pub struct E2eeEncryptItem {
+    pub plaintext: Vec<u8>,
+    pub history_message_id: Option<String>,
+}
+
+/// One result of [E2eeEngine::decrypt_batch]: exactly one of `ok` / `error`
+/// is set. A bad ciphertext fails alone; the rest of the batch still decrypts.
+#[derive(Clone, Debug)]
+pub struct E2eeDecryptResult {
+    pub ok: Option<E2eeDecrypted>,
+    pub error: Option<String>,
+}
+
 #[derive(Clone, Debug)]
 pub struct E2eeCommitApplied {
     pub new_epoch: i64,
@@ -355,6 +370,40 @@ impl E2eeEngine {
             sender_leaf_index: d.sender_leaf_index,
             epoch: n(d.epoch),
         })
+    }
+
+    /// Many messages in one keystore transaction (~40 µs each vs ~90 single).
+    pub fn encrypt_batch(&self, group_id: Vec<u8>, items: Vec<E2eeEncryptItem>) -> Result<Vec<E2eeEncrypted>> {
+        let items = items
+            .into_iter()
+            .map(|i| mh_crypto::engine::EncryptItem { plaintext: i.plaintext, history_message_id: i.history_message_id })
+            .collect();
+        let out = m(self.inner.encrypt_batch(group_id, items))?;
+        Ok(out
+            .into_iter()
+            .map(|o| E2eeEncrypted { ciphertext: o.ciphertext, epoch: n(o.epoch), history_ciphertext: o.history_ciphertext })
+            .collect())
+    }
+
+    /// Many ciphertexts in one keystore transaction, one result each, in order.
+    /// Use for a delivery or a page of previews (decrypt once per message id).
+    pub fn decrypt_batch(&self, group_id: Vec<u8>, ciphertexts: Vec<Vec<u8>>) -> Result<Vec<E2eeDecryptResult>> {
+        let out = m(self.inner.decrypt_batch(group_id, ciphertexts))?;
+        Ok(out
+            .into_iter()
+            .map(|r| match r {
+                Ok(d) => E2eeDecryptResult {
+                    ok: Some(E2eeDecrypted {
+                        plaintext: d.plaintext,
+                        sender_user_id: d.sender_user_id,
+                        sender_leaf_index: d.sender_leaf_index,
+                        epoch: n(d.epoch),
+                    }),
+                    error: None,
+                },
+                Err(e) => E2eeDecryptResult { ok: None, error: Some(e) },
+            })
+            .collect())
     }
 
     pub fn export_history_key(&self, group_id: Vec<u8>) -> Result<E2eeHistoryKey> {

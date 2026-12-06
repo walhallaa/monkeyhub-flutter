@@ -8,7 +8,7 @@
 //! Segment i can be decrypted alone (range requests); truncation is detected via the last flag.
 
 use crate::util::*;
-use aes_gcm::aead::{Aead, KeyInit, Payload};
+use aes_gcm::aead::{AeadInOut, KeyInit};
 use aes_gcm::{Aes256Gcm, Nonce};
 use sha2::{Digest, Sha256};
 
@@ -75,9 +75,16 @@ fn nonce(prefix: &[u8], idx: u32, last: bool) -> [u8; 12] {
     n
 }
 
-fn seal_seg(c: &Aes256Gcm, prefix: &[u8], idx: u64, last: bool, pt: &[u8]) -> Res<Vec<u8>> {
+/// Encrypt `pt` into `out` (appends ciphertext | tag) without intermediate allocations.
+fn seal_seg_into(c: &Aes256Gcm, prefix: &[u8], idx: u64, last: bool, pt: &[u8], out: &mut Vec<u8>) -> Res<()> {
     let n = nonce(prefix, u32::try_from(idx).map_err(|_| "media: too many segments".to_string())?, last);
-    c.encrypt(Nonce::from_slice(&n), Payload { msg: pt, aad: AAD }).map_err(|_| "media: seal failed".into())
+    let start = out.len();
+    out.extend_from_slice(pt);
+    let tag = c
+        .encrypt_inout_detached(&Nonce::from(n), AAD, (&mut out[start..]).into())
+        .map_err(|_| "media: seal failed".to_string())?;
+    out.extend_from_slice(&tag);
+    Ok(())
 }
 
 pub fn media_generate_key() -> Vec<u8> {
@@ -120,26 +127,47 @@ impl MediaEncryptor {
         })
     }
 
-    fn drain(&mut self, out: &mut Vec<u8>, flush: bool) -> Res<()> {
+    fn header_into(&mut self, out: &mut Vec<u8>) {
         if !self.header_sent {
-            let mut h = vec![1u8];
-            h.extend_from_slice(&self.prefix);
-            out.extend_from_slice(&h);
+            out.push(1u8);
+            out.extend_from_slice(&self.prefix);
             self.header_sent = true;
         }
+    }
+
+    fn seal_next(&mut self, pt: &[u8], out: &mut Vec<u8>) -> Res<()> {
+        let last = self.idx + 1 == self.layout.segments;
+        seal_seg_into(&self.cipher, &self.prefix, self.idx, last, pt, out)?;
+        self.idx += 1;
+        Ok(())
+    }
+
+    /// Seals every complete segment available; `buf` only ever holds a partial segment.
+    fn feed(&mut self, mut data: &[u8], out: &mut Vec<u8>) -> Res<()> {
+        self.header_into(out);
+        // top up a partially filled segment first
+        if !self.buf.is_empty() && self.idx < self.layout.segments {
+            let want = seg_plain_len(&self.layout, self.idx) as usize;
+            let take = (want - self.buf.len()).min(data.len());
+            self.buf.extend_from_slice(&data[..take]);
+            data = &data[take..];
+            if self.buf.len() == want {
+                let seg = std::mem::take(&mut self.buf);
+                self.seal_next(&seg, out)?;
+                self.buf = seg;
+                self.buf.clear();
+            }
+        }
+        // full segments straight from the caller's slice
         while self.idx < self.layout.segments {
             let want = seg_plain_len(&self.layout, self.idx) as usize;
-            if self.buf.len() < want {
-                if !flush {
-                    break;
-                }
-                self.buf.resize(want, 0); // padding
+            if data.len() < want {
+                break;
             }
-            let seg: Vec<u8> = self.buf.drain(..want).collect();
-            let last = self.idx + 1 == self.layout.segments;
-            out.extend_from_slice(&seal_seg(&self.cipher, &self.prefix, self.idx, last, &seg)?);
-            self.idx += 1;
+            self.seal_next(&data[..want], out)?;
+            data = &data[want..];
         }
+        self.buf.extend_from_slice(data);
         Ok(())
     }
 
@@ -148,9 +176,8 @@ impl MediaEncryptor {
         if self.fed > self.layout.plain_len {
             return Err("media: more bytes than declared plain_len".into());
         }
-        self.buf.extend_from_slice(&chunk);
-        let mut out = Vec::new();
-        self.drain(&mut out, false)?;
+        let mut out = Vec::with_capacity(chunk.len() + chunk.len() / SEGMENT * TAG + HEADER + TAG + SEGMENT);
+        self.feed(&chunk, &mut out)?;
         self.hasher.update(&out);
         Ok(out)
     }
@@ -161,7 +188,14 @@ impl MediaEncryptor {
             return Err("media: fewer bytes than declared plain_len".into());
         }
         let mut out = Vec::new();
-        self.drain(&mut out, true)?;
+        self.header_into(&mut out);
+        // final (possibly empty) segment: zero-pad to its Padmé length
+        while self.idx < self.layout.segments {
+            let want = seg_plain_len(&self.layout, self.idx) as usize;
+            let mut seg = std::mem::take(&mut self.buf);
+            seg.resize(want, 0);
+            self.seal_next(&seg, &mut out)?;
+        }
         self.hasher.update(&out);
         let digest = self.hasher.clone().finalize().to_vec();
         Ok((
@@ -193,9 +227,30 @@ pub fn media_decrypt_segment(key: Vec<u8>, header: Vec<u8>, index: u64, is_last:
         return Err("media: bad header".into());
     }
     let c = Aes256Gcm::new_from_slice(&key).map_err(|_| "media: key must be 32 bytes".to_string())?;
-    let n = nonce(&header[1..8], u32::try_from(index).map_err(|_| "media: index".to_string())?, is_last);
-    c.decrypt(Nonce::from_slice(&n), Payload { msg: &segment_ct, aad: AAD })
-        .map_err(|_| "media: segment authentication failed".into())
+    open_seg(&c, &header[1..8], index, is_last, &segment_ct)
+}
+
+fn open_seg(c: &Aes256Gcm, prefix: &[u8], index: u64, is_last: bool, segment_ct: &[u8]) -> Res<Vec<u8>> {
+    let mut buf = Vec::with_capacity(segment_ct.len());
+    open_seg_into(c, prefix, index, is_last, segment_ct, &mut buf)?;
+    Ok(buf)
+}
+
+/// Decrypts `segment_ct` and appends the plaintext to `out` (rolled back on failure).
+fn open_seg_into(c: &Aes256Gcm, prefix: &[u8], index: u64, is_last: bool, segment_ct: &[u8], out: &mut Vec<u8>) -> Res<()> {
+    if segment_ct.len() < TAG {
+        return Err("media: segment authentication failed".into());
+    }
+    let n = nonce(prefix, u32::try_from(index).map_err(|_| "media: index".to_string())?, is_last);
+    let (body, tag) = segment_ct.split_at(segment_ct.len() - TAG);
+    let start = out.len();
+    out.extend_from_slice(body);
+    let tag = aes_gcm::Tag::try_from(tag).map_err(|_| "media: bad tag".to_string())?;
+    if c.decrypt_inout_detached(&Nonce::from(n), AAD, (&mut out[start..]).into(), &tag).is_err() {
+        out.truncate(start);
+        return Err("media: segment authentication failed".into());
+    }
+    Ok(())
 }
 
 /// Same, but strips Padmé padding using plain_len (index/is_last derived from the layout).
@@ -214,21 +269,16 @@ pub fn media_decrypt_segment_trimmed(key: Vec<u8>, header: Vec<u8>, plain_len: u
 /// Decrypt a whole blob (verifies length, every tag and the last flag).
 pub fn media_decrypt(key: Vec<u8>, plain_len: u64, blob: Vec<u8>) -> Res<Vec<u8>> {
     let l = media_layout(plain_len);
-    if blob.len() as u64 != l.cipher_len {
+    if blob.len() as u64 != l.cipher_len || blob[0] != 1 {
         return Err("media: unexpected ciphertext length".into());
     }
-    let header = blob[..HEADER].to_vec();
-    let mut out = Vec::with_capacity(plain_len as usize);
+    let c = Aes256Gcm::new_from_slice(&key).map_err(|_| "media: key must be 32 bytes".to_string())?;
+    let mut out = Vec::with_capacity(l.padded_len as usize);
     for i in 0..l.segments {
         let (s, e) = media_segment_range(plain_len, i)?;
-        out.extend_from_slice(&media_decrypt_segment_trimmed(
-            key.clone(),
-            header.clone(),
-            plain_len,
-            i,
-            blob[s as usize..e as usize].to_vec(),
-        )?);
+        open_seg_into(&c, &blob[1..HEADER], i, i + 1 == l.segments, &blob[s as usize..e as usize], &mut out)?;
     }
+    out.truncate(plain_len as usize);
     Ok(out)
 }
 

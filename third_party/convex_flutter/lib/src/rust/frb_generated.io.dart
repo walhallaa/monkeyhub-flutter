@@ -194,6 +194,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  E2eeDecrypted dco_decode_box_autoadd_e_2_ee_decrypted(dynamic raw);
+
+  @protected
   ClientError dco_decode_client_error(dynamic raw);
 
   @protected
@@ -203,10 +206,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   E2eeCommitApplied dco_decode_e_2_ee_commit_applied(dynamic raw);
 
   @protected
+  E2eeDecryptResult dco_decode_e_2_ee_decrypt_result(dynamic raw);
+
+  @protected
   E2eeDecrypted dco_decode_e_2_ee_decrypted(dynamic raw);
 
   @protected
   E2eeDeviceKeys dco_decode_e_2_ee_device_keys(dynamic raw);
+
+  @protected
+  E2eeEncryptItem dco_decode_e_2_ee_encrypt_item(dynamic raw);
 
   @protected
   E2eeEncrypted dco_decode_e_2_ee_encrypted(dynamic raw);
@@ -254,6 +263,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 dco_decode_isize(dynamic raw);
 
   @protected
+  List<E2eeDecryptResult> dco_decode_list_e_2_ee_decrypt_result(dynamic raw);
+
+  @protected
+  List<E2eeEncryptItem> dco_decode_list_e_2_ee_encrypt_item(dynamic raw);
+
+  @protected
+  List<E2eeEncrypted> dco_decode_list_e_2_ee_encrypted(dynamic raw);
+
+  @protected
   List<E2eeKeyPackage> dco_decode_list_e_2_ee_key_package(dynamic raw);
 
   @protected
@@ -285,6 +303,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  E2eeDecrypted? dco_decode_opt_box_autoadd_e_2_ee_decrypted(dynamic raw);
 
   @protected
   Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
@@ -436,6 +457,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  E2eeDecrypted sse_decode_box_autoadd_e_2_ee_decrypted(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ClientError sse_decode_client_error(SseDeserializer deserializer);
 
   @protected
@@ -447,10 +473,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  E2eeDecryptResult sse_decode_e_2_ee_decrypt_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   E2eeDecrypted sse_decode_e_2_ee_decrypted(SseDeserializer deserializer);
 
   @protected
   E2eeDeviceKeys sse_decode_e_2_ee_device_keys(SseDeserializer deserializer);
+
+  @protected
+  E2eeEncryptItem sse_decode_e_2_ee_encrypt_item(SseDeserializer deserializer);
 
   @protected
   E2eeEncrypted sse_decode_e_2_ee_encrypted(SseDeserializer deserializer);
@@ -504,6 +538,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PlatformInt64 sse_decode_isize(SseDeserializer deserializer);
 
   @protected
+  List<E2eeDecryptResult> sse_decode_list_e_2_ee_decrypt_result(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<E2eeEncryptItem> sse_decode_list_e_2_ee_encrypt_item(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<E2eeEncrypted> sse_decode_list_e_2_ee_encrypted(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<E2eeKeyPackage> sse_decode_list_e_2_ee_key_package(
     SseDeserializer deserializer,
   );
@@ -543,6 +592,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  E2eeDecrypted? sse_decode_opt_box_autoadd_e_2_ee_decrypted(
+    SseDeserializer deserializer,
+  );
 
   @protected
   Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -751,6 +805,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_e_2_ee_decrypted(
+    E2eeDecrypted self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_client_error(ClientError self, SseSerializer serializer);
 
   @protected
@@ -763,6 +823,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_e_2_ee_decrypt_result(
+    E2eeDecryptResult self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_e_2_ee_decrypted(
     E2eeDecrypted self,
     SseSerializer serializer,
@@ -771,6 +837,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_e_2_ee_device_keys(
     E2eeDeviceKeys self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_e_2_ee_encrypt_item(
+    E2eeEncryptItem self,
     SseSerializer serializer,
   );
 
@@ -847,6 +919,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_isize(PlatformInt64 self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_e_2_ee_decrypt_result(
+    List<E2eeDecryptResult> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_e_2_ee_encrypt_item(
+    List<E2eeEncryptItem> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_e_2_ee_encrypted(
+    List<E2eeEncrypted> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_e_2_ee_key_package(
     List<E2eeKeyPackage> self,
     SseSerializer serializer,
@@ -905,6 +995,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_e_2_ee_decrypted(
+    E2eeDecrypted? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_list_prim_u_8_strict(

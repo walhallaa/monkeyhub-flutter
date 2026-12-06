@@ -10,6 +10,7 @@ use crate::util::*;
 use openmls_traits::storage::*;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
+use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard};
 
 /// Errors thrown by the key store.
@@ -30,6 +31,10 @@ pub struct SqlStorage {
     kk: [u8; 32],
     vk: [u8; 32],
     err: Mutex<Option<String>>,
+    /// Write-back buffer for the current transaction (raw storage key -> Some(value) | None =
+    /// delete). Hot paths rewrite the same row (MessageSecrets) per message; sealing and writing
+    /// it once at commit makes a batch of N messages cost one row write instead of N.
+    pending: Mutex<HashMap<Vec<u8>, Option<Vec<u8>>>>,
 }
 
 pub(crate) struct Kv<'a> {
@@ -51,6 +56,7 @@ impl SqlStorage {
             kk: hkdf32(db_key, b"mh-store-key-v1"),
             vk: hkdf32(db_key, b"mh-store-val-v1"),
             err: Mutex::new(None),
+            pending: Mutex::new(HashMap::new()),
         })
     }
 
@@ -70,6 +76,26 @@ impl SqlStorage {
         self.err.lock().unwrap().take()
     }
 
+    /// Writes the buffered rows (called by the engine inside the transaction, before COMMIT).
+    pub(crate) fn flush(&self) {
+        let rows = std::mem::take(&mut *self.pending.lock().unwrap());
+        if rows.is_empty() {
+            return;
+        }
+        let mut kv = self.kv();
+        for (k, v) in rows {
+            match v {
+                Some(v) => kv.write_through(k, v),
+                None => kv.delete_through(&k),
+            }
+        }
+    }
+
+    /// Drops buffered rows (rollback).
+    pub(crate) fn discard(&self) {
+        self.pending.lock().unwrap().clear();
+    }
+
     pub(crate) fn row_key(&self, k: &[u8]) -> [u8; 32] {
         hmac_sha256(&self.kk, &[k])
     }
@@ -82,7 +108,10 @@ impl SqlStorage {
 }
 
 impl<'a> Kv<'a> {
-    pub fn get(&self, k: &Vec<u8>) -> Option<Vec<u8>> {
+    pub fn get(&self, k: &[u8]) -> Option<Vec<u8>> {
+        if let Some(v) = self.s.pending.lock().unwrap().get(k) {
+            return v.clone();
+        }
         let rk = self.s.row_key(k);
         let r: Result<Option<Vec<u8>>, _> = self
             .g
@@ -104,6 +133,12 @@ impl<'a> Kv<'a> {
         }
     }
     pub fn insert(&mut self, k: Vec<u8>, v: Vec<u8>) {
+        self.s.pending.lock().unwrap().insert(k, Some(v));
+    }
+    pub fn remove(&mut self, k: &[u8]) {
+        self.s.pending.lock().unwrap().insert(k.to_vec(), None);
+    }
+    fn write_through(&mut self, k: Vec<u8>, v: Vec<u8>) {
         let rk = self.s.row_key(&k);
         let blob = match self.s.seal(&rk, &v) {
             Ok(b) => b,
@@ -113,7 +148,7 @@ impl<'a> Kv<'a> {
             self.s.fail(format!("keystore write: {e}"));
         }
     }
-    pub fn remove(&mut self, k: &Vec<u8>) {
+    fn delete_through(&mut self, k: &[u8]) {
         let rk = self.s.row_key(k);
         if let Err(e) = self.g.execute("DELETE FROM kv WHERE k = ?1", params![&rk[..]]) {
             self.s.fail(format!("keystore delete: {e}"));
