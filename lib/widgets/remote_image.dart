@@ -9,6 +9,7 @@ import '../media/storage/media_image_cache.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_scope.dart';
 import 'still_blur.dart';
+import '../e2ee/e2ee_media.dart' show E2eeMedia;
 
 /// Renders an image stored in Convex by [storageId].
 ///
@@ -338,6 +339,8 @@ class _RemoteImageState extends State<RemoteImage> {
     }
     if (_error != null) return _broken(theme, radius);
     if (_url == null) {
+      final thumb = _thumb(radius);
+      if (thumb != null) return thumb;
       return _ShimmerBox(
         width: widget.width,
         height: widget.height,
@@ -389,7 +392,29 @@ class _RemoteImageState extends State<RemoteImage> {
     );
   }
 
+  /// An encrypted attachment's inline micro-preview (docs/design/e2ee.html 12):
+  /// it travels inside the message, so the bubble paints an exact-aspect blur
+  /// before the blob has been fetched and decrypted. Null for every other id.
+  Widget? _thumb(BorderRadius radius) {
+    final bytes = E2eeMedia.instance.thumbFor(widget.storageId);
+    if (bytes == null) return null;
+    return ClipRRect(
+      borderRadius: radius,
+      child: Image.memory(
+        bytes,
+        width: widget.width,
+        height: widget.height,
+        fit: widget.fit,
+        gaplessPlayback: true,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      ),
+    );
+  }
+
   Widget _placeholder(String url, BorderRadius radius) {
+    final thumb = _thumb(radius);
+    if (thumb != null) return thumb;
     final lowRes = widget.placeholderDecodeWidth;
     if (lowRes != null) {
       return CachedNetworkImage(

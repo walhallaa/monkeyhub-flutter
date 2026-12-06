@@ -17,10 +17,16 @@ import 'package:convex_flutter/convex_flutter.dart'
         E2eeJoin,
         E2eeKeyPackage,
         E2eeKeyPair,
+        E2eeMediaEncrypted,
+        E2eeMediaLayout,
         E2eeMember,
         E2eeOpenedSignal,
         E2eePinnedAsk,
         e2EeAskGenerate,
+        e2EeMediaDecryptSegmentTrimmed,
+        e2EeMediaEncrypt,
+        e2EeMediaGenerateKey,
+        e2EeMediaLayout,
         ensureRustLibInitialized;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -45,6 +51,9 @@ export 'package:convex_flutter/convex_flutter.dart'
         E2eeJoin,
         E2eeKeyPackage,
         E2eeKeyPair,
+        E2eeMediaEncrypted,
+        E2eeMediaInfo,
+        E2eeMediaLayout,
         E2eeMember,
         E2eeOpenedSignal,
         E2eePinnedAsk;
@@ -483,4 +492,57 @@ class E2ee {
 
   Future<E2eeHistoryKey> exportHistoryKey(Uint8List groupId) async =>
       (await _open()).exportHistoryKey(groupId: groupId);
+
+  // ---- media (docs/design/e2ee.html 12) ---------------------------------
+  //
+  // Pure functions of their arguments (no keystore, no group), so they only
+  // need the native library loaded. Instance methods so a test double can stand
+  // in for the native crypto.
+
+  Future<void> _mediaReady() async {
+    if (!_supported) throw const E2eeUnsupportedException();
+    await _init();
+  }
+
+  /// A fresh random 256-bit file key (OS CSPRNG, in Rust).
+  Future<Uint8List> mediaGenerateKey() async {
+    await _mediaReady();
+    return e2EeMediaGenerateKey();
+  }
+
+  /// Chunked AEAD of a whole file: header, 64 KiB segments, Padme padding.
+  /// The blob is what gets uploaded; `info` goes inside the message ct.
+  Future<E2eeMediaEncrypted> mediaEncrypt({
+    required Uint8List key,
+    required Uint8List plaintext,
+  }) async {
+    await _mediaReady();
+    return e2EeMediaEncrypt(key: key, plaintext: plaintext);
+  }
+
+  /// Blob geometry for a plaintext of [plainLen] bytes.
+  Future<E2eeMediaLayout> mediaLayout(int plainLen) async {
+    await _mediaReady();
+    return e2EeMediaLayout(plainLen: plainLen);
+  }
+
+  /// Opens segment [index] alone and strips Padme zeros from the last one.
+  /// [header] is the first 8 bytes of the stored blob. Throws on a wrong key
+  /// or a segment that was altered, reordered or cut.
+  Future<Uint8List> mediaDecryptSegment({
+    required Uint8List key,
+    required Uint8List header,
+    required int plainLen,
+    required int index,
+    required Uint8List segmentCt,
+  }) async {
+    await _mediaReady();
+    return e2EeMediaDecryptSegmentTrimmed(
+      key: key,
+      header: header,
+      plainLen: plainLen,
+      index: index,
+      segmentCt: segmentCt,
+    );
+  }
 }

@@ -10,6 +10,8 @@ import 'file_url_cache.dart';
 import 'storage/data_usage_store.dart';
 import 'storage/media_ledger.dart';
 import 'storage/storage_kinds.dart';
+import '../e2ee/e2ee_media.dart' show mediaClient;
+import '../privacy/file_protection.dart';
 
 /// Keeps a playable local copy of a stored audio file.
 ///
@@ -173,6 +175,8 @@ class AudioFileCache {
     final base = await getApplicationCacheDirectory();
     final dir = Directory('${base.path}/$_dirName');
     if (!dir.existsSync()) await dir.create(recursive: true);
+    // Decrypted attachments are cached here too (E2EE design 12).
+    FileProtection.protect(dir.path);
     _dir = dir;
     return dir;
   }
@@ -219,7 +223,7 @@ class AudioFileCache {
 
     await _acquire();
     final owned = client == null;
-    final c = client ?? http.Client();
+    final c = client ?? mediaClient();
     try {
       final resp = await c.get(Uri.parse(remote)).timeout(_timeout);
       if (resp.statusCode != 200) {
@@ -341,7 +345,7 @@ class AudioFileCache {
 /// before and which Chrome and Firefox sniff correctly anyway.
 Future<String?> webPlayableUrl(String remoteUrl, {http.Client? client}) async {
   final owned = client == null;
-  final c = client ?? http.Client();
+  final c = client ?? mediaClient();
   try {
     final resp = await c
         .get(Uri.parse(remoteUrl))

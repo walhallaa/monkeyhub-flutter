@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../e2ee/e2ee_media.dart' show mediaClient;
+import '../../privacy/file_protection.dart';
 import 'data_usage_store.dart';
 import 'gallery_autosave.dart';
 import 'media_ledger.dart';
@@ -17,7 +19,10 @@ import 'storage_kinds.dart';
 /// through, avatars and link previews included, so this is where photo data
 /// usage is measured and where a newly cached photo is filed in the ledger.
 class CountingFileService extends HttpFileService {
-  CountingFileService({required this.kindFor, this.onDone});
+  /// Fetches through [mediaClient], so an encrypted attachment's
+  /// `e2ee-media:` URL is downloaded and decrypted like any other image.
+  CountingFileService({required this.kindFor, this.onDone})
+      : super(httpClient: mediaClient());
 
   /// The usage kind of the file at a URL.
   final UsageKind Function(String url) kindFor;
@@ -104,7 +109,23 @@ class MediaImageCache {
 
   static CacheManager? _manager;
 
-  static CacheManager get manager => _manager ??= CacheManager(Config(
+  static CacheManager get manager => _manager ??= _make();
+
+  static bool _protected = false;
+
+  /// Decrypted attachments land in this store, so it gets the same file
+  /// protection as the other caches (design 12). Called once a file has landed
+  /// (the folder exists from then on); best effort, once per launch.
+  static void _protectOnce() {
+    if (_protected || kIsWeb) return;
+    unawaited(directory().then((d) {
+      if (d == null) return;
+      _protected = true;
+      FileProtection.protect(d.path);
+    }).catchError((Object _) {}));
+  }
+
+  static CacheManager _make() => CacheManager(Config(
         storeKey,
         stalePeriod: const Duration(days: 365),
         maxNrOfCacheObjects: 50000,
@@ -125,6 +146,7 @@ class MediaImageCache {
   }
 
   static void _filed(String url) {
+    _protectOnce();
     final id = _idByUrl[url] ?? url;
     final entry = MediaLedger.instance.markLocal(id, url: url);
     // The manager commits the file after the stream closes, so its name is

@@ -10,6 +10,8 @@ import 'storage/data_usage_store.dart';
 import 'storage/gallery_autosave.dart';
 import 'storage/media_ledger.dart';
 import 'storage/storage_kinds.dart';
+import '../e2ee/e2ee_media.dart' show mediaClient;
+import '../privacy/file_protection.dart';
 
 /// The file is bigger than [VideoFileCache] is willing to hold on disk.
 ///
@@ -223,6 +225,8 @@ class VideoFileCache {
     final base = await getApplicationCacheDirectory();
     final dir = Directory('${base.path}/$_dirName');
     if (!dir.existsSync()) await dir.create(recursive: true);
+    // Decrypted attachments are cached here too (E2EE design 12).
+    FileProtection.protect(dir.path);
     _dir = dir;
     return dir;
   }
@@ -276,7 +280,7 @@ class VideoFileCache {
 
     await _acquire();
     final owned = client == null;
-    final c = client ?? http.Client();
+    final c = client ?? mediaClient();
     final part = File('${dir.path}/$storageId.part');
     try {
       final resp = await c

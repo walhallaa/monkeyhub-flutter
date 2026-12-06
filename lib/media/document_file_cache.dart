@@ -9,6 +9,8 @@ import 'file_url_cache.dart';
 import 'storage/data_usage_store.dart';
 import 'storage/media_ledger.dart';
 import 'storage/storage_kinds.dart';
+import '../e2ee/e2ee_media.dart' show mediaClient;
+import '../privacy/file_protection.dart';
 
 /// Keeps received documents on disk, so opening one twice costs one download
 /// and a file auto-download fetched opens instantly.
@@ -45,6 +47,8 @@ class DocumentFileCache {
     final base = await getApplicationCacheDirectory();
     final dir = Directory('${base.path}/$dirName');
     if (!dir.existsSync()) await dir.create(recursive: true);
+    // Decrypted attachments are cached here too (E2EE design 12).
+    FileProtection.protect(dir.path);
     return _dir = dir;
   }
 
@@ -111,7 +115,7 @@ class DocumentFileCache {
     if (remote == null || remote.isEmpty) throw const FileUnavailable();
     final dir = await _directory();
     final part = File('${dir.path}/$storageId.part');
-    final client = http.Client();
+    final client = mediaClient();
     var received = 0;
     try {
       final resp = await client

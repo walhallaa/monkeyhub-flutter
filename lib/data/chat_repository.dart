@@ -10,6 +10,7 @@ import '../backend/chat_api.dart';
 import '../backend/convex_client.dart';
 import '../diagnostics/diag_log.dart';
 import '../e2ee/e2ee.dart' show E2ee;
+import '../e2ee/e2ee_media.dart';
 import '../e2ee/e2ee_plain_cache.dart';
 import '../e2ee/e2ee_rows.dart';
 import '../e2ee/e2ee_service.dart';
@@ -21,6 +22,7 @@ import '../privacy/vanish_rules.dart';
 import 'vanish_controller.dart';
 import '../media/view_once_media.dart' show kViewOnceMicroPosterMaxBytes;
 import '../media/image_raster.dart' show CroppedImage;
+import '../media/file_url_cache.dart';
 import '../media/upload_service.dart';
 import '../models/chat_message.dart';
 import '../models/chat_room.dart';
@@ -167,6 +169,9 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
 
   ChatRepository({required this.api, required this.cv, E2eeService? e2ee})
       : _e2eeOverride = e2ee {
+    // Encrypted attachments fetch their ciphertext through the usual URL path.
+    E2eeMedia.instance.resolveUrl =
+        (id) => FileUrlCache.instance.resolve(id, () => api.getFileUrl(id));
     // What a voice note's sender writes is the best evidence of what they
     // speak — see [VoiceLanguageHints]. Text the reader already has loaded;
     // nothing is fetched for it.
@@ -281,29 +286,123 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     return svc.isE2eeRoom(roomId);
   }
 
-  /// The encrypted twin of `api.sendMessage`. Text only in this slice; a
-  /// type it cannot carry fails the bubble instead of leaking anything.
+  /// The encrypted twin of `api.sendMessage`: text, photos, video, video notes,
+  /// voice notes, files, KLIPY GIFs and pack stickers. Anything else (polls,
+  /// view-once, live location, personal stickers, a plaintext blob forwarded in)
+  /// fails the bubble instead of leaking anything.
   Future<String> _sendEncrypted(String roomId, ChatMessage m) {
     final svc = _e2ee;
     if (svc == null) throw const E2eeSendException('disabled');
-    final textual = m.type == MessageType.text &&
-        m.mediaStorageId == null &&
-        !m.viewOnce &&
-        m.liveShareDurationMs == null;
-    if (!textual) throw const E2eeSendException('unsupportedType');
+    if (m.viewOnce || m.liveShareDurationMs != null) {
+      throw const E2eeSendException('unsupportedType');
+    }
+    final reply = m.replyToPreview?.toJson();
+    final formatting = [for (final f in m.formatting) f.toJson()];
+    final mentions = [for (final x in m.mentions) x.toJson()];
+    final mentionIds = [for (final x in m.mentions) x.userId];
+
+    if (m.type == MessageType.text && m.mediaStorageId == null) {
+      return svc.sendText(
+        roomId: roomId,
+        payload: E2eePayload(
+          text: m.content,
+          formatting: formatting,
+          mentions: mentions,
+          mentionsEveryone: m.mentionsEveryone,
+          reply: reply,
+        ),
+        clientId: m.id,
+        replyToId: m.replyToId,
+        mentionedUserIds: mentionIds,
+        hasLink: UrlDetector.extract(m.content).isNotEmpty,
+      );
+    }
+
+    if (m.type == MessageType.gif || m.type == MessageType.sticker) {
+      final x = m.expression;
+      if (x == null || m.mediaStorageId != null) {
+        throw const E2eeSendException('unsupportedType');
+      }
+      final isSticker = m.type == MessageType.sticker;
+      // Pack stickers are public references the server keeps on the row; a
+      // GIF's KLIPY URL stays inside ct.
+      if (isSticker && x.stickerId == null) {
+        throw const E2eeSendException('unsupportedType');
+      }
+      return svc.sendText(
+        roomId: roomId,
+        payload: E2eePayload(
+          text: m.content,
+          type: m.type.wire,
+          reply: reply,
+          gif: isSticker
+              ? null
+              : {
+                  's': 'klipy',
+                  if (x.url != null) 'u': x.url,
+                  if (x.previewUrl != null) 'p': x.previewUrl,
+                  if (x.ref != null) 'r': x.ref,
+                  if (x.width != null) 'w': x.width,
+                  if (x.height != null) 'ht': x.height,
+                },
+        ),
+        clientId: m.id,
+        replyToId: m.replyToId,
+        type: m.type.wire,
+        stickerId: isSticker ? x.stickerId : null,
+      );
+    }
+
+    const kinds = {
+      MessageType.image,
+      MessageType.video,
+      MessageType.videoNote,
+      MessageType.audio,
+      MessageType.file,
+    };
+    final mediaId = m.mediaStorageId;
+    if (!kinds.contains(m.type) || mediaId == null) {
+      throw const E2eeSendException('unsupportedType');
+    }
+    final sealed = m.upload?.sealed;
+    if (sealed == null) {
+      // The blob went up as plaintext (the room turned encrypted after the
+      // upload, or this send was restored from the outbox). Never reference
+      // it: forget the ids so a retry uploads a fresh, encrypted copy.
+      m.mediaStorageId = null;
+      m.posterStorageId = null;
+      throw const E2eeSendException('unencryptedMedia');
+    }
+    final poster = m.posterStorageId;
     return svc.sendText(
       roomId: roomId,
       payload: E2eePayload(
         text: m.content,
-        formatting: [for (final f in m.formatting) f.toJson()],
-        mentions: [for (final x in m.mentions) x.toJson()],
+        formatting: formatting,
+        mentions: mentions,
         mentionsEveryone: m.mentionsEveryone,
-        reply: m.replyToPreview?.toJson(),
+        reply: reply,
+        type: m.type.wire,
+        media: E2eeMediaBlock(
+          blob: sealed.main,
+          mime: m.mimeType ?? m.upload?.contentType,
+          width: m.mediaWidth,
+          height: m.mediaHeight,
+          durationMs: m.mediaDurationMs,
+          fileName: m.fileName,
+          thumb: sealed.thumb,
+          poster: poster != null ? sealed.poster : null,
+          spoiler: m.mediaSpoiler,
+        ),
       ),
       clientId: m.id,
       replyToId: m.replyToId,
-      mentionedUserIds: [for (final x in m.mentions) x.userId],
-      hasLink: UrlDetector.extract(m.content).isNotEmpty,
+      mentionedUserIds: mentionIds,
+      type: m.type.wire,
+      mediaStorageId: mediaId,
+      posterStorageId: poster != null && sealed.poster != null ? poster : null,
+      fileSize: sealed.storedSize,
+      albumId: m.albumId,
     );
   }
   final ConvexBackend cv;
@@ -5198,6 +5297,27 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     final task = UploadTask();
     upload.task = task;
     try {
+      // Encrypted room: the bytes are sealed BEFORE they go anywhere, and the
+      // upload path below only ever sees ciphertext (design 12). Off and
+      // nothing seen: no await, so the plaintext path is unchanged.
+      final svc = _e2ee;
+      final encrypt = (_e2eeSeen.isEmpty && svc == null)
+          ? false
+          : await _e2eeGate(roomId);
+      if (upload.disposed) return false;
+      if (encrypt && svc == null) throw const E2eeSendException('disabled');
+      upload.sealed = null;
+      E2eeBlobKey? posterKey;
+      Uint8List? thumb;
+      if (encrypt) {
+        // A poster from an earlier attempt was sealed under a key we no longer
+        // hold: upload it again.
+        message.posterStorageId = null;
+        final isImage = upload.contentType.startsWith('image/');
+        thumb = await e2eeMicroThumb(isImage ? upload.bytes : upload.posterBytes);
+        if (upload.disposed) return false;
+      }
+
       // The poster first, and best-effort. It is a fraction of the video's
       // size, so it costs the sender almost nothing — and going first means a
       // video that succeeds always has its poster, rather than the pair racing
@@ -5211,19 +5331,37 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
       // by a moment is reclaimed the same way.
       if (upload.posterBytes != null && message.posterStorageId == null) {
         try {
-          message.posterStorageId = await UploadService(api).uploadFile(
-            bytes: upload.posterBytes!,
-            contentType: 'image/jpeg',
-          );
+          if (encrypt) {
+            final sealedPoster = await svc!.sealMedia(upload.posterBytes!);
+            message.posterStorageId = await UploadService(api).uploadFile(
+              bytes: sealedPoster.blob,
+              contentType: 'application/octet-stream',
+            );
+            posterKey = sealedPoster.key;
+          } else {
+            message.posterStorageId = await UploadService(api).uploadFile(
+              bytes: upload.posterBytes!,
+              contentType: 'image/jpeg',
+            );
+          }
         } catch (e) {
           debugPrint('poster upload failed (sending video anyway): $e');
         }
         if (upload.disposed) return false;
       }
 
+      var bytes = upload.bytes;
+      var contentType = upload.contentType;
+      SealedBlob? sealedMain;
+      if (encrypt) {
+        sealedMain = await svc!.sealMedia(upload.bytes);
+        bytes = sealedMain.blob;
+        contentType = 'application/octet-stream';
+        if (upload.disposed) return false;
+      }
       final storageId = await UploadService(api).uploadFile(
-        bytes: upload.bytes,
-        contentType: upload.contentType,
+        bytes: bytes,
+        contentType: contentType,
         task: task,
         onProgress: (sent, total) {
           if (total <= 0) return;
@@ -5231,6 +5369,14 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
         },
       );
       if (upload.disposed) return false;
+      if (sealedMain != null) {
+        upload.sealed = E2eeSealedUpload(
+          main: sealedMain.key,
+          storedSize: sealedMain.blob.length,
+          poster: posterKey,
+          thumb: thumb,
+        );
+      }
       message.mediaStorageId = storageId;
       message.status = MessageStatus.pending;
       notifyListeners();

@@ -14,9 +14,9 @@ import 'dart:ui' as ui;
 import 'dart:ui' show Size;
 
 import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
-import 'package:http/http.dart' as http;
 
 import '../backend/chat_api.dart';
+import '../e2ee/e2ee_media.dart' show mediaGet;
 import '../media/file_meta.dart';
 import '../media/file_url_cache.dart';
 import '../media/image_raster.dart' show imageBytesSize;
@@ -131,7 +131,7 @@ abstract final class ViewerDisk {
     if (url == null) return null;
     // On the web this is normally answered from the browser's HTTP cache,
     // which already holds the file the viewer is showing.
-    final resp = await http.get(Uri.parse(url));
+    final resp = await mediaGet(Uri.parse(url));
     if (resp.statusCode != 200) return null;
     return resp.bodyBytes;
   }

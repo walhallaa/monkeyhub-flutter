@@ -162,8 +162,129 @@ class E2eeKeyPackageStatus {
   final bool hasLastResort;
 }
 
+/// One encrypted blob's secrets, as they travel inside `ct` (design 12): the
+/// per-file key, the true length (the stored blob is Padme padded) and the
+/// SHA-256 of the stored ciphertext. The blob's storage id is on the row.
+class E2eeBlobKey {
+  const E2eeBlobKey({
+    required this.key,
+    required this.plainLen,
+    required this.cipherSha256,
+  });
+
+  final Uint8List key;
+  final int plainLen;
+  final Uint8List cipherSha256;
+
+  Map<String, dynamic> toJson(String k, String n, String h) => {
+        k: base64.encode(key),
+        n: plainLen,
+        h: base64.encode(cipherSha256),
+      };
+
+  /// Null unless all three parts are present and well formed.
+  static E2eeBlobKey? fromJson(
+    Map<String, dynamic> j,
+    String k,
+    String n,
+    String h,
+  ) {
+    try {
+      final key = j[k];
+      final len = j[n];
+      final sha = j[h];
+      if (key is! String || len is! num || sha is! String) return null;
+      final kb = base64.decode(key);
+      final sb = base64.decode(sha);
+      if (kb.length != 32 || sb.length != 32 || len < 0) return null;
+      return E2eeBlobKey(
+        key: Uint8List.fromList(kb),
+        plainLen: len.toInt(),
+        cipherSha256: Uint8List.fromList(sb),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// The media part of a payload (design 12): everything the server must not see
+/// about an attachment. The blob itself is `messages.mediaStorageId`.
+class E2eeMediaBlock {
+  const E2eeMediaBlock({
+    required this.blob,
+    this.mime,
+    this.width,
+    this.height,
+    this.durationMs,
+    this.fileName,
+    this.thumb,
+    this.poster,
+    this.spoiler = false,
+  });
+
+  final E2eeBlobKey blob;
+  final String? mime;
+  final double? width;
+  final double? height;
+  final int? durationMs;
+  final String? fileName;
+
+  /// A tiny JPEG (design 12 "micro-preview"), inline so the bubble paints an
+  /// exact-aspect picture before the blob arrives. At most [maxThumbBytes].
+  final Uint8List? thumb;
+
+  /// The video poster blob (`messages.posterStorageId`), with its own key.
+  final E2eeBlobKey? poster;
+  final bool spoiler;
+
+  static const maxThumbBytes = 4096;
+
+  Map<String, dynamic> toJson() => {
+        ...blob.toJson('k', 'n', 'h'),
+        if (mime != null) 'm': mime,
+        if (width != null) 'w': width,
+        if (height != null) 'ht': height,
+        if (durationMs != null) 'd': durationMs,
+        if (fileName != null) 'fn': fileName,
+        if (thumb != null) 'th': base64.encode(thumb!),
+        if (poster != null) ...poster!.toJson('pk', 'pn', 'ph'),
+        if (spoiler) 'sp': true,
+      };
+
+  static E2eeMediaBlock? fromJson(Map<String, dynamic> j) {
+    final blob = E2eeBlobKey.fromJson(j, 'k', 'n', 'h');
+    if (blob == null) return null;
+    Uint8List? thumb;
+    final th = j['th'];
+    if (th is String) {
+      try {
+        final b = base64.decode(th);
+        if (b.length <= maxThumbBytes) thumb = Uint8List.fromList(b);
+      } catch (_) {}
+    }
+    return E2eeMediaBlock(
+      blob: blob,
+      mime: j['m'] as String?,
+      width: (j['w'] as num?)?.toDouble(),
+      height: (j['ht'] as num?)?.toDouble(),
+      durationMs: (j['d'] as num?)?.toInt(),
+      fileName: j['fn'] as String?,
+      thumb: thumb,
+      poster: j.containsKey('pk') ? E2eeBlobKey.fromJson(j, 'pk', 'pn', 'ph') : null,
+      spoiler: j['sp'] == true,
+    );
+  }
+}
+
 /// The plaintext that rides INSIDE `ct` (docs/design/e2ee.html 6.2). Versioned
-/// JSON, UTF-8. Phase 1 slice: text, formatting, mentions, the reply snippet.
+/// JSON, UTF-8.
+///
+/// Version 1: text, formatting, mentions, the reply snippet. Version 2 adds
+/// [type], [media] (photos, video, voice, files: keys, dimensions, name,
+/// thumbnail) and [gif]; it is written ONLY when one of those is present, so a
+/// text message stays version 1 and every build that reads version 1 keeps
+/// reading text. Both versions decode here.
 class E2eePayload {
   const E2eePayload({
     required this.text,
@@ -172,10 +293,18 @@ class E2eePayload {
     this.mentionsEveryone = false,
     this.reply,
     this.edit = 0,
+    this.type,
+    this.media,
+    this.gif,
   });
 
-  static const version = 1;
+  /// The newest version this build writes and reads.
+  static const version = 2;
 
+  /// What a text-only payload is written as.
+  static const textVersion = 1;
+
+  /// Text, or the caption of an attachment.
   final String text;
 
   /// `FormattingEntity.toJson()` maps, kept raw so this file stays model-free.
@@ -191,14 +320,30 @@ class E2eePayload {
   /// Client edit counter (design 9): 0 for the original, +1 per edit.
   final int edit;
 
+  /// The message type the SENDER declared (`image`, `video`, ...). The server's
+  /// row type is only a hint it cannot verify; a reader trusts this one.
+  final String? type;
+
+  /// Set for photo, video, video note, voice note and file messages.
+  final E2eeMediaBlock? media;
+
+  /// A KLIPY GIF: `{s: source, u: url, p: previewUrl, r: ref, w, ht}`. The host
+  /// allowlist the server applied to plaintext GIFs is the reader's job now.
+  final Map<String, dynamic>? gif;
+
+  bool get isV2 => type != null || media != null || gif != null;
+
   Map<String, dynamic> toJson() => {
-        'v': version,
+        'v': isV2 ? version : textVersion,
         't': text,
         if (formatting.isNotEmpty) 'f': formatting,
         if (mentions.isNotEmpty) 'm': mentions,
         if (mentionsEveryone) 'me': true,
         if (reply != null) 'r': reply,
         if (edit != 0) 'n': edit,
+        if (type != null) 'ty': type,
+        if (media != null) 'x': media!.toJson(),
+        if (gif != null) 'g': gif,
       };
 
   Uint8List encode() => Uint8List.fromList(utf8.encode(jsonEncode(toJson())));
@@ -215,7 +360,8 @@ class E2eePayload {
   }
 
   static E2eePayload? fromJson(Map<String, dynamic> j) {
-    if (j['v'] != version || j['t'] is! String) return null;
+    final v = j['v'];
+    if (v is! num || v < 1 || v > version || j['t'] is! String) return null;
     List<Map<String, dynamic>> maps(Object? o) => o is List
         ? [
             for (final e in o)
@@ -223,6 +369,15 @@ class E2eePayload {
           ]
         : const [];
     final r = j['r'];
+    E2eeMediaBlock? media;
+    if (v >= 2 && j['x'] != null) {
+      // A malformed media block is a payload this build cannot use: refusing
+      // it is safer than drawing a bubble that points at nothing.
+      final x = j['x'];
+      media = x is Map ? E2eeMediaBlock.fromJson(x.cast<String, dynamic>()) : null;
+      if (media == null) return null;
+    }
+    final g = j['g'];
     return E2eePayload(
       text: j['t'] as String,
       formatting: maps(j['f']),
@@ -230,6 +385,9 @@ class E2eePayload {
       mentionsEveryone: j['me'] == true,
       reply: r is Map ? r.cast<String, dynamic>() : null,
       edit: j['n'] is num ? (j['n'] as num).toInt() : 0,
+      type: v >= 2 && j['ty'] is String ? j['ty'] as String : null,
+      media: media,
+      gif: v >= 2 && g is Map ? g.cast<String, dynamic>() : null,
     );
   }
 }

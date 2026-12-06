@@ -11,7 +11,6 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:gal/gal.dart';
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -22,6 +21,7 @@ import '../media/file_meta.dart';
 import '../media/file_url_cache.dart';
 import '../models/chat_message.dart';
 import '../models/enums.dart';
+import '../e2ee/e2ee_media.dart' show mediaGet;
 
 /// What a bulk action did, and the one line to show for it.
 class BulkResult {
@@ -280,7 +280,7 @@ Future<List<int>?> _fetchBytesRaw(ChatApi api, String storageId) async {
     () => api.getFileUrl(storageId),
   );
   if (url == null) return null;
-  final resp = await http.get(Uri.parse(url));
+  final resp = await mediaGet(Uri.parse(url));
   if (resp.statusCode != 200) return null;
   return resp.bodyBytes;
 }

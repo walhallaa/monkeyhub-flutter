@@ -1,3 +1,4 @@
+import 'e2ee_media.dart';
 import 'e2ee_service.dart';
 import 'e2ee_wire.dart';
 
@@ -13,8 +14,11 @@ import 'e2ee_wire.dart';
 ///    is still running the line is an ellipsis; once it failed (or this device
 ///    has the feature off) it is the localized "couldn't decrypt".
 ///
-/// The shaped copy never carries `ct` or any blob id: this slice sends and
-/// reads text only, and a bubble must not try to draw ciphertext as a picture.
+/// The shaped copy never carries `ct` or a REAL blob id: a bubble must not
+/// try to draw ciphertext as a picture. An attachment's `mediaStorageId` /
+/// `posterStorageId` are replaced by synthetic ids (`e2ee-<real id>`, see
+/// [E2eeMedia]) whose keys were just registered from the decrypted payload, so
+/// every media widget opens them through the usual URL path and gets plaintext.
 class E2eeRows implements E2eeRowOpener {
   E2eeRows({required this.service, required this.couldntDecrypt});
 
@@ -49,9 +53,20 @@ class E2eeRows implements E2eeRowOpener {
       p = svc.cached(raw['roomId'].toString(), id, raw['clientId'] as String?, fp);
     }
     final payload = p == null ? null : E2eePayload.fromJson(p);
-    final type = raw['type'] as String? ?? 'text';
-    if (payload != null && (type == 'text' || type == 'url')) {
-      return _withPayload(raw, payload);
+    final rowType = raw['type'] as String? ?? 'text';
+    if (payload != null) {
+      // The sender's own declaration wins over the row's hint.
+      final type = payload.type ?? rowType;
+      if (payload.media == null && payload.gif == null) {
+        if (type == 'text' || type == 'url') return _withPayload(raw, payload);
+        if (type == 'sticker') return _withSticker(raw, payload);
+      } else if (_mediaTypes.contains(type) && payload.media != null) {
+        final out = _withMedia(raw, payload, type);
+        if (out != null) return out;
+      } else if (type == 'gif' && payload.gif != null) {
+        final out = _withGif(raw, payload);
+        if (out != null) return out;
+      }
     }
     final failed = svc == null || payload != null || svc.hasFailed(id, fp);
     return _neutral(raw, failed ? couldntDecrypt() : pendingText);
@@ -82,6 +97,77 @@ class E2eeRows implements E2eeRowOpener {
       if (todo.isNotEmpty) await svc.openRows(todo);
     }
     return [for (final r in rows) shape(r)];
+  }
+
+  static const _mediaTypes = {'image', 'video', 'videoNote', 'audio', 'file'};
+
+  /// An attachment: caption, dimensions, name, length and the micro-preview from
+  /// the payload; the blobs behind synthetic ids. Null when the row lacks the
+  /// blob the payload describes.
+  Map<String, dynamic>? _withMedia(
+    Map<String, dynamic> raw,
+    E2eePayload p,
+    String type,
+  ) {
+    final m = p.media!;
+    final real = raw['mediaStorageId'];
+    if (real is! String || real.isEmpty) return null;
+    final media = E2eeMedia.instance;
+    final out = _withPayload(raw, p);
+    out['type'] = type;
+    media.register(real, m.blob, thumb: m.thumb);
+    out['mediaStorageId'] = E2eeMedia.idFor(real);
+    final poster = raw['posterStorageId'];
+    if (poster is String && poster.isNotEmpty && m.poster != null) {
+      media.register(poster, m.poster!, thumb: m.thumb);
+      out['posterStorageId'] = E2eeMedia.idFor(poster);
+    }
+    if (m.width != null) out['mediaWidth'] = m.width;
+    if (m.height != null) out['mediaHeight'] = m.height;
+    if (m.durationMs != null) out['mediaDurationMs'] = m.durationMs;
+    if (m.fileName != null) out['fileName'] = m.fileName;
+    if (m.mime != null) out['mimeType'] = m.mime;
+    // The stored size is the padded ciphertext; the person sees the real one.
+    out['fileSize'] = m.blob.plainLen;
+    if (m.spoiler) out['mediaSpoiler'] = true;
+    return out;
+  }
+
+  /// The host rule the server applied to plaintext GIFs (`isKlipyUrl`): https,
+  /// no credentials, klipy.com or a subdomain. The server cannot check a GIF
+  /// inside `ct`, so the reader does.
+  static bool isKlipyUrl(Object? url) {
+    if (url is! String) return false;
+    final u = Uri.tryParse(url);
+    if (u == null || u.scheme != 'https' || u.userInfo.isNotEmpty) return false;
+    final h = u.host.toLowerCase();
+    return h == 'klipy.com' || h.endsWith('.klipy.com');
+  }
+
+  Map<String, dynamic>? _withGif(Map<String, dynamic> raw, E2eePayload p) {
+    final g = p.gif!;
+    if (!isKlipyUrl(g['u'])) return null;
+    final preview = g['p'];
+    if (preview != null && !isKlipyUrl(preview)) return null;
+    final out = _withPayload(raw, p);
+    out['type'] = 'gif';
+    out['mediaSource'] = 'klipy';
+    out['mediaUrl'] = g['u'];
+    if (preview != null) out['mediaPreviewUrl'] = preview;
+    if (g['r'] is String) out['mediaRef'] = g['r'];
+    if (g['w'] is num) out['mediaWidth'] = g['w'];
+    if (g['ht'] is num) out['mediaHeight'] = g['ht'];
+    return out;
+  }
+
+  /// A pack sticker: a public reference the server kept on the row.
+  Map<String, dynamic> _withSticker(Map<String, dynamic> raw, E2eePayload p) {
+    final out = _withPayload(raw, p);
+    out['type'] = 'sticker';
+    for (final k in const ['stickerId', 'stickerStorageId', 'stickerFormat']) {
+      if (raw[k] != null) out[k] = raw[k];
+    }
+    return out;
   }
 
   Map<String, dynamic> _base(Map<String, dynamic> raw) {

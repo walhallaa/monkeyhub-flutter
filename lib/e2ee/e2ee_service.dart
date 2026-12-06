@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import '../backend/chat_api.dart';
 import 'e2ee.dart';
 import 'e2ee_identity.dart';
+import 'e2ee_media.dart';
 import 'e2ee_plain_cache.dart';
 import 'e2ee_wire.dart';
 
@@ -709,6 +710,11 @@ class E2eeService extends ChangeNotifier {
   /// Encrypts [payload] for [roomId] and posts it. Returns the message id.
   /// Never sends plaintext: every failure is an [E2eeSendException] or the
   /// transport's own error (which the caller may retry; a retry re-encrypts).
+  ///
+  /// Also the path for attachments (design 12): [type] is the row's kind hint,
+  /// [mediaStorageId] / [posterStorageId] name already-uploaded CIPHERTEXT
+  /// blobs (keys and metadata are inside [payload]), [fileSize] is the stored
+  /// (padded) size the quota reads, [stickerId] a public pack sticker.
   Future<String> sendText({
     required String roomId,
     required E2eePayload payload,
@@ -716,6 +722,12 @@ class E2eeService extends ChangeNotifier {
     String? replyToId,
     List<String> mentionedUserIds = const [],
     bool hasLink = false,
+    String type = 'text',
+    String? mediaStorageId,
+    String? posterStorageId,
+    int? fileSize,
+    String? albumId,
+    String? stickerId,
   }) async {
     var maintained = false;
     for (var attempt = 0;; attempt++) {
@@ -743,6 +755,12 @@ class E2eeService extends ChangeNotifier {
           replyToId: replyToId,
           mentionedUserIds: mentionedUserIds,
           hasLink: hasLink,
+          type: type,
+          mediaStorageId: mediaStorageId,
+          posterStorageId: posterStorageId,
+          fileSize: fileSize,
+          albumId: albumId,
+          stickerId: stickerId,
         );
       } catch (e) {
         if (attempt < 2 && _isStale(e)) {
@@ -767,6 +785,13 @@ class E2eeService extends ChangeNotifier {
         rethrow;
       }
     }
+  }
+
+  /// Encrypts one attachment (or a poster) under a fresh key, for upload. The
+  /// returned blob is ciphertext only; the key goes inside the message ct.
+  Future<SealedBlob> sealMedia(Uint8List plaintext) {
+    if (!active) throw const E2eeSendException('disabled');
+    return E2eeMedia.instance.seal(plaintext, engine: e2ee);
   }
 
   /// Edits an encrypted text message: a new ct on the same row. Returns the
@@ -947,6 +972,7 @@ class E2eeService extends ChangeNotifier {
     _deviceKeyId = null;
     _starting = null;
     _status = E2eeStatus.idle;
+    E2eeMedia.instance.clear();
     await plain.clear();
   }
 

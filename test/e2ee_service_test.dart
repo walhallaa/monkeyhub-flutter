@@ -45,6 +45,8 @@ void main() {
     });
 
     test('the payload round-trips and refuses an unknown version', () {
+      expect(const E2eePayload(text: 'x').toJson()['v'], 1,
+          reason: 'text stays version 1 so older builds keep reading it');
       final p = E2eePayload(
         text: 'héllo',
         formatting: [
@@ -64,7 +66,7 @@ void main() {
       expect(back.mentionsEveryone, isTrue);
       expect(back.reply!['contentPreview'], 'q');
       expect(back.edit, 3);
-      expect(E2eePayload.tryDecode(utf8.encode('{"v":2,"t":"x"}')), isNull);
+      expect(E2eePayload.tryDecode(utf8.encode('{"v":3,"t":"x"}')), isNull);
       expect(E2eePayload.tryDecode(utf8.encode('nope')), isNull);
     });
   });

@@ -3,12 +3,12 @@ import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:http/http.dart' as http;
 import 'package:share_plus/share_plus.dart';
 
 import '../backend/chat_api.dart';
 import 'document_file_cache.dart';
 import 'file_url_cache.dart';
+import '../e2ee/e2ee_media.dart' show mediaGet;
 
 /// Hands a received document to the platform, whatever "the platform" means
 /// here.
@@ -59,7 +59,7 @@ class DocumentSaver {
     final url = await resolveUrl();
     if (url == null) throw const FileUnavailable();
 
-    final resp = await http.get(Uri.parse(url));
+    final resp = await mediaGet(Uri.parse(url));
     if (resp.statusCode != 200) throw const FileUnavailable();
     return resp.bodyBytes;
   }

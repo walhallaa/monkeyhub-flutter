@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monkeyhub/backend/chat_api.dart';
 import 'package:monkeyhub/e2ee/e2ee.dart';
@@ -271,6 +272,81 @@ class FakeE2ee extends Fake implements E2ee {
       ciphertext: Uint8List.fromList([0xAA, 1, ...plaintext.map((x) => x ^ 0x5a)]),
       epoch: groups[hexOf(groupId)]!.epoch,
     );
+  }
+
+  // ---- media: a toy AEAD with the real blob geometry (8 byte header, 64 KiB
+  // segments, 16 byte tags, last-segment flag) so truncation, a wrong key and
+  // tampering are all detectable, without the native library. The "cipher" is
+  // XOR with key[0], which is never 0, so the blob never contains the plaintext.
+  static const _seg = 64 * 1024;
+  int _keys = 0;
+  int mediaEncrypts = 0;
+
+  @override
+  Future<Uint8List> mediaGenerateKey() async =>
+      Uint8List.fromList([0x5b, for (var i = 1; i < 32; i++) (i + _keys++) & 0xff]);
+
+  @override
+  Future<E2eeMediaLayout> mediaLayout(int plainLen) async {
+    final segs = plainLen == 0 ? 1 : (plainLen + _seg - 1) ~/ _seg;
+    return E2eeMediaLayout(
+      plainLen: plainLen,
+      paddedLen: plainLen,
+      segments: segs,
+      cipherLen: 8 + plainLen + 16 * segs,
+      headerLen: 8,
+      fullSegmentCipherLen: _seg + 16,
+    );
+  }
+
+  Uint8List _tag(Uint8List key, bool last) {
+    final t = Uint8List.fromList(key.sublist(0, 16));
+    if (last) t[0] ^= 1;
+    return t;
+  }
+
+  @override
+  Future<E2eeMediaEncrypted> mediaEncrypt({
+    required Uint8List key,
+    required Uint8List plaintext,
+  }) async {
+    mediaEncrypts++;
+    final l = await mediaLayout(plaintext.length);
+    final out = BytesBuilder()..add([1, 1, 2, 3, 4, 5, 6, 7]);
+    for (var i = 0; i < l.segments; i++) {
+      final a = i * _seg;
+      final b = (a + _seg).clamp(0, plaintext.length);
+      out.add([for (var j = a; j < b; j++) plaintext[j] ^ key[0]]);
+      out.add(_tag(key, i + 1 == l.segments));
+    }
+    final blob = out.toBytes();
+    return E2eeMediaEncrypted(
+      blob: blob,
+      info: E2eeMediaInfo(
+        plainLen: plaintext.length,
+        paddedLen: plaintext.length,
+        cipherLen: blob.length,
+        cipherSha256: Uint8List.fromList(sha256.convert(blob).bytes),
+      ),
+    );
+  }
+
+  @override
+  Future<Uint8List> mediaDecryptSegment({
+    required Uint8List key,
+    required Uint8List header,
+    required int plainLen,
+    required int index,
+    required Uint8List segmentCt,
+  }) async {
+    final l = await mediaLayout(plainLen);
+    final want = _tag(key, index + 1 == l.segments);
+    final body = segmentCt.sublist(0, segmentCt.length - 16);
+    final tag = segmentCt.sublist(segmentCt.length - 16);
+    for (var i = 0; i < 16; i++) {
+      if (tag[i] != want[i]) throw Exception('media: segment authentication failed');
+    }
+    return Uint8List.fromList([for (final x in body) x ^ key[0]]);
   }
 
   @override
@@ -555,6 +631,11 @@ class FakeE2eeApi extends Fake implements ChatApi {
     String? replyToId,
     List<String> mentionedUserIds = const [],
     bool hasLink = false,
+    String? mediaStorageId,
+    String? posterStorageId,
+    int? fileSize,
+    String? albumId,
+    String? stickerId,
   }) async {
     calls.add('sendEncrypted');
     if (staleOnce > 0) {
@@ -568,7 +649,18 @@ class FakeE2eeApi extends Fake implements ChatApi {
       h?.call();
       throw err;
     }
-    sent.add({'ct': ct, 'epoch': epoch, 'clientId': clientId, 'group': mlsGroupId});
+    sent.add({
+      'ct': ct,
+      'epoch': epoch,
+      'clientId': clientId,
+      'group': mlsGroupId,
+      'type': type,
+      'mediaStorageId': mediaStorageId,
+      'posterStorageId': posterStorageId,
+      'fileSize': fileSize,
+      'albumId': albumId,
+      'stickerId': stickerId,
+    });
     return 'msg_${sent.length}';
   }
 }

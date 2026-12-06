@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../e2ee/e2ee_media.dart' show E2eeSealedUpload;
 import '../media/upload_service.dart';
 
 /// The bytes of an outgoing attachment, held only while it is on its way up.
@@ -39,6 +40,11 @@ class PendingUpload {
   /// failure to upload it must not fail the video. The queue therefore uploads
   /// it first, best-effort, and carries on regardless.
   final Uint8List? posterBytes;
+
+  /// Set by the upload step when the bytes went up as CIPHERTEXT (encrypted
+  /// rooms, design 12): the keys the message must carry. Never persisted; a
+  /// send restored after a restart re-encrypts with a fresh key.
+  E2eeSealedUpload? sealed;
 
   /// 0..1 where the transport can honestly measure it, null where it cannot —
   /// see [UploadService] for why the browser can only ever be indeterminate.

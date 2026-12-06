@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import '../auth/age_gate.dart' show BirthMonth;
+import '../e2ee/e2ee_media.dart' show E2eeMedia;
 import '../e2ee/e2ee_rows.dart' show E2eeRowOpener, E2eeRows;
 import '../e2ee/e2ee_wire.dart';
 import '../auth/recovery_phrase.dart';
@@ -3334,6 +3335,9 @@ class ChatApi {
   /// player or an image loader, and persisted in [FileUrlCache] for the life of
   /// the install.
   Future<String?> getFileUrl(String storageId) async {
+    // An encrypted attachment: no query, and the URL is a local scheme that
+    // only `mediaClient()` can fetch (it downloads and decrypts the blob).
+    if (E2eeMedia.isMediaId(storageId)) return E2eeMedia.urlFor(storageId);
     final res = await _cv.query('files:getFileUrl', {'storageId': storageId});
     if (res == null) return null;
     final url = res.toString();
@@ -3848,6 +3852,11 @@ class ChatApi {
     String? replyToId,
     List<String> mentionedUserIds = const [],
     bool hasLink = false,
+    String? mediaStorageId,
+    String? posterStorageId,
+    int? fileSize,
+    String? albumId,
+    String? stickerId,
   }) async {
     final res = await _cv.mutation('e2eeSend:sendEncrypted', {
       'roomId': roomId,
@@ -3859,6 +3868,12 @@ class ChatApi {
       'replyToId': ?replyToId,
       if (mentionedUserIds.isNotEmpty) 'mentionedUserIds': mentionedUserIds,
       if (hasLink) 'hasLink': true,
+      // Attachments: ids of CIPHERTEXT blobs only (the file's key is in ct).
+      'mediaStorageId': ?mediaStorageId,
+      'posterStorageId': ?posterStorageId,
+      'fileSize': ?fileSize,
+      'albumId': ?albumId,
+      'stickerId': ?stickerId,
     });
     return res.toString();
   }
