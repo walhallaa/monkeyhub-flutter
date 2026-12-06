@@ -3889,7 +3889,19 @@ class _LinkAwareBubble extends StatelessWidget {
           // intrinsic width once the fetch lands, visibly pulling the
           // message left or right depending on alignment. Still fixed —
           // just fixed per pane rather than forever.
-          return SizedBox(
+          //
+          // Inset by the tail gutter on the sender's side: a card has no tail,
+          // and without this it ran into the column the hook occupies, ending
+          // a hook's width past every bubble above and below it. The stamp row
+          // under it already takes the same inset (see _BubbleRow's meta).
+          final gutter =
+              theme.bubbleTailGutter(SettingsStore.instance.bubbleStyle);
+          return Padding(
+            padding: EdgeInsets.only(
+              left: isMine ? 0 : gutter,
+              right: isMine ? gutter : 0,
+            ),
+            child: SizedBox(
             width: linkWidth,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -3904,6 +3916,7 @@ class _LinkAwareBubble extends StatelessWidget {
                   onTap: (u) => LinkOpener.open(context, u),
                 ),
               ],
+            ),
             ),
           );
         }
