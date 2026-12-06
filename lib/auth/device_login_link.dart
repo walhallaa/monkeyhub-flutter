@@ -76,3 +76,52 @@ bool isDeviceLoginUri(String raw) {
 
 /// 16 random bytes, hex-encoded — see `randomHex` in `deviceLogin.ts`.
 bool _isRequestId(String s) => RegExp(r'^[0-9a-f]{32}$').hasMatch(s);
+
+/// The E2EE device-link QR (docs/design/e2ee.html 8.2): the login URI plus the
+/// new device's HPKE public key (`k`) and a 32-byte nonce (`n`), both hex. They
+/// travel in the QR, never through the server, so the server cannot swap them.
+///
+///     monkeyhub://devicelogin?r=<32 hex>&k=<hex>&n=<64 hex>
+class DeviceLinkQr {
+  const DeviceLinkQr({required this.requestId, this.hpkePublic, this.nonce});
+
+  final String requestId;
+
+  /// Both set (a link) or both null (a plain sign-in).
+  final List<int>? hpkePublic;
+  final List<int>? nonce;
+
+  bool get isLink => hpkePublic != null && nonce != null;
+}
+
+/// The URI the new device shows as a QR for a device link.
+String deviceLinkUri({
+  required String requestId,
+  required List<int> hpkePublic,
+  required List<int> nonce,
+}) =>
+    '${deviceLoginUri(requestId)}&k=${_hex(hpkePublic)}&n=${_hex(nonce)}';
+
+/// Reads a device-login QR including its optional link key. A `k` without a
+/// valid `n` (or the reverse) is treated as a plain sign-in: it never yields a
+/// half link.
+DeviceLinkQr? parseDeviceLinkQr(String raw) {
+  final requestId = parseDeviceLoginRequestId(raw);
+  if (requestId == null) return null;
+  final q = Uri.tryParse(raw.trim())?.queryParameters;
+  final k = _unhex(q?['k']);
+  final n = _unhex(q?['n']);
+  if (k == null || n == null) return DeviceLinkQr(requestId: requestId);
+  return DeviceLinkQr(requestId: requestId, hpkePublic: k, nonce: n);
+}
+
+String _hex(List<int> b) =>
+    b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+
+List<int>? _unhex(String? s) {
+  if (s == null || s.isEmpty || s.length.isOdd || s.length > 4096) return null;
+  if (!RegExp(r'^[0-9a-fA-F]+$').hasMatch(s)) return null;
+  return [
+    for (var i = 0; i < s.length; i += 2) int.parse(s.substring(i, i + 2), radix: 16),
+  ];
+}

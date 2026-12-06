@@ -16925,4 +16925,110 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get e2eeLockLabel => 'エンドツーエンド暗号化';
+
+  @override
+  String get e2eeKeyTitle => '暗号鍵';
+
+  @override
+  String get e2eeKeyStateReady => 'このデバイス';
+
+  @override
+  String get e2eeKeyStateNeedsLink => 'リンクが必要です';
+
+  @override
+  String get e2eeKeyStateWorking => '準備中';
+
+  @override
+  String get e2eeKeyNeedsLinkDesc =>
+      'あなたのアカウントの暗号鍵は別のデバイスにあります。暗号化チャットを使うには、このデバイスをリンクするか、リカバリーフレーズで鍵を復元してください。';
+
+  @override
+  String get e2eeKeyBackedUp => 'リカバリーフレーズでバックアップ済み';
+
+  @override
+  String get e2eeKeyNotBackedUp => 'バックアップなし。タップしてリカバリーフレーズを使います。';
+
+  @override
+  String get e2eeActionRestore => 'リカバリーフレーズで復元';
+
+  @override
+  String get e2eeActionLink => '別のデバイスとリンク';
+
+  @override
+  String get e2eeActionReset => '暗号化をリセット';
+
+  @override
+  String get e2eeActionBackup => 'リカバリーフレーズでバックアップ';
+
+  @override
+  String get e2eeRestoreBody => 'アカウント作成時に保存した12語を入力してください。';
+
+  @override
+  String get e2eeBackupBody =>
+      'リカバリーフレーズを入力してください。暗号鍵を守り、新しいデバイスで復元できるようにします。フレーズがこのデバイスの外に出ることはありません。';
+
+  @override
+  String get e2eePhraseHint => '12語';
+
+  @override
+  String get e2eeRestoreButton => '復元';
+
+  @override
+  String get e2eeBackupButton => 'バックアップ';
+
+  @override
+  String get e2eeErrBadFormat => 'リカバリーフレーズではありません。12語で構成されます。';
+
+  @override
+  String get e2eeErrWrongPhrase => 'このフレーズはこのアカウントと一致しません。';
+
+  @override
+  String get e2eeErrNoBackup => 'まだバックアップがありません。別のデバイスとリンクするか、暗号化をリセットしてください。';
+
+  @override
+  String get e2eeErrNotHolder => 'このデバイスにはあなたの暗号鍵がありません。';
+
+  @override
+  String get e2eeErrMismatch => 'この鍵はこのアカウントのものではありません。';
+
+  @override
+  String get e2eeErrGeneric => '問題が発生しました。もう一度お試しください。';
+
+  @override
+  String get e2eeLinkTitle => 'このデバイスをリンク';
+
+  @override
+  String get e2eeLinkBody =>
+      'サインイン中のデバイスで「デバイス」を開き、「デバイスをリンク」をタップして、このコードをスキャンしてください。';
+
+  @override
+  String get e2eeLinkWaiting => '承認を待っています';
+
+  @override
+  String get e2eeLinkDenied => '相手のデバイスが拒否しました。';
+
+  @override
+  String get e2eeLinkExpired => 'コードの有効期限が切れました。もう一度お試しください。';
+
+  @override
+  String get e2eeKeyReadyToast => 'このデバイスで暗号化チャットを読めるようになりました。';
+
+  @override
+  String get e2eeBackupDone => 'リカバリーバックアップを保存しました';
+
+  @override
+  String get e2eeResetTitle => '暗号化をリセットしますか？';
+
+  @override
+  String get e2eeResetBody =>
+      '新しい暗号鍵が作成されます。連絡先には鍵が変わったことが表示されます。ほかのデバイスにある暗号化メッセージはそこで読めますが、このデバイスでは読めなくなります。ほかのデバイスもリカバリーフレーズもない場合にだけ行ってください。';
+
+  @override
+  String get e2eeResetButton => '暗号化をリセット';
+
+  @override
+  String get e2eeResetDone => '暗号化をリセットしました';
+
+  @override
+  String get e2eeLinkApproverNoKey => 'このデバイスには暗号鍵がないため、別のデバイスをリンクできません。';
 }

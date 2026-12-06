@@ -17930,4 +17930,115 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get e2eeLockLabel => 'مشفّرة من طرف إلى طرف';
+
+  @override
+  String get e2eeKeyTitle => 'مفتاح التشفير';
+
+  @override
+  String get e2eeKeyStateReady => 'على هذا الجهاز';
+
+  @override
+  String get e2eeKeyStateNeedsLink => 'يحتاج إلى الربط';
+
+  @override
+  String get e2eeKeyStateWorking => 'جارٍ الإعداد';
+
+  @override
+  String get e2eeKeyNeedsLinkDesc =>
+      'لدى حسابك مفتاح تشفير على جهاز آخر. اربط هذا الجهاز، أو استعد المفتاح بعبارة الاسترداد، لاستخدام المحادثات المشفرة.';
+
+  @override
+  String get e2eeKeyBackedUp => 'تم النسخ الاحتياطي بعبارة الاسترداد';
+
+  @override
+  String get e2eeKeyNotBackedUp =>
+      'لا توجد نسخة احتياطية. اضغط لاستخدام عبارة الاسترداد.';
+
+  @override
+  String get e2eeActionRestore => 'استعادة بعبارة الاسترداد';
+
+  @override
+  String get e2eeActionLink => 'الربط مع جهاز آخر';
+
+  @override
+  String get e2eeActionReset => 'إعادة ضبط التشفير';
+
+  @override
+  String get e2eeActionBackup => 'نسخ احتياطي بعبارة الاسترداد';
+
+  @override
+  String get e2eeRestoreBody =>
+      'أدخل الكلمات الاثنتي عشرة التي حفظتها عند إنشاء حسابك.';
+
+  @override
+  String get e2eeBackupBody =>
+      'أدخل عبارة الاسترداد. تحمي مفتاح التشفير حتى تتمكن من استعادته على جهاز جديد. العبارة لا تغادر هذا الجهاز أبداً.';
+
+  @override
+  String get e2eePhraseHint => '12 كلمة';
+
+  @override
+  String get e2eeRestoreButton => 'استعادة';
+
+  @override
+  String get e2eeBackupButton => 'نسخ احتياطي';
+
+  @override
+  String get e2eeErrBadFormat => 'هذه ليست عبارة استرداد. تتكون من 12 كلمة.';
+
+  @override
+  String get e2eeErrWrongPhrase => 'هذه العبارة لا تطابق هذا الحساب.';
+
+  @override
+  String get e2eeErrNoBackup =>
+      'لا توجد نسخة احتياطية بعد. اربط جهازاً آخر أو أعد ضبط التشفير.';
+
+  @override
+  String get e2eeErrNotHolder => 'هذا الجهاز لا يملك مفتاح التشفير الخاص بك.';
+
+  @override
+  String get e2eeErrMismatch => 'هذا المفتاح لا يخص هذا الحساب.';
+
+  @override
+  String get e2eeErrGeneric => 'حدث خطأ ما. حاول مرة أخرى.';
+
+  @override
+  String get e2eeLinkTitle => 'اربط هذا الجهاز';
+
+  @override
+  String get e2eeLinkBody =>
+      'على جهاز سجلت الدخول فيه، افتح الأجهزة واضغط على ربط جهاز وامسح هذا الرمز.';
+
+  @override
+  String get e2eeLinkWaiting => 'في انتظار الموافقة';
+
+  @override
+  String get e2eeLinkDenied => 'رفض الجهاز الآخر.';
+
+  @override
+  String get e2eeLinkExpired => 'انتهت صلاحية الرمز. حاول مرة أخرى.';
+
+  @override
+  String get e2eeKeyReadyToast =>
+      'يمكن لهذا الجهاز الآن قراءة محادثاتك المشفرة.';
+
+  @override
+  String get e2eeBackupDone => 'تم حفظ نسخة الاسترداد';
+
+  @override
+  String get e2eeResetTitle => 'إعادة ضبط التشفير؟';
+
+  @override
+  String get e2eeResetBody =>
+      'ستحصل على مفتاح تشفير جديد. سيرى جهات اتصالك أن مفتاحك تغيّر. الرسائل المشفرة الموجودة على أجهزتك الأخرى تبقى مقروءة هناك، لكن هذا الجهاز لن يتمكن من قراءتها. افعل ذلك فقط إذا لم يكن لديك جهاز آخر ولا عبارة استرداد.';
+
+  @override
+  String get e2eeResetButton => 'إعادة ضبط التشفير';
+
+  @override
+  String get e2eeResetDone => 'تمت إعادة ضبط التشفير';
+
+  @override
+  String get e2eeLinkApproverNoKey =>
+      'هذا الجهاز لا يملك مفتاح التشفير الخاص بك، لذلك لا يمكنه ربط جهاز آخر.';
 }

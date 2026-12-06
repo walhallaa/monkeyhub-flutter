@@ -17845,6 +17845,119 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get e2eeLockLabel => 'Encriptado de ponta a ponta';
+
+  @override
+  String get e2eeKeyTitle => 'Chave de encriptação';
+
+  @override
+  String get e2eeKeyStateReady => 'Neste dispositivo';
+
+  @override
+  String get e2eeKeyStateNeedsLink => 'Tem de ser associado';
+
+  @override
+  String get e2eeKeyStateWorking => 'A preparar';
+
+  @override
+  String get e2eeKeyNeedsLinkDesc =>
+      'A tua conta já tem uma chave de encriptação noutro dispositivo. Associa este dispositivo, ou restaura a chave com a tua frase de recuperação, para usares as conversas encriptadas.';
+
+  @override
+  String get e2eeKeyBackedUp => 'Cópia feita com a tua frase de recuperação';
+
+  @override
+  String get e2eeKeyNotBackedUp =>
+      'Sem cópia. Toca para usares a tua frase de recuperação.';
+
+  @override
+  String get e2eeActionRestore => 'Restaurar com a frase de recuperação';
+
+  @override
+  String get e2eeActionLink => 'Associar a outro dispositivo';
+
+  @override
+  String get e2eeActionReset => 'Repor a encriptação';
+
+  @override
+  String get e2eeActionBackup => 'Fazer cópia com a frase de recuperação';
+
+  @override
+  String get e2eeRestoreBody =>
+      'Introduz as 12 palavras que guardaste ao criar a tua conta.';
+
+  @override
+  String get e2eeBackupBody =>
+      'Introduz a tua frase de recuperação. Ela protege a tua chave de encriptação para a poderes restaurar num dispositivo novo. A frase nunca sai deste dispositivo.';
+
+  @override
+  String get e2eePhraseHint => '12 palavras';
+
+  @override
+  String get e2eeRestoreButton => 'Restaurar';
+
+  @override
+  String get e2eeBackupButton => 'Fazer cópia';
+
+  @override
+  String get e2eeErrBadFormat =>
+      'Isso não é uma frase de recuperação. Tem 12 palavras.';
+
+  @override
+  String get e2eeErrWrongPhrase => 'Essa frase não corresponde a esta conta.';
+
+  @override
+  String get e2eeErrNoBackup =>
+      'Ainda não existe cópia. Associa outro dispositivo ou repõe a encriptação.';
+
+  @override
+  String get e2eeErrNotHolder =>
+      'Este dispositivo não tem a tua chave de encriptação.';
+
+  @override
+  String get e2eeErrMismatch => 'Essa chave não pertence a esta conta.';
+
+  @override
+  String get e2eeErrGeneric => 'Algo correu mal. Tenta novamente.';
+
+  @override
+  String get e2eeLinkTitle => 'Associar este dispositivo';
+
+  @override
+  String get e2eeLinkBody =>
+      'Num dispositivo onde tenhas sessão iniciada, abre Dispositivos, toca em Associar um dispositivo e lê este código.';
+
+  @override
+  String get e2eeLinkWaiting => 'A aguardar aprovação';
+
+  @override
+  String get e2eeLinkDenied => 'O outro dispositivo recusou.';
+
+  @override
+  String get e2eeLinkExpired => 'O código expirou. Tenta novamente.';
+
+  @override
+  String get e2eeKeyReadyToast =>
+      'Este dispositivo já consegue ler as tuas conversas encriptadas.';
+
+  @override
+  String get e2eeBackupDone => 'Cópia de recuperação guardada';
+
+  @override
+  String get e2eeResetTitle => 'Repor a encriptação?';
+
+  @override
+  String get e2eeResetBody =>
+      'Recebes uma nova chave de encriptação. Os teus contactos vão ver que a tua chave mudou. As mensagens encriptadas que já estão nos teus outros dispositivos continuam legíveis lá, mas este dispositivo não as vai conseguir ler. Faz isto só se não tiveres outro dispositivo nem frase de recuperação.';
+
+  @override
+  String get e2eeResetButton => 'Repor a encriptação';
+
+  @override
+  String get e2eeResetDone => 'Encriptação reposta';
+
+  @override
+  String get e2eeLinkApproverNoKey =>
+      'Este dispositivo não tem a tua chave de encriptação, por isso não pode associar outro.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -35669,4 +35782,117 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get e2eeLockLabel => 'Criptografado de ponta a ponta';
+
+  @override
+  String get e2eeKeyTitle => 'Chave de criptografia';
+
+  @override
+  String get e2eeKeyStateReady => 'Neste dispositivo';
+
+  @override
+  String get e2eeKeyStateNeedsLink => 'Precisa ser vinculado';
+
+  @override
+  String get e2eeKeyStateWorking => 'Preparando';
+
+  @override
+  String get e2eeKeyNeedsLinkDesc =>
+      'Sua conta já tem uma chave de criptografia em outro dispositivo. Vincule este dispositivo, ou restaure a chave com sua frase de recuperação, para usar conversas criptografadas.';
+
+  @override
+  String get e2eeKeyBackedUp => 'Backup feito com sua frase de recuperação';
+
+  @override
+  String get e2eeKeyNotBackedUp =>
+      'Sem backup. Toque para usar sua frase de recuperação.';
+
+  @override
+  String get e2eeActionRestore => 'Restaurar com a frase de recuperação';
+
+  @override
+  String get e2eeActionLink => 'Vincular com outro dispositivo';
+
+  @override
+  String get e2eeActionReset => 'Redefinir a criptografia';
+
+  @override
+  String get e2eeActionBackup => 'Fazer backup com a frase de recuperação';
+
+  @override
+  String get e2eeRestoreBody =>
+      'Digite as 12 palavras que você guardou ao criar sua conta.';
+
+  @override
+  String get e2eeBackupBody =>
+      'Digite sua frase de recuperação. Ela protege sua chave de criptografia para que você possa restaurá-la em um dispositivo novo. A frase nunca sai deste dispositivo.';
+
+  @override
+  String get e2eePhraseHint => '12 palavras';
+
+  @override
+  String get e2eeRestoreButton => 'Restaurar';
+
+  @override
+  String get e2eeBackupButton => 'Fazer backup';
+
+  @override
+  String get e2eeErrBadFormat =>
+      'Isso não é uma frase de recuperação. Ela tem 12 palavras.';
+
+  @override
+  String get e2eeErrWrongPhrase => 'Essa frase não corresponde a esta conta.';
+
+  @override
+  String get e2eeErrNoBackup =>
+      'Ainda não há backup. Vincule com outro dispositivo ou redefina a criptografia.';
+
+  @override
+  String get e2eeErrNotHolder =>
+      'Este dispositivo não tem sua chave de criptografia.';
+
+  @override
+  String get e2eeErrMismatch => 'Essa chave não pertence a esta conta.';
+
+  @override
+  String get e2eeErrGeneric => 'Algo deu errado. Tente de novo.';
+
+  @override
+  String get e2eeLinkTitle => 'Vincular este dispositivo';
+
+  @override
+  String get e2eeLinkBody =>
+      'Em um dispositivo onde você está conectado, abra Dispositivos, toque em Vincular um dispositivo e escaneie este código.';
+
+  @override
+  String get e2eeLinkWaiting => 'Aguardando aprovação';
+
+  @override
+  String get e2eeLinkDenied => 'O outro dispositivo recusou.';
+
+  @override
+  String get e2eeLinkExpired => 'O código expirou. Tente de novo.';
+
+  @override
+  String get e2eeKeyReadyToast =>
+      'Este dispositivo já pode ler suas conversas criptografadas.';
+
+  @override
+  String get e2eeBackupDone => 'Backup de recuperação salvo';
+
+  @override
+  String get e2eeResetTitle => 'Redefinir a criptografia?';
+
+  @override
+  String get e2eeResetBody =>
+      'Você recebe uma nova chave de criptografia. Seus contatos vão ver que sua chave mudou. As mensagens criptografadas que já estão nos seus outros dispositivos continuam legíveis lá, mas este dispositivo não conseguirá lê-las. Faça isso só se você não tiver outro dispositivo nem frase de recuperação.';
+
+  @override
+  String get e2eeResetButton => 'Redefinir a criptografia';
+
+  @override
+  String get e2eeResetDone => 'Criptografia redefinida';
+
+  @override
+  String get e2eeLinkApproverNoKey =>
+      'Este dispositivo não tem sua chave de criptografia, então não pode vincular outro.';
 }

@@ -17911,4 +17911,117 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get e2eeLockLabel => 'Chiffré de bout en bout';
+
+  @override
+  String get e2eeKeyTitle => 'Clé de chiffrement';
+
+  @override
+  String get e2eeKeyStateReady => 'Sur cet appareil';
+
+  @override
+  String get e2eeKeyStateNeedsLink => 'À associer';
+
+  @override
+  String get e2eeKeyStateWorking => 'Préparation';
+
+  @override
+  String get e2eeKeyNeedsLinkDesc =>
+      'Ton compte a déjà une clé de chiffrement sur un autre appareil. Associe cet appareil, ou restaure la clé avec ta phrase de récupération, pour utiliser les discussions chiffrées.';
+
+  @override
+  String get e2eeKeyBackedUp => 'Sauvegardée avec ta phrase de récupération';
+
+  @override
+  String get e2eeKeyNotBackedUp =>
+      'Pas de sauvegarde. Touche pour utiliser ta phrase de récupération.';
+
+  @override
+  String get e2eeActionRestore => 'Restaurer avec la phrase de récupération';
+
+  @override
+  String get e2eeActionLink => 'Associer avec un autre appareil';
+
+  @override
+  String get e2eeActionReset => 'Réinitialiser le chiffrement';
+
+  @override
+  String get e2eeActionBackup => 'Sauvegarder avec la phrase de récupération';
+
+  @override
+  String get e2eeRestoreBody =>
+      'Saisis les 12 mots que tu as notés à la création de ton compte.';
+
+  @override
+  String get e2eeBackupBody =>
+      'Saisis ta phrase de récupération. Elle protège ta clé de chiffrement pour que tu puisses la restaurer sur un nouvel appareil. La phrase ne quitte jamais cet appareil.';
+
+  @override
+  String get e2eePhraseHint => '12 mots';
+
+  @override
+  String get e2eeRestoreButton => 'Restaurer';
+
+  @override
+  String get e2eeBackupButton => 'Sauvegarder';
+
+  @override
+  String get e2eeErrBadFormat =>
+      'Ce n\'est pas une phrase de récupération. Elle compte 12 mots.';
+
+  @override
+  String get e2eeErrWrongPhrase =>
+      'Cette phrase ne correspond pas à ce compte.';
+
+  @override
+  String get e2eeErrNoBackup =>
+      'Il n\'y a pas encore de sauvegarde. Associe un autre appareil ou réinitialise le chiffrement.';
+
+  @override
+  String get e2eeErrNotHolder => 'Cet appareil n\'a pas ta clé de chiffrement.';
+
+  @override
+  String get e2eeErrMismatch => 'Cette clé n\'appartient pas à ce compte.';
+
+  @override
+  String get e2eeErrGeneric => 'Une erreur s\'est produite. Réessaie.';
+
+  @override
+  String get e2eeLinkTitle => 'Associer cet appareil';
+
+  @override
+  String get e2eeLinkBody =>
+      'Sur un appareil où tu es connecté, ouvre Appareils, touche Associer un appareil et scanne ce code.';
+
+  @override
+  String get e2eeLinkWaiting => 'En attente d\'approbation';
+
+  @override
+  String get e2eeLinkDenied => 'L\'autre appareil a refusé.';
+
+  @override
+  String get e2eeLinkExpired => 'Le code a expiré. Réessaie.';
+
+  @override
+  String get e2eeKeyReadyToast =>
+      'Cet appareil peut maintenant lire tes discussions chiffrées.';
+
+  @override
+  String get e2eeBackupDone => 'Sauvegarde de récupération enregistrée';
+
+  @override
+  String get e2eeResetTitle => 'Réinitialiser le chiffrement ?';
+
+  @override
+  String get e2eeResetBody =>
+      'Tu obtiens une nouvelle clé de chiffrement. Tes contacts verront que ta clé a changé. Les messages chiffrés déjà présents sur tes autres appareils y restent lisibles, mais cet appareil ne pourra pas les lire. Ne le fais que si tu n\'as aucun autre appareil ni phrase de récupération.';
+
+  @override
+  String get e2eeResetButton => 'Réinitialiser le chiffrement';
+
+  @override
+  String get e2eeResetDone => 'Chiffrement réinitialisé';
+
+  @override
+  String get e2eeLinkApproverNoKey =>
+      'Cet appareil n\'a pas ta clé de chiffrement, il ne peut donc pas en associer un autre.';
 }

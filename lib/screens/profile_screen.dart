@@ -10,6 +10,7 @@ import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 
+import '../e2ee/e2ee_identity.dart';
 import '../auth/auth_errors.dart';
 import '../auth/auth_service.dart';
 import '../auth/recovery_phrase.dart';
@@ -449,15 +450,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _openRecoveryPhrase() async {
     final auth = widget.auth;
     if (auth == null || auth.isChild) return;
+    final phrase = RecoveryPhrase.generate();
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         fullscreenDialog: true,
         builder: (_) => RecoveryPhraseScreen(
-          phrase: RecoveryPhrase.generate(),
+          phrase: phrase,
           mode: RecoveryGateMode.rotate,
           dismissible: true,
-          onCommit: (password, hash) =>
-              auth.setRecoveryKey(password: password, recoveryKeyHash: hash),
+          onCommit: (password, hash) async {
+            await auth.setRecoveryKey(password: password, recoveryKeyHash: hash);
+            // The server dropped the old phrase-wrapped ASK; wrap it again.
+            await E2eeIdentity.rewrapIfEnabled(
+              phrase,
+              api: auth.api,
+              userId: () => auth.session?.userId,
+            );
+          },
         ),
       ),
     );

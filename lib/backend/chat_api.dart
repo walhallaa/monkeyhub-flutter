@@ -3040,12 +3040,15 @@ class ChatApi {
     required bool approve,
     String? requestId,
     String? code,
+    Uint8List? sealedTransfer,
   }) async {
     await _cv.mutation('deviceLogin:respondToDeviceLoginRequest', {
       'callerId': callerId,
       'approve': approve,
       'requestId': ?requestId,
       'codeHash': ?(code == null ? null : sha256Hash(code)),
+      // E2EE device link: HPKE-sealed {ASK, AK}, opaque to the server.
+      if (sealedTransfer != null) 'sealedTransfer': E2eeWire.bytes(sealedTransfer),
     });
   }
 
@@ -3506,6 +3509,90 @@ class ChatApi {
     });
   }
 
+  /// The caller's own recovery state: the public ASK and the phrase-wrapped
+  /// blobs (null until a device backed them up). Null when there is no account.
+  Future<E2eeAccountRecovery?> e2eeAccountRecovery() async {
+    final res = await _cv.query('e2ee:myAccount', const {});
+    if (res is! Map) return null;
+    final ask = E2eeWire.readBytes(res['askPublic']);
+    if (ask == null) return null;
+    return E2eeAccountRecovery(
+      askPublic: ask,
+      askVersion: E2eeWire.readInt(res['askVersion'], 1),
+      wrappedAsk: E2eeWire.readBytes(res['phraseWrappedAsk']),
+      wrappedAk: E2eeWire.readBytes(res['phraseWrappedAk']),
+    );
+  }
+
+  /// Stores the phrase-wrapped ASK/AK. [recoveryKeyHash] proves the caller
+  /// holds the phrase that authorises password reset (a wrong one throws
+  /// [ServerRefusal] `E2EE_BAD_PHRASE`).
+  Future<void> e2eeSetPhraseBackup({
+    required String recoveryKeyHash,
+    required Uint8List wrappedAsk,
+    Uint8List? wrappedAk,
+  }) async {
+    await _cv.mutation('e2ee:setPhraseBackup', {
+      'recoveryKeyHash': recoveryKeyHash,
+      'wrappedAsk': E2eeWire.bytes(wrappedAsk),
+      if (wrappedAk != null) 'wrappedAk': E2eeWire.bytes(wrappedAk),
+    });
+  }
+
+  /// "Reset encryption": the account gets a new signing key; every device row
+  /// of this user is revoked server side and registers again.
+  Future<void> e2eeResetAccount(Uint8List askPublic) async {
+    await _cv.mutation('e2ee:resetAccount', {
+      'askPublic': E2eeWire.bytes(askPublic),
+    });
+  }
+
+  /// A device-link request from this signed-in device (design 8.2).
+  Future<({String requestId, DateTime expiresAt})> e2eeCreateLinkRequest({
+    required String deviceInfo,
+    required Uint8List hpkePublic,
+    required Uint8List nonce,
+  }) async {
+    final res = await _cv.mutation('deviceLogin:createLinkRequest', {
+      'deviceInfo': deviceInfo,
+      'newDeviceHpkePublic': E2eeWire.bytes(hpkePublic),
+      'newDeviceNonce': E2eeWire.bytes(nonce),
+    }) as Map;
+    return (
+      requestId: res['requestId'] as String,
+      expiresAt: DateTime.fromMillisecondsSinceEpoch(
+        E2eeWire.readInt(res['expiresAt']),
+      ),
+    );
+  }
+
+  /// Live status of a link request: `pending`, `approved` (with the sealed
+  /// transfer), `denied`, `expired`, `consumed` or `invalid`. Returns the
+  /// cancel function.
+  Future<void Function()> e2eeSubscribeLinkTransfer({
+    required String requestId,
+    required void Function(String status, Uint8List? sealedTransfer) onData,
+    void Function(Object error)? onError,
+  }) async {
+    final sub = await _cv.subscribe(
+      'deviceLogin:getLinkTransfer',
+      {'requestId': requestId},
+      onData: (data) {
+        final map = (data as Map?)?.cast<String, dynamic>();
+        onData(
+          (map?['status'] as String?) ?? 'invalid',
+          E2eeWire.readBytes(map?['sealedTransfer']),
+        );
+      },
+      onError: onError,
+    );
+    return sub.cancel;
+  }
+
+  Future<void> e2eeFinishLink(String requestId) async {
+    await _cv.mutation('deviceLogin:finishLinkRequest', {'requestId': requestId});
+  }
+
   /// Registers this install's device (or refills its key packages). Returns
   /// the server id of the device row and how many regular packages remain.
   Future<({String deviceKeyId, int remaining})> e2eeRegisterDevice({
@@ -3658,6 +3745,58 @@ class ChatApi {
             ),
       ],
     );
+  }
+
+  /// The leaf indexes a member must remove next (`e2ee.pendingLeaves`), at the
+  /// group's current epoch. Null when the group is unknown to the caller.
+  Future<({int epoch, List<int> leafIndexes})?> e2eePendingLeaves(
+    String groupId,
+  ) async {
+    final res = await _cv.query('e2ee:pendingLeaves', {'groupId': groupId});
+    if (res is! Map) return null;
+    return (
+      epoch: E2eeWire.readInt(res['epoch']),
+      leafIndexes: [
+        for (final i in (res['leafIndexes'] as List?) ?? const [])
+          E2eeWire.readInt(i),
+      ],
+    );
+  }
+
+  /// `e2ee.commit`: posts a member's commit (adds and/or removals) with the
+  /// GroupInfo of the epoch it creates. [epoch] is the epoch the commit was
+  /// made on; a stale one throws `E2EE_EPOCH_STALE` (fetch commits, redo).
+  /// Returns the group's new epoch.
+  Future<int> e2eeCommit({
+    required String groupId,
+    required int epoch,
+    required String senderDeviceKeyId,
+    required Uint8List commit,
+    required Uint8List groupInfo,
+    required List<({String deviceKeyId, int leafIndex})> addLeaves,
+    required List<int> removeLeafIndexes,
+    required List<({String targetDeviceKeyId, Uint8List welcome})> welcomes,
+  }) async {
+    final res = await _cv.mutation('e2ee:commit', {
+      'groupId': groupId,
+      'epoch': epoch,
+      'senderDeviceKeyId': senderDeviceKeyId,
+      'commit': E2eeWire.bytes(commit),
+      'groupInfo': E2eeWire.bytes(groupInfo),
+      'addLeaves': [
+        for (final l in addLeaves)
+          {'deviceKeyId': l.deviceKeyId, 'leafIndex': l.leafIndex},
+      ],
+      'removeLeafIndexes': removeLeafIndexes,
+      'welcomes': [
+        for (final w in welcomes)
+          {
+            'targetDeviceKeyId': w.targetDeviceKeyId,
+            'welcome': E2eeWire.bytes(w.welcome),
+          },
+      ],
+    }) as Map;
+    return E2eeWire.readInt(res['epoch']);
   }
 
   /// Consumes this install's pending welcomes (the server deletes them).

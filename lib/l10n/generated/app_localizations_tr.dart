@@ -17598,4 +17598,116 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get e2eeLockLabel => 'Uçtan uca şifreli';
+
+  @override
+  String get e2eeKeyTitle => 'Şifreleme anahtarı';
+
+  @override
+  String get e2eeKeyStateReady => 'Bu cihazda';
+
+  @override
+  String get e2eeKeyStateNeedsLink => 'Bağlanması gerekiyor';
+
+  @override
+  String get e2eeKeyStateWorking => 'Hazırlanıyor';
+
+  @override
+  String get e2eeKeyNeedsLinkDesc =>
+      'Hesabında başka bir cihazda zaten bir şifreleme anahtarı var. Şifreli sohbetleri kullanmak için bu cihazı bağla ya da anahtarı kurtarma ifadenle geri yükle.';
+
+  @override
+  String get e2eeKeyBackedUp => 'Kurtarma ifadenle yedeklendi';
+
+  @override
+  String get e2eeKeyNotBackedUp =>
+      'Yedeklenmedi. Kurtarma ifadeni kullanmak için dokun.';
+
+  @override
+  String get e2eeActionRestore => 'Kurtarma ifadesiyle geri yükle';
+
+  @override
+  String get e2eeActionLink => 'Başka bir cihazla bağla';
+
+  @override
+  String get e2eeActionReset => 'Şifrelemeyi sıfırla';
+
+  @override
+  String get e2eeActionBackup => 'Kurtarma ifadesiyle yedekle';
+
+  @override
+  String get e2eeRestoreBody =>
+      'Hesabını oluştururken kaydettiğin 12 kelimeyi gir.';
+
+  @override
+  String get e2eeBackupBody =>
+      'Kurtarma ifadeni gir. Şifreleme anahtarını korur ve yeni bir cihazda geri yüklemeni sağlar. İfade bu cihazdan hiç çıkmaz.';
+
+  @override
+  String get e2eePhraseHint => '12 kelime';
+
+  @override
+  String get e2eeRestoreButton => 'Geri yükle';
+
+  @override
+  String get e2eeBackupButton => 'Yedekle';
+
+  @override
+  String get e2eeErrBadFormat =>
+      'Bu bir kurtarma ifadesi değil. 12 kelimeden oluşur.';
+
+  @override
+  String get e2eeErrWrongPhrase => 'Bu ifade bu hesapla eşleşmiyor.';
+
+  @override
+  String get e2eeErrNoBackup =>
+      'Henüz yedek yok. Başka bir cihazla bağla ya da şifrelemeyi sıfırla.';
+
+  @override
+  String get e2eeErrNotHolder => 'Bu cihazda şifreleme anahtarın yok.';
+
+  @override
+  String get e2eeErrMismatch => 'Bu anahtar bu hesaba ait değil.';
+
+  @override
+  String get e2eeErrGeneric => 'Bir şeyler ters gitti. Tekrar dene.';
+
+  @override
+  String get e2eeLinkTitle => 'Bu cihazı bağla';
+
+  @override
+  String get e2eeLinkBody =>
+      'Oturum açtığın bir cihazda Cihazlar\'ı aç, Cihaz bağla\'ya dokun ve bu kodu tara.';
+
+  @override
+  String get e2eeLinkWaiting => 'Onay bekleniyor';
+
+  @override
+  String get e2eeLinkDenied => 'Diğer cihaz reddetti.';
+
+  @override
+  String get e2eeLinkExpired => 'Kodun süresi doldu. Tekrar dene.';
+
+  @override
+  String get e2eeKeyReadyToast =>
+      'Bu cihaz artık şifreli sohbetlerini okuyabilir.';
+
+  @override
+  String get e2eeBackupDone => 'Kurtarma yedeği kaydedildi';
+
+  @override
+  String get e2eeResetTitle => 'Şifreleme sıfırlansın mı?';
+
+  @override
+  String get e2eeResetBody =>
+      'Yeni bir şifreleme anahtarı alırsın. Kişilerin anahtarının değiştiğini görür. Diğer cihazlarındaki şifreli mesajlar orada okunabilir kalır ama bu cihaz onları okuyamaz. Bunu yalnızca başka cihazın ve kurtarma ifaden yoksa yap.';
+
+  @override
+  String get e2eeResetButton => 'Şifrelemeyi sıfırla';
+
+  @override
+  String get e2eeResetDone => 'Şifreleme sıfırlandı';
+
+  @override
+  String get e2eeLinkApproverNoKey =>
+      'Bu cihazda şifreleme anahtarın yok, bu yüzden başka bir cihazı bağlayamaz.';
 }

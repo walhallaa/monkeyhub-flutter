@@ -401,6 +401,21 @@ class E2ee {
     leafIndices: leafIndices,
   );
 
+  /// ONE commit that removes [leafIndices] and adds [keyPackages] (group
+  /// maintenance). Removals apply first. Pending until merged or discarded;
+  /// [E2eeCommit.groupInfo] is the GroupInfo to post with it.
+  Future<E2eeCommit> changeMembers({
+    required Uint8List groupId,
+    required List<int> leafIndices,
+    required List<Uint8List> keyPackages,
+    required List<E2eePinnedAsk> pins,
+  }) async => (await _open()).changeMembers(
+    groupId: groupId,
+    leafIndices: leafIndices,
+    keyPackages: keyPackages,
+    pinned: pins,
+  );
+
   Future<E2eeCommit> selfUpdate(Uint8List groupId) async =>
       (await _open()).selfUpdate(groupId: groupId);
 

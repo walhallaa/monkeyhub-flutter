@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../backend/chat_api.dart';
 import '../data/settings_store.dart';
+import '../e2ee/e2ee_identity.dart';
 import '../main.dart' show rootNavigatorKey;
 import '../screens/recovery_phrase_screen.dart';
 import 'auth_service.dart';
@@ -80,19 +81,27 @@ class RecoveryGate {
       // No navigator yet — leave the latch unset so the next trigger retries.
       if (nav == null) return;
 
+      final phrase = RecoveryPhrase.generate();
       final saved = await nav.push<bool>(
         MaterialPageRoute(
           fullscreenDialog: true,
           builder: (_) => RecoveryPhraseScreen(
-            phrase: RecoveryPhrase.generate(),
+            phrase: phrase,
             mode: RecoveryGateMode.repair,
             dismissible: !rotating,
             // Present only on the post-reset path, where the user set a new
             // password seconds ago. Consumed once, so a later gate in the same
             // session asks properly.
             knownPassword: auth.consumePendingRotationPassword(),
-            onCommit: (password, hash) =>
-                auth.setRecoveryKey(password: password, recoveryKeyHash: hash),
+            onCommit: (password, hash) async {
+              await auth.setRecoveryKey(password: password, recoveryKeyHash: hash);
+              // The server dropped the old phrase-wrapped ASK; wrap it again.
+              await E2eeIdentity.rewrapIfEnabled(
+                phrase,
+                api: api,
+                userId: () => auth.session?.userId,
+              );
+            },
           ),
         ),
       );

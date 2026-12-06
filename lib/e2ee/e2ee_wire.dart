@@ -233,3 +233,22 @@ class E2eePayload {
     );
   }
 }
+
+/// The caller's account row as recovery sees it (`e2ee:myAccount`).
+class E2eeAccountRecovery {
+  const E2eeAccountRecovery({
+    required this.askPublic,
+    required this.askVersion,
+    this.wrappedAsk,
+    this.wrappedAk,
+  });
+
+  final Uint8List askPublic;
+  final int askVersion;
+
+  /// ASK/AK wrapped under the recovery phrase, null until a device backed up.
+  final Uint8List? wrappedAsk;
+  final Uint8List? wrappedAk;
+
+  bool get hasPhraseBackup => wrappedAsk != null;
+}

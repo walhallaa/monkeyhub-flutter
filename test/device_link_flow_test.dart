@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_secure_storage_platform_interface/flutter_secure_storage_platform_interface.dart';
@@ -36,6 +38,7 @@ class _Api extends Fake implements ChatApi {
     required bool approve,
     String? requestId,
     String? code,
+    Uint8List? sealedTransfer,
   }) async {
     if (failRespond) throw StateError('boom');
     responses.add(approve);

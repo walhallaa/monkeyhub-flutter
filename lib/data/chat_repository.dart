@@ -210,6 +210,10 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     );
   }
 
+  /// The encryption service while Encrypted DMs is on (Privacy settings reads
+  /// its key state and offers restore, link and reset), else null.
+  E2eeService? get e2eeService => _e2ee;
+
   late final E2eeRows _e2eeRows = E2eeRows(
     service: () => _e2ee,
     couldntDecrypt: () => appLabels().e2eeCouldntDecrypt,

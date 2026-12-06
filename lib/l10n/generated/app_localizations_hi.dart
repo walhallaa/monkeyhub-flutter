@@ -17647,4 +17647,117 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get e2eeLockLabel => 'एंड-टू-एंड एन्क्रिप्टेड';
+
+  @override
+  String get e2eeKeyTitle => 'एन्क्रिप्शन कुंजी';
+
+  @override
+  String get e2eeKeyStateReady => 'इस डिवाइस पर';
+
+  @override
+  String get e2eeKeyStateNeedsLink => 'लिंक करना ज़रूरी है';
+
+  @override
+  String get e2eeKeyStateWorking => 'तैयार हो रहा है';
+
+  @override
+  String get e2eeKeyNeedsLinkDesc =>
+      'आपके खाते की एन्क्रिप्शन कुंजी किसी दूसरे डिवाइस पर है। एन्क्रिप्टेड चैट इस्तेमाल करने के लिए इस डिवाइस को लिंक करें, या रिकवरी वाक्यांश से कुंजी वापस लाएँ।';
+
+  @override
+  String get e2eeKeyBackedUp => 'रिकवरी वाक्यांश से बैकअप लिया गया';
+
+  @override
+  String get e2eeKeyNotBackedUp =>
+      'बैकअप नहीं है। अपना रिकवरी वाक्यांश इस्तेमाल करने के लिए टैप करें।';
+
+  @override
+  String get e2eeActionRestore => 'रिकवरी वाक्यांश से वापस लाएँ';
+
+  @override
+  String get e2eeActionLink => 'दूसरे डिवाइस से लिंक करें';
+
+  @override
+  String get e2eeActionReset => 'एन्क्रिप्शन रीसेट करें';
+
+  @override
+  String get e2eeActionBackup => 'रिकवरी वाक्यांश से बैकअप लें';
+
+  @override
+  String get e2eeRestoreBody =>
+      'खाता बनाते समय आपने जो 12 शब्द सहेजे थे, वे दर्ज करें।';
+
+  @override
+  String get e2eeBackupBody =>
+      'अपना रिकवरी वाक्यांश दर्ज करें। यह आपकी एन्क्रिप्शन कुंजी की सुरक्षा करता है ताकि आप उसे नए डिवाइस पर वापस ला सकें। वाक्यांश इस डिवाइस से बाहर कभी नहीं जाता।';
+
+  @override
+  String get e2eePhraseHint => '12 शब्द';
+
+  @override
+  String get e2eeRestoreButton => 'वापस लाएँ';
+
+  @override
+  String get e2eeBackupButton => 'बैकअप लें';
+
+  @override
+  String get e2eeErrBadFormat =>
+      'यह रिकवरी वाक्यांश नहीं है। इसमें 12 शब्द होते हैं।';
+
+  @override
+  String get e2eeErrWrongPhrase => 'यह वाक्यांश इस खाते से मेल नहीं खाता।';
+
+  @override
+  String get e2eeErrNoBackup =>
+      'अभी कोई बैकअप नहीं है। दूसरे डिवाइस से लिंक करें या एन्क्रिप्शन रीसेट करें।';
+
+  @override
+  String get e2eeErrNotHolder => 'इस डिवाइस पर आपकी एन्क्रिप्शन कुंजी नहीं है।';
+
+  @override
+  String get e2eeErrMismatch => 'यह कुंजी इस खाते की नहीं है।';
+
+  @override
+  String get e2eeErrGeneric => 'कुछ गड़बड़ हो गई। फिर से कोशिश करें।';
+
+  @override
+  String get e2eeLinkTitle => 'इस डिवाइस को लिंक करें';
+
+  @override
+  String get e2eeLinkBody =>
+      'जिस डिवाइस में आप साइन इन हैं, वहाँ डिवाइस खोलें, डिवाइस लिंक करें पर टैप करें और यह कोड स्कैन करें।';
+
+  @override
+  String get e2eeLinkWaiting => 'मंज़ूरी का इंतज़ार है';
+
+  @override
+  String get e2eeLinkDenied => 'दूसरे डिवाइस ने मना कर दिया।';
+
+  @override
+  String get e2eeLinkExpired =>
+      'कोड की समय सीमा खत्म हो गई। फिर से कोशिश करें।';
+
+  @override
+  String get e2eeKeyReadyToast =>
+      'अब यह डिवाइस आपकी एन्क्रिप्टेड चैट पढ़ सकता है।';
+
+  @override
+  String get e2eeBackupDone => 'रिकवरी बैकअप सहेजा गया';
+
+  @override
+  String get e2eeResetTitle => 'एन्क्रिप्शन रीसेट करें?';
+
+  @override
+  String get e2eeResetBody =>
+      'आपको नई एन्क्रिप्शन कुंजी मिलेगी। आपके संपर्कों को दिखेगा कि आपकी कुंजी बदल गई है। आपके दूसरे डिवाइस पर पहले से मौजूद एन्क्रिप्टेड संदेश वहाँ पढ़े जा सकेंगे, पर यह डिवाइस उन्हें नहीं पढ़ पाएगा। यह तभी करें जब आपके पास कोई दूसरा डिवाइस और रिकवरी वाक्यांश दोनों न हों।';
+
+  @override
+  String get e2eeResetButton => 'एन्क्रिप्शन रीसेट करें';
+
+  @override
+  String get e2eeResetDone => 'एन्क्रिप्शन रीसेट हो गया';
+
+  @override
+  String get e2eeLinkApproverNoKey =>
+      'इस डिवाइस पर आपकी एन्क्रिप्शन कुंजी नहीं है, इसलिए यह दूसरे डिवाइस को लिंक नहीं कर सकता।';
 }

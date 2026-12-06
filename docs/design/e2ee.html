@@ -440,6 +440,15 @@ become a full E2EE device.</li>
 <li>Recovery-phrase path: no other device, so derive the wrap key from the phrase and unwrap ASK and AK from
 <code>e2eeAccounts</code>.</li>
 </ol>
+<p><b>As built (2026-12-06, <code>lib/e2ee/e2ee_identity.dart</code>).</b> A device that is already signed in but holds no ASK
+(<code>needsLink</code>) posts its HPKE key and nonce with <code>deviceLogin.createLinkRequest</code> (a <code>linkOnly</code> row of the same table, never
+exchangeable for a session) and shows <code>monkeyhub://devicelogin?r=&hellip;&amp;k=&lt;hpke hex&gt;&amp;n=&lt;nonce hex&gt;</code>. The approving
+device scans it (the existing scan screen), seals {ASK, AK} with <code>seal_signal</code> to <code>k</code> under the aad
+<code>"mh-device-link-v1" 0x00 requestId 0x00 nonce</code> and posts it with the approval. The new device opens it with <code>open_signal</code>
+pinned to the account's public ASK, checks the sender is the same user and that the secret matches the account's public ASK
+<i>before writing anything</i>, installs it, re-issues its own credential and resumes first run. A signed-out QR login can carry
+the same key and nonce (the backend returns the blob from <code>exchangeDeviceLoginRequest</code>); no client sends them yet.
+The 6-digit code never transfers keys, as written above.</p>
 <h3>8.3 Creating a room or a DM</h3>
 <p>The creator claims one key package per member device (<code>claimKeyPackages</code>: 1 read + 1 delete each, using
 the last-resort package when a device has run out), verifies each credential against that user's pinned ASK, builds
@@ -678,6 +687,11 @@ joins the current epoch by external commit (batched by 25, most recent first).</
 plainly: AK plus a server dump gives history, the same model as WhatsApp's and Matrix's backups.</li>
 <li><b>Children</b> have no recovery phrase: AK and ASK come only by device link from an existing device, or the
 guardian re-pairs. If a child loses every device, that child's old encrypted history is gone; the pairing UI says so.</li>
+<li><b>As built:</b> the app's existing 12-word recovery phrase is the root, not a second phrase. A device that holds the ASK wraps ASK and AK
+under HKDF(phrase) (<code>mh_crypto::archive</code>) and stores both with <code>e2ee.setPhraseBackup</code>, which also receives the phrase's reset hash and
+compares it with the user row, so only the real phrase can plant a blob. The phrase is never stored on the device, so the backup happens when the user
+types it (Privacy, "Back up with recovery phrase") or when it is rotated (profile or the recovery gate re-wraps right after <code>auth.setRecoveryKey</code>,
+which drops the blobs of the spent phrase). Legacy freehand phrases cannot derive a key: they rotate first.</li>
 <li><b>Lost everything, no phrase:</b> account reset. A new ASK means a changed safety number in every chat and no old
 history. This is the honest cost of the server not being able to recover it.</li>
 </ul>
@@ -763,6 +777,13 @@ an account with 50 to 100 sessions is deleted or signs out everywhere; the budge
 <code>editEncrypted</code>: 1 message, 1 room, 1 group, 1 session, 1 device, 1 leaf range read; 1 write; no push, no card change.
 Transcript reads (<code>list</code>, <code>listBefore</code>, <code>listAfter</code>, <code>listAround</code>, <code>getThreadPage</code>, pins, bookmarks, shared-content tabs): a page with no ciphertext row pays nothing. Otherwise one <code>e2eeDevices.by_user_device</code> probe per query run (the session row is already in the read set via the auth wrapper), memoized across rows; a caller that cannot decrypt adds one <code>userDevices</code> probe for its locale. Per-recipient re-runs are unchanged. Idle cost: 0 (no new cron, no new subscription, no new index).
 Message push for a ciphertext row: the same reads as a plaintext push (<code>getMemberIds</code>, the alert targets), one AES-GCM per device, and no body building; the base64 <code>ct</code> rides in the sealed envelope only when it is &le; 1800 bytes, otherwise <code>fetch: "1"</code>.</p>
+<p><b>Recovery and device link (2026-12-06, counted from the code paths; <code>e2ee.ts</code>, <code>deviceLogin.ts</code>, <code>e2eeCore.clearPhraseBackup</code>):</b>
+every action here is a person at a settings screen, never fan-out, and none adds a subscription except the new device's own 3-minute subscription to its link row.
+<code>setPhraseBackup</code>: 3 reads (account, user, throttle row), 1 patch (+1 throttle write on a wrong hash). <code>myAccount</code> (restore, "is it backed up"): 1 read, one-shot.
+<code>resetAccount</code>: 1 account read, 1 patch, 1 range read of the user's live devices (at most 40), and a revoke per live device (1 patch plus cleanup inside the shared 400-write inline budget; the rest spills to <code>e2eeJobs.finishRevoke</code>). Once per account, by hand.
+<code>createLinkRequest</code>: 1 throttle read+write (20 per hour per user), the live-count probe (at most 1001 index rows, the same probe the signed-out QR login already pays), 1 code-clash probe, 1 insert.
+<code>respondToDeviceLoginRequest</code> with a sealed transfer: unchanged reads, the same single patch now carrying up to 4 KB. <code>getLinkTransfer</code> (subscribed 3 minutes at most): 1 row read per change, 2 changes. <code>finishLinkRequest</code>: 1 read, 1 patch.
+<code>auth.setRecoveryKey</code> gains <code>clearPhraseBackup</code>: 1 indexed read, a patch only when a backup existed. Re-runs per recipient: none (no table any other user reads changes). Idle cost: 0 (no cron, no index; link rows ride the existing 3-minute sweep).</p>
 <p>The VPS budget (2 Ampere cores, shared) is unaffected: the server does no MLS work, and AES-GCM per push is noise
 next to the APNs round trip.</p>
 
@@ -912,6 +933,13 @@ Device revoke cleanup shares a per-mutation inline write budget and spills to a 
 (6) Gate order of <code>sendEncrypted</code>: shared <code>guardOutgoing</code> (membership, posting policy, child guard, DM blocks), then room E2EE, active group = <code>mlsGroupId</code>, <code>epoch</code> equal, no pending removals, and the calling session's install holds a live leaf. <code>ct</code> is capped at 32 KiB (a page of 200 rows must stay far under Convex's 8 MiB read limit). Timed deletion of ciphertext is phase 2, so vanish cannot be switched on in an E2EE room and a send into one is refused.
 (7) Push: a message push for a ciphertext row never carries text. Every device gets a generic localized "New message" and no <code>plain</code> seed; only a device with a push key also gets <code>ct</code> (base64), <code>mlsGroupId</code>, <code>epoch</code> and <code>e2ee</code> inside the sealed envelope, or <code>fetch: "1"</code> when the ciphertext would not fit (the ct is dropped whole, never truncated).
 (8) Server readers of <code>content</code> treat a ciphertext row as having none: reports freeze "[end-to-end encrypted message]" and attach no blob, staff tools say the same and withhold the blob URL, reaction pushes fall back to "reacted to your message", the hasLink backfill skips them. Search, translation, AI companions and export read no message content on the server (checked), so they needed nothing; account merge and deletion needed no change because nothing new references an id.</li>
+<li><b>2026-12-06</b> Recovery and device link, choices (additive; no build in the field can break):
+(1) The existing 12-word phrase is the root; no second phrase. Wrap key = HKDF(canonical phrase) as in <code>archive.rs</code>; ASK and AK are wrapped into the <code>e2eeAccounts</code> fields §6 already names (no new table). The AK is 32 random bytes from the OS CSPRNG in Dart, created together with the ASK on first run (lazily at backup for accounts that predate it), kept in the keystore meta <code>app.archiveKey.v1</code>.
+(2) The server verifies the phrase before storing a blob: <code>setPhraseBackup</code> takes the phrase's SHA-256 reset hash and compares it with <code>users.recoveryKeyHash</code> on the recovery throttle bucket (a wrong hash is a refusal so the failure count persists). Without this any session could plant a blob under a phrase the owner does not hold. A rotation drops the old blobs (<code>auth.setRecoveryKey</code>), because a spent phrase must not keep guarding the ASK; the holder re-wraps at once.
+(3) Restore needs no server verification: AEAD fails on a wrong phrase, and the recovered secret must equal the account's public ASK before anything is persisted. Offline guessing is infeasible (132 bits).
+(4) Device link extends the QR row instead of adding a table: <code>linkOnly</code> (new boolean) marks a request from an already signed-in device so it can never mint a session; sealed blob cap 4 KB; per-user throttle 20 requests per hour. The blob is opened with the existing <code>open_signal</code> (HPKE plus a credential chain to the pinned ASK), so no new crypto primitive was needed. The new device reads the blob through an authed query that only the approving user can pass.
+(5) Reset: <code>e2ee.resetAccount</code> replaces the ASK, bumps <code>askVersion</code>, stamps <code>resetAt</code>, drops the phrase blobs and revokes every live device row of the user (their credentials chain to the old key); each device registers again on its next start. A session is the only proof required, the same bar as every other account setting, so a stolen session can reset: it is visible to peers as a key change once §15 safety numbers ship, and key transparency (phase 3) is the real answer. The UI puts it behind a destructive confirm and offers it last.
+(6) <code>needsLink</code> now has three exits (restore, link, reset), all ending in <code>E2eeService.resumeAfterIdentity</code>, which re-runs first run; a credential from an older key is always re-issued on install.
 </ul>
 
 </div>

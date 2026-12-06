@@ -17717,4 +17717,117 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get e2eeLockLabel => 'End-to-end-krypterad';
+
+  @override
+  String get e2eeKeyTitle => 'Krypteringsnyckel';
+
+  @override
+  String get e2eeKeyStateReady => 'På den här enheten';
+
+  @override
+  String get e2eeKeyStateNeedsLink => 'Behöver länkas';
+
+  @override
+  String get e2eeKeyStateWorking => 'Förbereder';
+
+  @override
+  String get e2eeKeyNeedsLinkDesc =>
+      'Ditt konto har redan en krypteringsnyckel på en annan enhet. Länka den här enheten, eller återställ nyckeln med din återställningsfras, för att använda krypterade chattar.';
+
+  @override
+  String get e2eeKeyBackedUp => 'Säkerhetskopierad med din återställningsfras';
+
+  @override
+  String get e2eeKeyNotBackedUp =>
+      'Inte säkerhetskopierad. Tryck för att använda din återställningsfras.';
+
+  @override
+  String get e2eeActionRestore => 'Återställ med återställningsfras';
+
+  @override
+  String get e2eeActionLink => 'Länka med en annan enhet';
+
+  @override
+  String get e2eeActionReset => 'Återställ krypteringen';
+
+  @override
+  String get e2eeActionBackup => 'Säkerhetskopiera med återställningsfras';
+
+  @override
+  String get e2eeRestoreBody =>
+      'Skriv de 12 orden du sparade när du skapade ditt konto.';
+
+  @override
+  String get e2eeBackupBody =>
+      'Skriv din återställningsfras. Den skyddar din krypteringsnyckel så att du kan återställa den på en ny enhet. Frasen lämnar aldrig den här enheten.';
+
+  @override
+  String get e2eePhraseHint => '12 ord';
+
+  @override
+  String get e2eeRestoreButton => 'Återställ';
+
+  @override
+  String get e2eeBackupButton => 'Säkerhetskopiera';
+
+  @override
+  String get e2eeErrBadFormat =>
+      'Det där är ingen återställningsfras. Den har 12 ord.';
+
+  @override
+  String get e2eeErrWrongPhrase => 'Frasen matchar inte det här kontot.';
+
+  @override
+  String get e2eeErrNoBackup =>
+      'Det finns ingen säkerhetskopia än. Länka med en annan enhet eller återställ krypteringen.';
+
+  @override
+  String get e2eeErrNotHolder =>
+      'Den här enheten har inte din krypteringsnyckel.';
+
+  @override
+  String get e2eeErrMismatch => 'Nyckeln tillhör inte det här kontot.';
+
+  @override
+  String get e2eeErrGeneric => 'Något gick fel. Försök igen.';
+
+  @override
+  String get e2eeLinkTitle => 'Länka den här enheten';
+
+  @override
+  String get e2eeLinkBody =>
+      'Öppna Enheter på en enhet där du är inloggad, tryck på Länka en enhet och skanna den här koden.';
+
+  @override
+  String get e2eeLinkWaiting => 'Väntar på godkännande';
+
+  @override
+  String get e2eeLinkDenied => 'Den andra enheten avvisade.';
+
+  @override
+  String get e2eeLinkExpired => 'Koden har gått ut. Försök igen.';
+
+  @override
+  String get e2eeKeyReadyToast =>
+      'Den här enheten kan nu läsa dina krypterade chattar.';
+
+  @override
+  String get e2eeBackupDone => 'Säkerhetskopia sparad';
+
+  @override
+  String get e2eeResetTitle => 'Återställa krypteringen?';
+
+  @override
+  String get e2eeResetBody =>
+      'Du får en ny krypteringsnyckel. Dina kontakter ser att din nyckel har ändrats. Krypterade meddelanden som redan finns på dina andra enheter går fortfarande att läsa där, men den här enheten kan inte läsa dem. Gör det här bara om du inte har någon annan enhet och ingen återställningsfras.';
+
+  @override
+  String get e2eeResetButton => 'Återställ krypteringen';
+
+  @override
+  String get e2eeResetDone => 'Krypteringen återställd';
+
+  @override
+  String get e2eeLinkApproverNoKey =>
+      'Den här enheten har inte din krypteringsnyckel och kan därför inte länka en annan.';
 }

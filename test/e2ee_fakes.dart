@@ -18,7 +18,18 @@ class FakeE2ee extends Fake implements E2ee {
   Uint8List? ask;
   Uint8List? credential;
   final calls = <String>[];
-  final groups = <String, ({int epoch, List<List<int>> sigs})>{};
+  /// `sigs[i]` is leaf i's device signature key, null for a blank leaf.
+  final groups = <String, ({int epoch, List<List<int>?> sigs})>{};
+
+  /// A commit this fake staged and has not merged or discarded yet.
+  final pending = <String, ({List<int> removes, List<List<int>> adds, bool welcome})>{};
+
+  /// Every `processCommit` the fake applied, as the epoch it produced.
+  final applied = <int>[];
+
+  /// Epochs for which `processCommit` reports `selfRemoved`.
+  final selfRemovedAt = <int>{};
+
   final meta = <String, Uint8List>{};
   int decryptCalls = 0;
 
@@ -113,7 +124,7 @@ class FakeE2ee extends Fake implements E2ee {
   @override
   Future<void> createGroup(Uint8List groupId, {required int suite}) async {
     _hit('createGroup');
-    groups[hexOf(groupId)] = (epoch: 0, sigs: [self]);
+    groups[hexOf(groupId)] = (epoch: 0, sigs: <List<int>?>[self]);
   }
 
   @override
@@ -129,20 +140,88 @@ class FakeE2ee extends Fake implements E2ee {
     required List<E2eePinnedAsk> pins,
   }) async {
     _hit('addMembers');
-    final g = groups[hexOf(groupId)]!;
-    groups[hexOf(groupId)] = (epoch: g.epoch, sigs: [...g.sigs, ...keyPackages]);
-    return E2eeCommit(
-      commit: Uint8List.fromList([6]),
-      welcome: Uint8List.fromList([2, 2]),
-      epochBefore: 0,
+    return changeMembers(
+      groupId: groupId,
+      leafIndices: const [],
+      keyPackages: keyPackages,
+      pins: pins,
     );
   }
+
+  @override
+  Future<E2eeCommit> changeMembers({
+    required Uint8List groupId,
+    required List<int> leafIndices,
+    required List<Uint8List> keyPackages,
+    required List<E2eePinnedAsk> pins,
+  }) async {
+    _hit('changeMembers');
+    final g = groups[hexOf(groupId)]!;
+    pending[hexOf(groupId)] = (
+      removes: leafIndices,
+      adds: [for (final k in keyPackages) k.toList()],
+      welcome: keyPackages.isNotEmpty,
+    );
+    lastChange = (removes: leafIndices, adds: keyPackages.length);
+    return E2eeCommit(
+      commit: Uint8List.fromList([6]),
+      welcome: keyPackages.isEmpty ? null : Uint8List.fromList([2, 2]),
+      epochBefore: g.epoch,
+      groupInfo: Uint8List.fromList([1, 2, 3]),
+    );
+  }
+
+  ({List<int> removes, int adds})? lastChange;
+
+  @override
+  Future<void> discardPendingCommit(Uint8List groupId) async {
+    _hit('discardPendingCommit');
+    pending.remove(hexOf(groupId));
+  }
+
+  @override
+  Future<E2eeCommitApplied> processCommit({
+    required Uint8List groupId,
+    required Uint8List commit,
+    required List<E2eePinnedAsk> pins,
+  }) async {
+    _hit('processCommit');
+    // commit = [0xC0, newEpoch, selfRemoved]
+    final g = groups[hexOf(groupId)]!;
+    final next = commit[1];
+    if (next != g.epoch + 1) throw Exception('commit out of order');
+    groups[hexOf(groupId)] = (epoch: next, sigs: g.sigs);
+    applied.add(next);
+    return E2eeCommitApplied(
+      newEpoch: next,
+      added: const [],
+      removed: const [],
+      selfRemoved: selfRemovedAt.contains(next),
+    );
+  }
+
+  static Uint8List commitFor(int epoch) => Uint8List.fromList([0xC0, epoch, 0]);
 
   @override
   Future<int> mergePendingCommit(Uint8List groupId) async {
     _hit('mergePendingCommit');
     final g = groups[hexOf(groupId)]!;
-    groups[hexOf(groupId)] = (epoch: g.epoch + 1, sigs: g.sigs);
+    final p = pending.remove(hexOf(groupId));
+    final sigs = [...g.sigs];
+    if (p != null) {
+      for (final r in p.removes) {
+        if (r < sigs.length) sigs[r] = null;
+      }
+      for (final a in p.adds) {
+        final free = sigs.indexOf(null);
+        if (free >= 0) {
+          sigs[free] = a;
+        } else {
+          sigs.add(a);
+        }
+      }
+    }
+    groups[hexOf(groupId)] = (epoch: g.epoch + 1, sigs: sigs);
     return g.epoch + 1;
   }
 
@@ -157,10 +236,11 @@ class FakeE2ee extends Fake implements E2ee {
     final g = groups[hexOf(groupId)]!;
     return [
       for (var i = 0; i < g.sigs.length; i++)
+        if (g.sigs[i] != null)
         E2eeMember(
           leafIndex: i,
           userId: 'u',
-          deviceSigPub: Uint8List.fromList(g.sigs[i]),
+          deviceSigPub: Uint8List.fromList(g.sigs[i]!),
           deviceHpkePub: Uint8List(1),
           isSelf: i == 0,
         ),
@@ -234,9 +314,32 @@ class FakeE2eeApi extends Fake implements ChatApi {
   final upgraded = <String>[];
   final registrations = <List<({Uint8List kp, bool lastResort})>>[];
   Object? sendError;
+
+  /// Runs once, when `sendError` is about to be thrown.
+  void Function()? onSendError;
   int staleOnce = 0;
   int groupEpoch = 1;
   int pendingRemovals = 0;
+
+  /// Leaves `pendingLeaves` reports (the server's flagged removals).
+  List<int> pendingLeafIndexes = [];
+
+  /// Extra live devices of the peer / of this account, beyond the two in `e2eeAccountKeys`.
+  final extraPeerDevices = <E2eeDeviceRow>[];
+  final extraMyDevices = <E2eeDeviceRow>[];
+
+  /// Posted `e2ee.commit` calls.
+  final commits = <Map<String, Object?>>[];
+
+  /// Throws for the next N commits (use 'E2EE_EPOCH_STALE' for a lost race).
+  int commitStale = 0;
+  Object? commitError;
+
+  /// Commits `fetchCommits` serves (all epochs; filtered by `fromEpoch`).
+  final commitLog = <E2eeCommitRow>[];
+
+  /// A device whose key packages ran out (claim says `none`).
+  final unclaimable = <String>{};
 
   @override
   Future<Uint8List?> e2eeAccountAskPublic() async {
@@ -288,6 +391,7 @@ class FakeE2eeApi extends Fake implements ChatApi {
             hpkePublic: Uint8List(1),
             credential: Uint8List(1),
           ),
+          ...extraMyDevices,
         ],
       ),
       E2eeAccountKeys(
@@ -301,6 +405,7 @@ class FakeE2eeApi extends Fake implements ChatApi {
             hpkePublic: Uint8List(1),
             credential: Uint8List(1),
           ),
+          ...extraPeerDevices,
         ],
       ),
     ];
@@ -314,7 +419,11 @@ class FakeE2eeApi extends Fake implements ChatApi {
     calls.add('claimKeyPackages');
     return [
       for (final d in deviceKeyIds)
-        E2eeClaim(deviceKeyId: d, status: 'ok', kp: Uint8List.fromList([2])),
+        if (unclaimable.contains(d))
+          E2eeClaim(deviceKeyId: d, status: 'none')
+        else
+          // The fake key package IS the device's signature key (see FakeE2ee).
+          E2eeClaim(deviceKeyId: d, status: 'ok', kp: _sigOf(d)),
     ];
   }
 
@@ -358,7 +467,69 @@ class FakeE2eeApi extends Fake implements ChatApi {
   @override
   Future<E2eeCommitPage?> e2eeFetchCommits(String groupId, int fromEpoch) async {
     calls.add('fetchCommits');
-    return null;
+    if (commitLog.isEmpty) return null;
+    return E2eeCommitPage(
+      groupEpoch: groupEpoch,
+      more: false,
+      commits: [for (final c in commitLog) if (c.epoch > fromEpoch) c],
+    );
+  }
+
+  Uint8List _sigOf(String deviceKeyId) {
+    if (deviceKeyId == 'dk_me') return FakeE2ee.self;
+    if (deviceKeyId == 'dk_peer') return Uint8List.fromList([2]);
+    for (final d in [...extraPeerDevices, ...extraMyDevices]) {
+      if (d.deviceKeyId == deviceKeyId) return d.sigPublic;
+    }
+    return Uint8List.fromList([2]);
+  }
+
+  @override
+  Future<({int epoch, List<int> leafIndexes})?> e2eePendingLeaves(
+    String groupId,
+  ) async {
+    calls.add('pendingLeaves');
+    return (epoch: groupEpoch, leafIndexes: pendingLeafIndexes);
+  }
+
+  @override
+  Future<int> e2eeCommit({
+    required String groupId,
+    required int epoch,
+    required String senderDeviceKeyId,
+    required Uint8List commit,
+    required Uint8List groupInfo,
+    required List<({String deviceKeyId, int leafIndex})> addLeaves,
+    required List<int> removeLeafIndexes,
+    required List<({String targetDeviceKeyId, Uint8List welcome})> welcomes,
+  }) async {
+    calls.add('commit');
+    if (commitStale > 0) {
+      commitStale--;
+      // Someone else's commit won this epoch meanwhile.
+      groupEpoch++;
+      commitLog.add(E2eeCommitRow(
+        epoch: groupEpoch,
+        commit: FakeE2ee.commitFor(groupEpoch),
+      ));
+      throw Exception('E2EE_EPOCH_STALE');
+    }
+    final err = commitError;
+    if (err != null) throw err;
+    if (epoch != groupEpoch) throw Exception('E2EE_EPOCH_STALE');
+    commits.add({
+      'epoch': epoch,
+      'adds': [for (final l in addLeaves) '${l.deviceKeyId}@${l.leafIndex}'],
+      'removes': removeLeafIndexes,
+      'welcomes': [for (final w in welcomes) w.targetDeviceKeyId],
+      'sender': senderDeviceKeyId,
+    });
+    groupEpoch++;
+    if (removeLeafIndexes.isNotEmpty) {
+      pendingRemovals = 0;
+      pendingLeafIndexes = [];
+    }
+    return groupEpoch;
   }
 
   @override
@@ -391,7 +562,12 @@ class FakeE2eeApi extends Fake implements ChatApi {
       throw Exception('E2EE_EPOCH_STALE');
     }
     final err = sendError;
-    if (err != null) throw err;
+    if (err != null) {
+      final h = onSendError;
+      onSendError = null;
+      h?.call();
+      throw err;
+    }
     sent.add({'ct': ct, 'epoch': epoch, 'clientId': clientId, 'group': mlsGroupId});
     return 'msg_${sent.length}';
   }

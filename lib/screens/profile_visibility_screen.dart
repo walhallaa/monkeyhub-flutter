@@ -11,6 +11,7 @@ import '../models/chat_user.dart';
 import '../theme/app_theme.dart';
 import '../theme/motion.dart';
 import '../theme/theme_scope.dart';
+import 'e2ee_key_sheets.dart';
 import '../widgets/account_kit.dart';
 import '../widgets/ios_kit.dart';
 import '../widgets/labeled_field.dart' show FormErrorBanner;
@@ -348,6 +349,9 @@ class _ProfileVisibilityScreenState extends State<ProfileVisibilityScreen> {
                         SettingsStore.instance.setEncryptedDms(v);
                       },
                     ),
+                    if (SettingsStore.instance.encryptedDms &&
+                        widget.repo.e2eeService != null)
+                      E2eeKeyRow(service: widget.repo.e2eeService!),
                   ],
                 ),
               if (_error != null) FormErrorBanner(_error!),

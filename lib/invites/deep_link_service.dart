@@ -101,7 +101,8 @@ class DeepLinkService {
         debugPrint('device login link ignored (no usable request id): $raw');
         return;
       }
-      onDeviceLogin?.call(requestId);
+      // A device-link QR keeps its key and nonce: the screen parses the whole URI.
+      onDeviceLogin?.call(parseDeviceLinkQr(raw)?.isLink == true ? raw : requestId);
       return;
     }
     final parsed = parseInviteLink(raw);

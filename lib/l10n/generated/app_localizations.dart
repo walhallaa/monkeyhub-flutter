@@ -29106,6 +29106,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End-to-end encrypted'**
   String get e2eeLockLabel;
+
+  /// Row title and sheet title for the account encryption key in Privacy settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption key'**
+  String get e2eeKeyTitle;
+
+  /// Row value: this device holds the account encryption key.
+  ///
+  /// In en, this message translates to:
+  /// **'On this device'**
+  String get e2eeKeyStateReady;
+
+  /// Row value: this device does not yet hold the account encryption key.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs linking'**
+  String get e2eeKeyStateNeedsLink;
+
+  /// Row value while the encryption key is being set up.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up'**
+  String get e2eeKeyStateWorking;
+
+  /// Explains why a device needs linking before it can use encrypted chats.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account already has an encryption key on another device. Link this device, or restore the key with your recovery phrase, to use encrypted chats.'**
+  String get e2eeKeyNeedsLinkDesc;
+
+  /// Subtitle: the encryption key is backed up under the recovery phrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Backed up with your recovery phrase'**
+  String get e2eeKeyBackedUp;
+
+  /// Subtitle: no recovery phrase backup exists yet; tapping offers to create it.
+  ///
+  /// In en, this message translates to:
+  /// **'Not backed up. Tap to use your recovery phrase.'**
+  String get e2eeKeyNotBackedUp;
+
+  /// Action: restore the encryption key from the 12-word recovery phrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore with recovery phrase'**
+  String get e2eeActionRestore;
+
+  /// Action: link this device by scanning a code on another signed-in device.
+  ///
+  /// In en, this message translates to:
+  /// **'Link with another device'**
+  String get e2eeActionLink;
+
+  /// Action (destructive): create a new encryption key.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset encryption'**
+  String get e2eeActionReset;
+
+  /// Action: back the encryption key up under the recovery phrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up with recovery phrase'**
+  String get e2eeActionBackup;
+
+  /// Body of the restore sheet asking for the recovery phrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 12 words you saved when you set up your account.'**
+  String get e2eeRestoreBody;
+
+  /// Body of the backup sheet asking for the recovery phrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your recovery phrase. It protects your encryption key so you can restore it on a new device. The phrase never leaves this device.'**
+  String get e2eeBackupBody;
+
+  /// Placeholder of the recovery phrase field.
+  ///
+  /// In en, this message translates to:
+  /// **'12 words'**
+  String get e2eePhraseHint;
+
+  /// Button that restores the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get e2eeRestoreButton;
+
+  /// Button that backs the key up.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up'**
+  String get e2eeBackupButton;
+
+  /// Error: the typed text is not a 12-word recovery phrase.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a recovery phrase. It has 12 words.'**
+  String get e2eeErrBadFormat;
+
+  /// Error: the phrase does not match the account.
+  ///
+  /// In en, this message translates to:
+  /// **'That phrase does not match this account.'**
+  String get e2eeErrWrongPhrase;
+
+  /// Error: no phrase backup exists for the account.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no backup yet. Link with another device, or reset encryption.'**
+  String get e2eeErrNoBackup;
+
+  /// Error: this device does not hold the encryption key.
+  ///
+  /// In en, this message translates to:
+  /// **'This device does not hold your encryption key.'**
+  String get e2eeErrNotHolder;
+
+  /// Error: the recovered key is not this account key.
+  ///
+  /// In en, this message translates to:
+  /// **'That key does not belong to this account.'**
+  String get e2eeErrMismatch;
+
+  /// Generic error for encryption key recovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get e2eeErrGeneric;
+
+  /// Title of the sheet that shows a QR code to link this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Link this device'**
+  String get e2eeLinkTitle;
+
+  /// Instructions under the link QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'On a device where you are signed in, open Devices, tap Link a device and scan this code.'**
+  String get e2eeLinkBody;
+
+  /// Status while waiting for the other device to approve.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for approval'**
+  String get e2eeLinkWaiting;
+
+  /// Shown when the other device declined the link.
+  ///
+  /// In en, this message translates to:
+  /// **'The other device declined.'**
+  String get e2eeLinkDenied;
+
+  /// Shown when the link code expired.
+  ///
+  /// In en, this message translates to:
+  /// **'The code expired. Try again.'**
+  String get e2eeLinkExpired;
+
+  /// Toast after the key was restored or linked.
+  ///
+  /// In en, this message translates to:
+  /// **'This device can now read your encrypted chats.'**
+  String get e2eeKeyReadyToast;
+
+  /// Toast after the recovery backup was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery backup saved'**
+  String get e2eeBackupDone;
+
+  /// Title of the reset encryption confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset encryption?'**
+  String get e2eeResetTitle;
+
+  /// Warning body of the reset encryption confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'You get a new encryption key. Your contacts will see that your key changed. Encrypted messages already on your other devices stay readable there, but this device will not be able to read them. Only do this if you have no other device and no recovery phrase.'**
+  String get e2eeResetBody;
+
+  /// Confirm button of the reset encryption sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset encryption'**
+  String get e2eeResetButton;
+
+  /// Toast after encryption was reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption reset'**
+  String get e2eeResetDone;
+
+  /// Shown on the approving device when it holds no encryption key to share.
+  ///
+  /// In en, this message translates to:
+  /// **'This device does not hold your encryption key, so it cannot link another device.'**
+  String get e2eeLinkApproverNoKey;
 }
 
 class _AppLocalizationsDelegate

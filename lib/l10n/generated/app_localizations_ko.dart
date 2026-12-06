@@ -16956,4 +16956,109 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get e2eeLockLabel => '종단 간 암호화됨';
+
+  @override
+  String get e2eeKeyTitle => '암호화 키';
+
+  @override
+  String get e2eeKeyStateReady => '이 기기';
+
+  @override
+  String get e2eeKeyStateNeedsLink => '연결 필요';
+
+  @override
+  String get e2eeKeyStateWorking => '준비 중';
+
+  @override
+  String get e2eeKeyNeedsLinkDesc =>
+      '계정의 암호화 키가 다른 기기에 있어요. 암호화 대화를 쓰려면 이 기기를 연결하거나 복구 문구로 키를 복원하세요.';
+
+  @override
+  String get e2eeKeyBackedUp => '복구 문구로 백업됨';
+
+  @override
+  String get e2eeKeyNotBackedUp => '백업 없음. 탭해서 복구 문구를 사용하세요.';
+
+  @override
+  String get e2eeActionRestore => '복구 문구로 복원';
+
+  @override
+  String get e2eeActionLink => '다른 기기와 연결';
+
+  @override
+  String get e2eeActionReset => '암호화 초기화';
+
+  @override
+  String get e2eeActionBackup => '복구 문구로 백업';
+
+  @override
+  String get e2eeRestoreBody => '계정을 만들 때 저장한 12개 단어를 입력하세요.';
+
+  @override
+  String get e2eeBackupBody =>
+      '복구 문구를 입력하세요. 암호화 키를 보호해서 새 기기에서 복원할 수 있게 해요. 문구는 이 기기 밖으로 나가지 않아요.';
+
+  @override
+  String get e2eePhraseHint => '12개 단어';
+
+  @override
+  String get e2eeRestoreButton => '복원';
+
+  @override
+  String get e2eeBackupButton => '백업';
+
+  @override
+  String get e2eeErrBadFormat => '복구 문구가 아니에요. 12개 단어로 되어 있어요.';
+
+  @override
+  String get e2eeErrWrongPhrase => '이 문구는 이 계정과 맞지 않아요.';
+
+  @override
+  String get e2eeErrNoBackup => '아직 백업이 없어요. 다른 기기와 연결하거나 암호화를 초기화하세요.';
+
+  @override
+  String get e2eeErrNotHolder => '이 기기에는 암호화 키가 없어요.';
+
+  @override
+  String get e2eeErrMismatch => '이 키는 이 계정의 것이 아니에요.';
+
+  @override
+  String get e2eeErrGeneric => '문제가 생겼어요. 다시 시도하세요.';
+
+  @override
+  String get e2eeLinkTitle => '이 기기 연결';
+
+  @override
+  String get e2eeLinkBody => '로그인한 기기에서 기기를 열고 기기 연결을 탭한 다음 이 코드를 스캔하세요.';
+
+  @override
+  String get e2eeLinkWaiting => '승인 대기 중';
+
+  @override
+  String get e2eeLinkDenied => '다른 기기가 거절했어요.';
+
+  @override
+  String get e2eeLinkExpired => '코드가 만료됐어요. 다시 시도하세요.';
+
+  @override
+  String get e2eeKeyReadyToast => '이제 이 기기에서 암호화 대화를 읽을 수 있어요.';
+
+  @override
+  String get e2eeBackupDone => '복구 백업을 저장했어요';
+
+  @override
+  String get e2eeResetTitle => '암호화를 초기화할까요?';
+
+  @override
+  String get e2eeResetBody =>
+      '새 암호화 키가 만들어져요. 연락처에는 키가 바뀐 것으로 표시돼요. 다른 기기에 있는 암호화 메시지는 거기서 계속 읽을 수 있지만 이 기기에서는 읽을 수 없어요. 다른 기기도 복구 문구도 없을 때만 진행하세요.';
+
+  @override
+  String get e2eeResetButton => '암호화 초기화';
+
+  @override
+  String get e2eeResetDone => '암호화를 초기화했어요';
+
+  @override
+  String get e2eeLinkApproverNoKey => '이 기기에는 암호화 키가 없어서 다른 기기를 연결할 수 없어요.';
 }

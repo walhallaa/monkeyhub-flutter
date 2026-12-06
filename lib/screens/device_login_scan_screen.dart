@@ -5,6 +5,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../auth/auth_errors.dart';
 import '../auth/auth_service.dart';
+import '../e2ee/e2ee.dart' show E2ee;
+import '../e2ee/e2ee_identity.dart';
 import '../auth/device_login_link.dart';
 import '../keyboard/dismiss_keyboard_on_tap.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -94,6 +96,10 @@ class _DeviceLoginScanScreenState extends State<DeviceLoginScanScreen> {
   /// already in flight — mirrors `ChildPairScreen._consumed`.
   bool _consumed = false;
 
+  /// The scanned QR including its E2EE link key and nonce (design 8.2), when it
+  /// carried them. Null for a plain sign-in or a typed code.
+  DeviceLinkQr? _qr;
+
   bool get _cameraOn => (widget.cameraSupported ?? Caps.nativeMobile) && !_cameraFailed;
 
   @override
@@ -108,7 +114,11 @@ class _DeviceLoginScanScreenState extends State<DeviceLoginScanScreen> {
         formats: const [BarcodeFormat.qrCode],
       );
     }
-    final seeded = widget.initialRequestId;
+    // The seed is a bare id, or the whole URI when the QR carried a link key.
+    final seededQr =
+        widget.initialRequestId == null ? null : parseDeviceLinkQr(widget.initialRequestId!);
+    _qr = seededQr;
+    final seeded = seededQr?.requestId ?? widget.initialRequestId;
     // After the first frame: `_peek` presents a sheet and calls setState.
     if (seeded != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -129,8 +139,10 @@ class _DeviceLoginScanScreenState extends State<DeviceLoginScanScreen> {
     for (final barcode in capture.barcodes) {
       final raw = barcode.rawValue;
       if (raw == null) continue;
-      final requestId = parseDeviceLoginRequestId(raw);
+      final qr = parseDeviceLinkQr(raw);
+      final requestId = qr?.requestId;
       if (requestId == null) continue;
+      _qr = qr;
       _consumed = true;
       HapticFeedback.mediumImpact();
       setState(() => _detected = true);
@@ -205,11 +217,34 @@ class _DeviceLoginScanScreenState extends State<DeviceLoginScanScreen> {
         deviceInfo: deviceInfo,
         respond: (approve) async {
           try {
+            // A device link (the QR carried the new device's key): seal the
+            // account key to it before approving. A device without the key
+            // cannot link another, and says so instead of approving a no-op.
+            Uint8List? sealed;
+            final qr = _qr;
+            if (approve && qr != null && qr.isLink && code == null) {
+              try {
+                final identity = E2eeIdentity.active ??
+                    E2eeIdentity(
+                      e2ee: E2ee.instance,
+                      api: widget.auth.api,
+                      userId: () => widget.auth.session?.userId,
+                    );
+                sealed = await identity.sealTransferFor(qr);
+              } catch (_) {
+                final message = l10n.e2eeLinkApproverNoKey;
+                if (sheetContext.mounted) {
+                  showAppToast(sheetContext, message, tone: ToastTone.danger);
+                }
+                return message;
+              }
+            }
             await widget.auth.api.respondToDeviceLoginRequest(
               callerId: userId,
               approve: approve,
               requestId: requestId,
               code: code,
+              sealedTransfer: sealed,
             );
             if (sheetContext.mounted) {
               Navigator.of(sheetContext).pop(

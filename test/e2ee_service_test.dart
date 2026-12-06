@@ -173,7 +173,7 @@ void main() {
     test('creates the group, posts commit + welcomes, merges, upgrades', () async {
       final (e, a, s) = await readyDm();
       expect(a.calls, containsAllInOrder(['dmEligibility', 'getAccountKeys', 'claimKeyPackages', 'createGroup', 'upgradeRoom']));
-      expect(e.calls, containsAllInOrder(['createGroup', 'addMembers', 'mergePendingCommit', 'exportGroupInfo']));
+      expect(e.calls, containsAllInOrder(['createGroup', 'addMembers', 'mergePendingCommit']));
       expect(a.upgraded, ['r1']);
       // Both people's devices are leaves; the welcome goes to the other one.
       expect(a.sent.first, {'createGroupLeaves': 2, 'welcomes': 1});
@@ -187,7 +187,8 @@ void main() {
       final s = makeService(e, a);
       final state = await s.prepareRoom('r1');
       expect(state, E2eeRoomState.plain);
-      expect(e.calls, contains('deleteGroup'));
+      expect(e.calls, containsAllInOrder(['addMembers', 'discardPendingCommit', 'deleteGroup']));
+      expect(e.calls, isNot(contains('mergePendingCommit')));
       expect(e.groups, isEmpty);
       expect(a.upgraded, isEmpty);
       expect(a.calls, isNot(contains('upgradeRoom')));

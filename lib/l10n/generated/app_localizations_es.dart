@@ -17836,4 +17836,117 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get e2eeLockLabel => 'Cifrado de extremo a extremo';
+
+  @override
+  String get e2eeKeyTitle => 'Clave de cifrado';
+
+  @override
+  String get e2eeKeyStateReady => 'En este dispositivo';
+
+  @override
+  String get e2eeKeyStateNeedsLink => 'Necesita vincularse';
+
+  @override
+  String get e2eeKeyStateWorking => 'Preparando';
+
+  @override
+  String get e2eeKeyNeedsLinkDesc =>
+      'Tu cuenta ya tiene una clave de cifrado en otro dispositivo. Vincula este dispositivo, o restaura la clave con tu frase de recuperación, para usar los chats cifrados.';
+
+  @override
+  String get e2eeKeyBackedUp => 'Copia hecha con tu frase de recuperación';
+
+  @override
+  String get e2eeKeyNotBackedUp =>
+      'Sin copia. Toca para usar tu frase de recuperación.';
+
+  @override
+  String get e2eeActionRestore => 'Restaurar con la frase de recuperación';
+
+  @override
+  String get e2eeActionLink => 'Vincular con otro dispositivo';
+
+  @override
+  String get e2eeActionReset => 'Restablecer el cifrado';
+
+  @override
+  String get e2eeActionBackup => 'Hacer copia con la frase de recuperación';
+
+  @override
+  String get e2eeRestoreBody =>
+      'Escribe las 12 palabras que guardaste al crear tu cuenta.';
+
+  @override
+  String get e2eeBackupBody =>
+      'Escribe tu frase de recuperación. Protege tu clave de cifrado para que puedas restaurarla en un dispositivo nuevo. La frase nunca sale de este dispositivo.';
+
+  @override
+  String get e2eePhraseHint => '12 palabras';
+
+  @override
+  String get e2eeRestoreButton => 'Restaurar';
+
+  @override
+  String get e2eeBackupButton => 'Hacer copia';
+
+  @override
+  String get e2eeErrBadFormat =>
+      'Eso no es una frase de recuperación. Tiene 12 palabras.';
+
+  @override
+  String get e2eeErrWrongPhrase => 'Esa frase no coincide con esta cuenta.';
+
+  @override
+  String get e2eeErrNoBackup =>
+      'Todavía no hay copia. Vincula con otro dispositivo o restablece el cifrado.';
+
+  @override
+  String get e2eeErrNotHolder =>
+      'Este dispositivo no tiene tu clave de cifrado.';
+
+  @override
+  String get e2eeErrMismatch => 'Esa clave no pertenece a esta cuenta.';
+
+  @override
+  String get e2eeErrGeneric => 'Algo salió mal. Inténtalo de nuevo.';
+
+  @override
+  String get e2eeLinkTitle => 'Vincular este dispositivo';
+
+  @override
+  String get e2eeLinkBody =>
+      'En un dispositivo donde hayas iniciado sesión, abre Dispositivos, toca Vincular un dispositivo y escanea este código.';
+
+  @override
+  String get e2eeLinkWaiting => 'Esperando aprobación';
+
+  @override
+  String get e2eeLinkDenied => 'El otro dispositivo lo rechazó.';
+
+  @override
+  String get e2eeLinkExpired => 'El código caducó. Inténtalo de nuevo.';
+
+  @override
+  String get e2eeKeyReadyToast =>
+      'Este dispositivo ya puede leer tus chats cifrados.';
+
+  @override
+  String get e2eeBackupDone => 'Copia de recuperación guardada';
+
+  @override
+  String get e2eeResetTitle => '¿Restablecer el cifrado?';
+
+  @override
+  String get e2eeResetBody =>
+      'Obtendrás una clave de cifrado nueva. Tus contactos verán que tu clave cambió. Los mensajes cifrados que ya están en tus otros dispositivos se siguen leyendo allí, pero este dispositivo no podrá leerlos. Hazlo solo si no tienes otro dispositivo ni frase de recuperación.';
+
+  @override
+  String get e2eeResetButton => 'Restablecer el cifrado';
+
+  @override
+  String get e2eeResetDone => 'Cifrado restablecido';
+
+  @override
+  String get e2eeLinkApproverNoKey =>
+      'Este dispositivo no tiene tu clave de cifrado, así que no puede vincular otro.';
 }

@@ -16774,4 +16774,108 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get e2eeLockLabel => '端到端加密';
+
+  @override
+  String get e2eeKeyTitle => '加密密钥';
+
+  @override
+  String get e2eeKeyStateReady => '在此设备上';
+
+  @override
+  String get e2eeKeyStateNeedsLink => '需要关联';
+
+  @override
+  String get e2eeKeyStateWorking => '正在准备';
+
+  @override
+  String get e2eeKeyNeedsLinkDesc =>
+      '你的账号在另一台设备上已有加密密钥。关联此设备，或用恢复短语恢复密钥，才能使用加密聊天。';
+
+  @override
+  String get e2eeKeyBackedUp => '已用恢复短语备份';
+
+  @override
+  String get e2eeKeyNotBackedUp => '尚未备份。点按以使用恢复短语。';
+
+  @override
+  String get e2eeActionRestore => '用恢复短语恢复';
+
+  @override
+  String get e2eeActionLink => '与另一台设备关联';
+
+  @override
+  String get e2eeActionReset => '重置加密';
+
+  @override
+  String get e2eeActionBackup => '用恢复短语备份';
+
+  @override
+  String get e2eeRestoreBody => '输入你创建账号时保存的 12 个单词。';
+
+  @override
+  String get e2eeBackupBody => '输入你的恢复短语。它会保护你的加密密钥，方便你在新设备上恢复。短语不会离开此设备。';
+
+  @override
+  String get e2eePhraseHint => '12 个单词';
+
+  @override
+  String get e2eeRestoreButton => '恢复';
+
+  @override
+  String get e2eeBackupButton => '备份';
+
+  @override
+  String get e2eeErrBadFormat => '这不是恢复短语。恢复短语由 12 个单词组成。';
+
+  @override
+  String get e2eeErrWrongPhrase => '此短语与该账号不匹配。';
+
+  @override
+  String get e2eeErrNoBackup => '还没有备份。请与另一台设备关联，或重置加密。';
+
+  @override
+  String get e2eeErrNotHolder => '此设备上没有你的加密密钥。';
+
+  @override
+  String get e2eeErrMismatch => '此密钥不属于该账号。';
+
+  @override
+  String get e2eeErrGeneric => '出了点问题，请重试。';
+
+  @override
+  String get e2eeLinkTitle => '关联此设备';
+
+  @override
+  String get e2eeLinkBody => '在已登录的设备上打开“设备”，点按“关联设备”，然后扫描此二维码。';
+
+  @override
+  String get e2eeLinkWaiting => '等待批准';
+
+  @override
+  String get e2eeLinkDenied => '另一台设备已拒绝。';
+
+  @override
+  String get e2eeLinkExpired => '二维码已过期，请重试。';
+
+  @override
+  String get e2eeKeyReadyToast => '此设备现在可以阅读你的加密聊天了。';
+
+  @override
+  String get e2eeBackupDone => '恢复备份已保存';
+
+  @override
+  String get e2eeResetTitle => '要重置加密吗？';
+
+  @override
+  String get e2eeResetBody =>
+      '你会获得新的加密密钥，你的联系人会看到你的密钥已更改。你其他设备上已有的加密消息仍可在那里阅读，但此设备将无法阅读。仅在你没有其他设备也没有恢复短语时才这样做。';
+
+  @override
+  String get e2eeResetButton => '重置加密';
+
+  @override
+  String get e2eeResetDone => '加密已重置';
+
+  @override
+  String get e2eeLinkApproverNoKey => '此设备上没有加密密钥，因此无法关联其他设备。';
 }

@@ -6,8 +6,11 @@ import 'package:flutter/foundation.dart';
 
 import '../backend/chat_api.dart';
 import 'e2ee.dart';
+import 'e2ee_identity.dart';
 import 'e2ee_plain_cache.dart';
 import 'e2ee_wire.dart';
+
+part 'e2ee_maintenance.dart';
 
 /// Where this device stands (docs/design/e2ee.html 8.1).
 enum E2eeStatus {
@@ -19,7 +22,8 @@ enum E2eeStatus {
   ready,
 
   /// The account already has a signing key and this device lacks its secret.
-  /// Device linking is a later slice; nothing is registered, nothing crashes.
+  /// Nothing is registered, nothing crashes; [E2eeService.identity] offers the
+  /// way out (phrase restore, device link, reset), then [E2eeService.resumeAfterIdentity].
   needsLink,
 
   /// This install cannot keep a keystore (no App Group, web, ...): quietly
@@ -111,6 +115,31 @@ class E2eeService extends ChangeNotifier {
   String? _deviceKeyId;
   Future<void>? _starting;
 
+  /// Test seam: set before the first use of [identity].
+  @visibleForTesting
+  E2eeArchiveCrypto? archiveCryptoOverride;
+
+  /// Recovery and device link for the account signing key (e2ee_identity.dart).
+  late final E2eeIdentity identity = E2eeIdentity(
+    e2ee: e2ee,
+    api: api,
+    userId: userId,
+    onAdopted: resumeAfterIdentity,
+    crypto: archiveCryptoOverride,
+    random: _random,
+    nowMs: _nowMs,
+    deviceInfo: platform,
+  );
+
+  /// A key was installed (restore, link, reset): leave `needsLink` and run first
+  /// run again, which now finds the secret and registers the device.
+  Future<void> resumeAfterIdentity() async {
+    if (_status == E2eeStatus.needsLink || _status == E2eeStatus.failed) {
+      _setStatus(E2eeStatus.idle);
+    }
+    await ensureReady();
+  }
+
   final Set<String> _e2eeRooms = {};
   bool isE2eeRoom(String roomId) => _e2eeRooms.contains(roomId);
 
@@ -133,6 +162,7 @@ class E2eeService extends ChangeNotifier {
 
   Future<void> _start() async {
     _setStatus(E2eeStatus.starting);
+    E2eeIdentity.active = identity;
     try {
       final me = userId();
       if (me == null) {
@@ -155,6 +185,13 @@ class E2eeService extends ChangeNotifier {
         }
         try {
           await api.e2eeCreateAccount(askPub);
+          // The archive key is born with the ASK (design 14), so every link and
+          // every recovery carries it.
+          try {
+            await identity.provisionArchiveKey();
+          } catch (e) {
+            debugPrint('E2ee archive key deferred: $e'); // made lazily at backup
+          }
         } catch (e) {
           if (!e.toString().contains('E2EE_ACCOUNT_EXISTS')) rethrow;
           serverAsk = await api.e2eeAccountAskPublic();
@@ -303,6 +340,13 @@ class E2eeService extends ChangeNotifier {
       if (elig.alreadyE2ee) {
         _e2eeRooms.add(roomId);
         await _ensureLocalGroup(roomId);
+        // Opening the room is a maintenance moment (design 8.6): commit
+        // flagged removals, add devices the group lacks. Best effort.
+        try {
+          await _maintainRoom(roomId, freshRef: _refs.containsKey(roomId));
+        } catch (e) {
+          debugPrint('E2ee room-open maintenance failed: $e');
+        }
         return E2eeRoomState.encrypted;
       }
       if (!elig.eligible) {
@@ -383,6 +427,7 @@ class E2eeService extends ChangeNotifier {
       List<int>.generate(16, (_) => _random.nextInt(256)),
     );
     await e2ee.createGroup(mlsId, suite: suite);
+    var posted = false;
     try {
       final commit = await e2ee.addMembers(
         groupId: mlsId,
@@ -391,22 +436,19 @@ class E2eeService extends ChangeNotifier {
       );
       final welcome = commit.welcome;
       if (welcome == null) throw StateError('commit carries no welcome');
-      // The engine exports a GroupInfo only for the CURRENT epoch, and the
-      // server stores the one for the epoch the commit creates, so the commit
-      // is merged before it is posted. A rejection therefore deletes the whole
-      // (brand new, local-only) group instead of discarding a pending commit.
-      await e2ee.mergePendingCommit(mlsId);
-      final info = await e2ee.exportGroupInfo(mlsId);
-      final members = await e2ee.groupMembers(mlsId);
-      final leaves = <({String deviceKeyId, int leafIndex})>[];
-      for (final d in all) {
-        final m = members.where((m) => _same(m.deviceSigPub, d.sigPublic));
-        if (m.isEmpty) {
-          if (d.deviceKeyId == mine) throw StateError('own leaf missing');
-          throw StateError('device ${d.deviceKeyId} missing from the group');
-        }
-        leaves.add((deviceKeyId: d.deviceKeyId, leafIndex: m.first.leafIndex));
+      final info = commit.groupInfo;
+      if (info == null) throw StateError('commit carries no GroupInfo');
+      // Stage, post, merge: the commit carries the GroupInfo of the epoch it
+      // creates, so it is merged only once the server accepted it. Our own
+      // device is leaf 0, the others take the next free leaves in order.
+      final leafOf = <String, int>{mine: 0};
+      final taken = predictAddedLeaves(const [0], const [], targets.length);
+      for (var i = 0; i < targets.length; i++) {
+        leafOf[targets[i].deviceKeyId] = taken[i];
       }
+      final leaves = <({String deviceKeyId, int leafIndex})>[
+        for (final d in all) (deviceKeyId: d.deviceKeyId, leafIndex: leafOf[d.deviceKeyId]!),
+      ];
       final ref = await api.e2eeCreateGroup(
         roomId: roomId,
         suite: suite,
@@ -419,11 +461,18 @@ class E2eeService extends ChangeNotifier {
             (targetDeviceKeyId: d.deviceKeyId, welcome: welcome),
         ],
       );
+      posted = true;
+      await e2ee.mergePendingCommit(mlsId);
       await _mapGroup(ref.groupId, mlsId);
       _refs.remove(roomId);
       return true;
     } catch (e) {
       debugPrint('E2ee createGroup rolled back: $e');
+      if (!posted) {
+        try {
+          await e2ee.discardPendingCommit(mlsId);
+        } catch (_) {}
+      }
       try {
         await e2ee.deleteGroup(mlsId);
       } catch (_) {}
@@ -435,6 +484,16 @@ class E2eeService extends ChangeNotifier {
   // ---- group id map, welcomes, commits (lazy) ---------------------------
 
   final Map<String, Uint8List> _groupIds = {};
+
+  /// Room -> the maintenance run in flight (coalescing, e2ee_maintenance.dart).
+  final Map<String, Future<bool>> _maintaining = {};
+
+  /// Room -> when the live-device check last ran (throttle).
+  final Map<String, int> _membershipCheckedAt = {};
+
+  /// How often, at most, a room's devices are compared with its group leaves
+  /// outside of a flagged removal (one `getAccountKeys` read per check).
+  static const membershipCheckEveryMs = 5 * 60 * 1000;
 
   Future<void> _mapGroup(String convexId, Uint8List mlsId) async {
     _groupIds[convexId] = mlsId;
@@ -551,8 +610,16 @@ class E2eeService extends ChangeNotifier {
     for (var round = 0; round < 5 && local < target; round++) {
       final page = await api.e2eeFetchCommits(convexId, local);
       if (page == null || page.commits.isEmpty) break;
-      for (final c in page.commits) {
+      // Strictly in epoch order, each exactly one past the last: a hole means
+      // the page is not contiguous, so stop and let the next read start there.
+      final ordered = [...page.commits]..sort((a, b) => a.epoch.compareTo(b.epoch));
+      var gap = false;
+      for (final c in ordered) {
         if (c.epoch <= local) continue;
+        if (c.epoch != local + 1) {
+          gap = true;
+          break;
+        }
         final applied = await e2ee.processCommit(
           groupId: mls,
           commit: c.commit,
@@ -560,8 +627,20 @@ class E2eeService extends ChangeNotifier {
         );
         local = applied.newEpoch;
         _failed.clear();
+        if (applied.selfRemoved) {
+          // This device lost its leaf: the group is dead here. Forget it; a
+          // later welcome (another member re-adds a live device) revives it.
+          try {
+            await e2ee.deleteGroup(mls);
+          } catch (e) {
+            debugPrint('E2ee deleting a group we were removed from failed: $e');
+          }
+          _groupIds.remove(convexId);
+          _refs.remove(roomId);
+          return;
+        }
       }
-      if (!page.more) break;
+      if (gap || !page.more) break;
     }
   }
 
@@ -575,10 +654,12 @@ class E2eeService extends ChangeNotifier {
     await ensureReady();
     if (_status != E2eeStatus.ready) throw const E2eeSendException('notReady');
     var ref = refresh ? null : _refs[roomId];
+    var fetched = false;
     if (ref == null) {
       ref = await api.e2eeGroupFor(roomId);
       if (ref == null) throw const E2eeSendException('noGroup');
       _refs[roomId] = ref;
+      fetched = true;
     }
     var mls = await _mlsId(ref.groupId);
     if (mls == null) {
@@ -587,10 +668,35 @@ class E2eeService extends ChangeNotifier {
       if (mls == null) throw const E2eeSendException('noGroup');
     }
     await _catchUp(roomId, ref.groupId, mls, ref.epoch);
-    if (ref.pendingRemovals > 0) {
-      // The member who sends next commits the removals (design 8.5). Needs an
-      // engine GroupInfo for the pending epoch; not wired in this slice.
-      throw const E2eeSendException('removalsPending');
+    // A commit may have removed this device: the group is gone from here.
+    final live = await _mlsId(ref.groupId);
+    if (live == null) throw const E2eeSendException('noGroup');
+    mls = live;
+    // The member who sends next commits the removals (design 8.5) and adds any
+    // device the group lacks (e2ee_maintenance.dart). Without a flagged
+    // removal this is best effort and throttled, so it never blocks a send.
+    final membershipDue = _nowMs() - (_membershipCheckedAt[roomId] ?? -membershipCheckEveryMs) >=
+        membershipCheckEveryMs;
+    if (ref.pendingRemovals > 0 || membershipDue) {
+      try {
+        await _maintainRoom(roomId, freshRef: fetched);
+      } catch (e) {
+        debugPrint('E2ee maintenance failed: $e');
+        if (ref.pendingRemovals > 0) {
+          throw const E2eeSendException('removalsPending');
+        }
+      }
+      // A commit drops the cached ref (the epoch moved); no commit keeps the
+      // one maintenance just read.
+      final again = _refs[roomId] ?? await api.e2eeGroupFor(roomId);
+      if (again == null) throw const E2eeSendException('noGroup');
+      _refs[roomId] = again;
+      if (again.pendingRemovals > 0) {
+        throw const E2eeSendException('removalsPending');
+      }
+      final m2 = await _mlsId(again.groupId);
+      if (m2 == null) throw const E2eeSendException('noGroup');
+      return (groupId: again.groupId, mls: m2);
     }
     return (groupId: ref.groupId, mls: mls);
   }
@@ -611,6 +717,7 @@ class E2eeService extends ChangeNotifier {
     List<String> mentionedUserIds = const [],
     bool hasLink = false,
   }) async {
+    var maintained = false;
     for (var attempt = 0;; attempt++) {
       final g = await _sendGroup(roomId, refresh: attempt > 0);
       final enc = await e2ee.encrypt(
@@ -638,11 +745,23 @@ class E2eeService extends ChangeNotifier {
           hasLink: hasLink,
         );
       } catch (e) {
-        if (attempt == 0 && _isStale(e)) {
+        if (attempt < 2 && _isStale(e)) {
           _refs.remove(roomId);
           continue;
         }
         if (e.toString().contains('E2EE_REMOVALS_PENDING')) {
+          // The server flagged a removal after our ref was read: commit it
+          // (and any missing device), then send once more.
+          if (!maintained) {
+            maintained = true;
+            _refs.remove(roomId);
+            try {
+              await _maintainRoom(roomId, force: true);
+              continue;
+            } catch (m) {
+              debugPrint('E2ee maintenance after removalsPending failed: $m');
+            }
+          }
           throw const E2eeSendException('removalsPending');
         }
         rethrow;
@@ -812,6 +931,9 @@ class E2eeService extends ChangeNotifier {
 
   /// Sign-out: forget this account's decrypted cache and in-memory state.
   Future<void> reset() async {
+    // The scan screen reads this static to seal the key for a linking device;
+    // after sign-out it must not hand out the departed account's identity.
+    if (identical(E2eeIdentity.active, identity)) E2eeIdentity.active = null;
     _prepared.clear();
     _preparedAt.clear();
     _e2eeRooms.clear();
@@ -820,6 +942,8 @@ class E2eeService extends ChangeNotifier {
     _failed.clear();
     _pendingWelcomes.clear();
     _welcomesLoaded = false;
+    _maintaining.clear();
+    _membershipCheckedAt.clear();
     _deviceKeyId = null;
     _starting = null;
     _status = E2eeStatus.idle;

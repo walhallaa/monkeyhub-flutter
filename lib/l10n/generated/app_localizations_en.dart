@@ -17671,4 +17671,117 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get e2eeLockLabel => 'End-to-end encrypted';
+
+  @override
+  String get e2eeKeyTitle => 'Encryption key';
+
+  @override
+  String get e2eeKeyStateReady => 'On this device';
+
+  @override
+  String get e2eeKeyStateNeedsLink => 'Needs linking';
+
+  @override
+  String get e2eeKeyStateWorking => 'Setting up';
+
+  @override
+  String get e2eeKeyNeedsLinkDesc =>
+      'Your account already has an encryption key on another device. Link this device, or restore the key with your recovery phrase, to use encrypted chats.';
+
+  @override
+  String get e2eeKeyBackedUp => 'Backed up with your recovery phrase';
+
+  @override
+  String get e2eeKeyNotBackedUp =>
+      'Not backed up. Tap to use your recovery phrase.';
+
+  @override
+  String get e2eeActionRestore => 'Restore with recovery phrase';
+
+  @override
+  String get e2eeActionLink => 'Link with another device';
+
+  @override
+  String get e2eeActionReset => 'Reset encryption';
+
+  @override
+  String get e2eeActionBackup => 'Back up with recovery phrase';
+
+  @override
+  String get e2eeRestoreBody =>
+      'Enter the 12 words you saved when you set up your account.';
+
+  @override
+  String get e2eeBackupBody =>
+      'Enter your recovery phrase. It protects your encryption key so you can restore it on a new device. The phrase never leaves this device.';
+
+  @override
+  String get e2eePhraseHint => '12 words';
+
+  @override
+  String get e2eeRestoreButton => 'Restore';
+
+  @override
+  String get e2eeBackupButton => 'Back up';
+
+  @override
+  String get e2eeErrBadFormat =>
+      'That is not a recovery phrase. It has 12 words.';
+
+  @override
+  String get e2eeErrWrongPhrase => 'That phrase does not match this account.';
+
+  @override
+  String get e2eeErrNoBackup =>
+      'There is no backup yet. Link with another device, or reset encryption.';
+
+  @override
+  String get e2eeErrNotHolder =>
+      'This device does not hold your encryption key.';
+
+  @override
+  String get e2eeErrMismatch => 'That key does not belong to this account.';
+
+  @override
+  String get e2eeErrGeneric => 'Something went wrong. Try again.';
+
+  @override
+  String get e2eeLinkTitle => 'Link this device';
+
+  @override
+  String get e2eeLinkBody =>
+      'On a device where you are signed in, open Devices, tap Link a device and scan this code.';
+
+  @override
+  String get e2eeLinkWaiting => 'Waiting for approval';
+
+  @override
+  String get e2eeLinkDenied => 'The other device declined.';
+
+  @override
+  String get e2eeLinkExpired => 'The code expired. Try again.';
+
+  @override
+  String get e2eeKeyReadyToast =>
+      'This device can now read your encrypted chats.';
+
+  @override
+  String get e2eeBackupDone => 'Recovery backup saved';
+
+  @override
+  String get e2eeResetTitle => 'Reset encryption?';
+
+  @override
+  String get e2eeResetBody =>
+      'You get a new encryption key. Your contacts will see that your key changed. Encrypted messages already on your other devices stay readable there, but this device will not be able to read them. Only do this if you have no other device and no recovery phrase.';
+
+  @override
+  String get e2eeResetButton => 'Reset encryption';
+
+  @override
+  String get e2eeResetDone => 'Encryption reset';
+
+  @override
+  String get e2eeLinkApproverNoKey =>
+      'This device does not hold your encryption key, so it cannot link another device.';
 }
