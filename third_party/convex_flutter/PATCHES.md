@@ -6,7 +6,7 @@ Vendored from `pub.dev/convex_flutter-3.0.1` and wired up through
 except the changes below, each bracketed by `monkeyhub patch` comments so the
 whole delta is greppable.
 
-There are four independent patch sets:
+There are five independent patch sets:
 
 1. **The web reconnect loop** — five defects in
    `lib/src/impl/convex_client_web.dart`, described below.
@@ -17,6 +17,9 @@ There are four independent patch sets:
 4. **Binary size** — a `[profile.release]` in `rust/Cargo.toml` (fat LTO, one
    codegen unit, symbols stripped, opt-level unchanged). An iOS arm64 cdylib
    went from 4.5 MB to 2.6 MB; the shipped framework was 9.7 MB.
+
+5. **E2EE bridge (mh_crypto)** — the standalone crypto crate linked into this
+   same native library; described in [E2EE bridge](#e2ee-bridge-mh_crypto).
 
 Regenerate after touching `rust/src/lib.rs`:
 
@@ -325,3 +328,47 @@ deployment target ever drops below 11.0, or once rustc no longer breaks.
 `cargokit/gradle/plugin.gradle` runs cargo through an injected `ExecOperations`
 instead. Same commands and environment.
 It also compiles against SDK 36 (was 33): AGP 9 checks AAR metadata on libraries.
+
+## E2EE bridge (mh_crypto)
+
+What (docs/design/e2ee.html section 5): `third_party/mh_crypto` (OpenMLS, HPKE,
+AES-GCM media, SQLite keystore) is linked into this crate so there is ONE
+cdylib/staticlib per platform and one Cargokit pipeline. Dart reaches it through
+frb; `lib/e2ee/e2ee.dart` in the app is the only caller.
+
+Files:
+
+- `rust/Cargo.toml`: `mh_crypto = { path = "../../mh_crypto" }`. No version
+  conflicts: base64 0.21 (convex) and 0.22 (mh_crypto), thiserror 1 and 2, aes /
+  sha2 / hmac / rand_core in two majors each all coexist; rusqlite 0.37 `bundled`
+  is only pulled by mh_crypto. `Cargo.lock` grew (~2000 lines, additive).
+  mh_crypto needs rustc >= 1.91.
+- `rust/src/api_e2ee.rs` (+ `mod api_e2ee;` in `rust/src/lib.rs`): the frb
+  surface. Plain `pub fn`s (frb worker pool, a Future in Dart, never the UI
+  isolate), an opaque `E2eeEngine` (Dart name `E2EeEngine`), mirrored plain
+  structs (mh_crypto types are never exposed), epochs/lengths as `i64`, errors
+  as anyhow. Everything is prefixed `E2ee` / `e2ee_` (Dart `e2EeXxx`). When
+  mh_crypto gains an API, add the wrapper here and regenerate.
+- Generated: `lib/src/rust/api_e2ee.dart` plus the usual `frb_generated.*`. The
+  Convex client bindings are unchanged (only ids and the content hash moved).
+- `lib/convex_flutter.dart` exports `api_e2ee.dart` and `ensureRustLibInitialized`
+  (`lib/src/rust_init.dart`, a guarded, race-safe `RustLib.init`; `RustLib.instance`
+  is @internal so the app cannot call it directly).
+- Hardware AES: aes 0.8 / polyval 0.6 (under aes-gcm 0.10, used for media and
+  sealing) only use the ARMv8 crypto extensions with
+  `--cfg aes_armv8 --cfg polyval_armv8` (aes 0.9 detects at runtime). Two places,
+  keep in sync: `rust/.cargo/config.toml` (read ONLY when cargo runs with cwd in
+  `rust/`: host checks, CI) and `cargokit/build_tool/lib/src/builder.dart`
+  (`_buildEnvironment` appends the flags to `CARGO_ENCODED_RUSTFLAGS` for every
+  `aarch64*` target). Cargokit runs cargo from another cwd with `--manifest-path`,
+  so it does NOT read the crate's `.cargo/config.toml`, and on Android its
+  `CARGO_ENCODED_RUSTFLAGS` would override a config file anyway. Side effect: a
+  user `RUSTFLAGS` env var is ignored for aarch64 builds (encoded flags win).
+
+Re-apply after a convex_flutter upgrade: copy `rust/src/api_e2ee.rs` and
+`rust/.cargo/`, re-add the Cargo.toml dependency and `mod api_e2ee;`, re-apply the
+`builder.dart` hunk and the two `convex_flutter.dart` exports plus `rust_init.dart`,
+then `flutter_rust_bridge_codegen generate` (2.11.1) and `flutter clean`.
+
+Measured (host aarch64-apple-darwin, release, fat LTO): libconvex_flutter.dylib
+2.58 MB -> 6.80 MB (+4.2 MB, mostly OpenMLS + rusqlite/SQLite + PQ suite).

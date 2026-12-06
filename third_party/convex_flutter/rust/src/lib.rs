@@ -1,3 +1,4 @@
+mod api_e2ee; // monkeyhub patch: E2EE bridge over mh_crypto
 mod frb_generated;
 use std::{
     collections::{BTreeMap, HashMap},

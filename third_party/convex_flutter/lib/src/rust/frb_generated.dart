@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api_e2ee.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'frb_generated.dart';
@@ -64,7 +65,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => -392724412;
+  int get rustContentHash => 793905895;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -99,6 +100,192 @@ abstract class RustLibApi extends BaseApi {
   Future<void> crateCallbackSubscriberOnUpdate({
     required CallbackSubscriber that,
     required String value,
+  });
+
+  Future<E2eeCommit> crateApiE2EeE2EeEngineAddMembers({
+    required E2EeEngine that,
+    required List<int> groupId,
+    required List<Uint8List> keyPackages,
+    required List<E2eePinnedAsk> pinned,
+  });
+
+  Future<void> crateApiE2EeE2EeEngineCreateGroup({
+    required E2EeEngine that,
+    required List<int> groupId,
+    required int suite,
+  });
+
+  Future<E2eeDecrypted> crateApiE2EeE2EeEngineDecrypt({
+    required E2EeEngine that,
+    required List<int> groupId,
+    required List<int> ciphertext,
+  });
+
+  Future<void> crateApiE2EeE2EeEngineDeleteGroup({
+    required E2EeEngine that,
+    required List<int> groupId,
+  });
+
+  Future<E2eeDeviceKeys> crateApiE2EeE2EeEngineDeviceKeys({
+    required E2EeEngine that,
+  });
+
+  Future<void> crateApiE2EeE2EeEngineDiscardPendingCommit({
+    required E2EeEngine that,
+    required List<int> groupId,
+  });
+
+  Future<E2eeEncrypted> crateApiE2EeE2EeEngineEncrypt({
+    required E2EeEngine that,
+    required List<int> groupId,
+    required List<int> plaintext,
+    String? historyMessageId,
+  });
+
+  Future<E2eeDeviceKeys> crateApiE2EeE2EeEngineEnsureDeviceKeys({
+    required E2EeEngine that,
+  });
+
+  Future<Uint8List?> crateApiE2EeE2EeEngineExportAsk({
+    required E2EeEngine that,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeEngineExportGroupInfo({
+    required E2EeEngine that,
+    required List<int> groupId,
+  });
+
+  Future<E2eeHistoryKey> crateApiE2EeE2EeEngineExportHistoryKey({
+    required E2EeEngine that,
+    required List<int> groupId,
+  });
+
+  Future<E2eeExternalJoin> crateApiE2EeE2EeEngineExternalJoin({
+    required E2EeEngine that,
+    required List<int> groupInfo,
+    required List<E2eePinnedAsk> pinned,
+  });
+
+  Future<List<E2eeKeyPackage>> crateApiE2EeE2EeEngineGenerateKeyPackages({
+    required E2EeEngine that,
+    required int count,
+    required int suite,
+  });
+
+  Future<E2eeKeyPackage> crateApiE2EeE2EeEngineGenerateLastResortKeyPackage({
+    required E2EeEngine that,
+    required int suite,
+  });
+
+  Future<PlatformInt64> crateApiE2EeE2EeEngineGroupEpoch({
+    required E2EeEngine that,
+    required List<int> groupId,
+  });
+
+  Future<bool> crateApiE2EeE2EeEngineGroupExists({
+    required E2EeEngine that,
+    required List<int> groupId,
+  });
+
+  Future<List<E2eeMember>> crateApiE2EeE2EeEngineGroupMembers({
+    required E2EeEngine that,
+    required List<int> groupId,
+  });
+
+  Future<void> crateApiE2EeE2EeEngineInstallCredential({
+    required E2EeEngine that,
+    required List<int> credential,
+    required List<int> askPub,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeEngineIssueOwnCredential({
+    required E2EeEngine that,
+    required String userId,
+    required PlatformInt64 createdAt,
+  });
+
+  Future<List<Uint8List>> crateApiE2EeE2EeEngineListGroups({
+    required E2EeEngine that,
+  });
+
+  Future<PlatformInt64> crateApiE2EeE2EeEngineMergePendingCommit({
+    required E2EeEngine that,
+    required List<int> groupId,
+  });
+
+  Future<Uint8List?> crateApiE2EeE2EeEngineMetaGet({
+    required E2EeEngine that,
+    required String name,
+  });
+
+  Future<void> crateApiE2EeE2EeEngineMetaPut({
+    required E2EeEngine that,
+    required String name,
+    required List<int> value,
+  });
+
+  Future<E2EeEngine> crateApiE2EeE2EeEngineOpen({
+    required String path,
+    required List<int> dbKey,
+  });
+
+  Future<E2EeEngine> crateApiE2EeE2EeEngineOpenInMemory({
+    required List<int> dbKey,
+  });
+
+  Future<E2eeOpenedSignal> crateApiE2EeE2EeEngineOpenSignal({
+    required E2EeEngine that,
+    required List<int> sealed,
+    required List<int> aad,
+    required List<E2eePinnedAsk> pinned,
+  });
+
+  Future<Uint8List?> crateApiE2EeE2EeEngineOwnCredential({
+    required E2EeEngine that,
+  });
+
+  Future<E2eeCommitApplied> crateApiE2EeE2EeEngineProcessCommit({
+    required E2EeEngine that,
+    required List<int> groupId,
+    required List<int> commit,
+    required List<E2eePinnedAsk> pinned,
+  });
+
+  Future<E2eeJoin> crateApiE2EeE2EeEngineProcessWelcome({
+    required E2EeEngine that,
+    required List<int> welcome,
+    required List<E2eePinnedAsk> pinned,
+  });
+
+  Future<E2eeCommit> crateApiE2EeE2EeEngineRemoveMembers({
+    required E2EeEngine that,
+    required List<int> groupId,
+    required List<int> leafIndices,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeEngineSealSignal({
+    required E2EeEngine that,
+    required List<int> targetHpkePub,
+    required List<int> plaintext,
+    required List<int> aad,
+  });
+
+  Future<E2eeCommit> crateApiE2EeE2EeEngineSelfUpdate({
+    required E2EeEngine that,
+    required List<int> groupId,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeEngineSetAsk({
+    required E2EeEngine that,
+    required List<int> askSecret,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeEngineSignCredentialForDevice({
+    required E2EeEngine that,
+    required String userId,
+    required List<int> deviceSigPub,
+    required List<int> deviceHpkePub,
+    required PlatformInt64 createdAt,
   });
 
   Future<String> crateMobileConvexClientAction({
@@ -154,6 +341,144 @@ abstract class RustLibApi extends BaseApi {
 
   void crateSubscriptionHandleCancel({required SubscriptionHandle that});
 
+  Future<Uint8List> crateApiE2EeE2EeArchiveDeriveWrapKey({
+    required String phrase,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeArchiveGenerateKey();
+
+  Future<Uint8List> crateApiE2EeE2EeArchivePersonalDataKey({
+    required List<int> archiveKey,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeArchiveUnwrapAsk({
+    required List<int> wrapKey,
+    required List<int> wrapped,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeArchiveUnwrapHistoryKey({
+    required List<int> archiveKey,
+    required List<int> groupId,
+    required PlatformInt64 epoch,
+    required List<int> wrapped,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeArchiveUnwrapKey({
+    required List<int> wrapKey,
+    required List<int> wrapped,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeArchiveWrapAsk({
+    required List<int> wrapKey,
+    required List<int> askSecret,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeArchiveWrapHistoryKey({
+    required List<int> archiveKey,
+    required List<int> groupId,
+    required PlatformInt64 epoch,
+    required List<int> historyKey,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeArchiveWrapKey({
+    required List<int> wrapKey,
+    required List<int> archiveKey,
+  });
+
+  Future<E2eeKeyPair> crateApiE2EeE2EeAskGenerate();
+
+  Future<E2eeKeyPair> crateApiE2EeE2EeAskImport({required List<int> secret});
+
+  Future<Uint8List> crateApiE2EeE2EeFrank({
+    required List<int> frankKey,
+    required List<int> plaintext,
+    required String roomId,
+    required String senderId,
+    required String messageId,
+  });
+
+  Future<bool> crateApiE2EeE2EeFrankVerify({
+    required List<int> frankKey,
+    required List<int> plaintext,
+    required String roomId,
+    required String senderId,
+    required String messageId,
+    required List<int> tag,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeHistoryOpen({
+    required List<int> historyKey,
+    required String messageId,
+    required List<int> sealed,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeHistorySeal({
+    required List<int> historyKey,
+    required String messageId,
+    required List<int> plaintext,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeMediaDecrypt({
+    required List<int> key,
+    required PlatformInt64 plainLen,
+    required List<int> blob,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeMediaDecryptSegment({
+    required List<int> key,
+    required List<int> header,
+    required PlatformInt64 index,
+    required bool isLast,
+    required List<int> segmentCt,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeMediaDecryptSegmentTrimmed({
+    required List<int> key,
+    required List<int> header,
+    required PlatformInt64 plainLen,
+    required PlatformInt64 index,
+    required List<int> segmentCt,
+  });
+
+  Future<E2eeMediaEncrypted> crateApiE2EeE2EeMediaEncrypt({
+    required List<int> key,
+    required List<int> plaintext,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeMediaGenerateKey();
+
+  Future<E2eeMediaLayout> crateApiE2EeE2EeMediaLayout({
+    required PlatformInt64 plainLen,
+  });
+
+  Future<Int64List> crateApiE2EeE2EeMediaSegmentRange({
+    required PlatformInt64 plainLen,
+    required PlatformInt64 index,
+  });
+
+  Future<Int64List> crateApiE2EeE2EeMediaSegmentsForPlainRange({
+    required PlatformInt64 plainLen,
+    required PlatformInt64 from,
+    required PlatformInt64 to,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EeMediaSha256({required List<int> data});
+
+  Future<String> crateApiE2EeE2EePushCollapseId({
+    required List<int> pushKey,
+    required String id,
+  });
+
+  Future<Uint8List> crateApiE2EeE2EePushOpen({
+    required List<int> pushKey,
+    required String envelope,
+  });
+
+  Future<String> crateApiE2EeE2EePushThreadId({
+    required List<int> pushKey,
+    required String roomId,
+  });
+
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_AuthHandle;
 
@@ -179,6 +504,14 @@ abstract class RustLibApi extends BaseApi {
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_CallbackSubscriberDartFnPtr;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_E2EeEngine;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_E2EeEngine;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_E2EeEnginePtr;
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_MobileConvexClient;
@@ -419,6 +752,1332 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<E2eeCommit> crateApiE2EeE2EeEngineAddMembers({
+    required E2EeEngine that,
+    required List<int> groupId,
+    required List<Uint8List> keyPackages,
+    required List<E2eePinnedAsk> pinned,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          sse_encode_list_list_prim_u_8_strict(keyPackages, serializer);
+          sse_encode_list_e_2_ee_pinned_ask(pinned, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 7,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_commit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineAddMembersConstMeta,
+        argValues: [that, groupId, keyPackages, pinned],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineAddMembersConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_add_members",
+        argNames: ["that", "groupId", "keyPackages", "pinned"],
+      );
+
+  @override
+  Future<void> crateApiE2EeE2EeEngineCreateGroup({
+    required E2EeEngine that,
+    required List<int> groupId,
+    required int suite,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          sse_encode_u_16(suite, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 8,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineCreateGroupConstMeta,
+        argValues: [that, groupId, suite],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineCreateGroupConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_create_group",
+        argNames: ["that", "groupId", "suite"],
+      );
+
+  @override
+  Future<E2eeDecrypted> crateApiE2EeE2EeEngineDecrypt({
+    required E2EeEngine that,
+    required List<int> groupId,
+    required List<int> ciphertext,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          sse_encode_list_prim_u_8_loose(ciphertext, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_decrypted,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineDecryptConstMeta,
+        argValues: [that, groupId, ciphertext],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineDecryptConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_decrypt",
+        argNames: ["that", "groupId", "ciphertext"],
+      );
+
+  @override
+  Future<void> crateApiE2EeE2EeEngineDeleteGroup({
+    required E2EeEngine that,
+    required List<int> groupId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineDeleteGroupConstMeta,
+        argValues: [that, groupId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineDeleteGroupConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_delete_group",
+        argNames: ["that", "groupId"],
+      );
+
+  @override
+  Future<E2eeDeviceKeys> crateApiE2EeE2EeEngineDeviceKeys({
+    required E2EeEngine that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_device_keys,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineDeviceKeysConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineDeviceKeysConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_device_keys",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<void> crateApiE2EeE2EeEngineDiscardPendingCommit({
+    required E2EeEngine that,
+    required List<int> groupId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineDiscardPendingCommitConstMeta,
+        argValues: [that, groupId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineDiscardPendingCommitConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_discard_pending_commit",
+        argNames: ["that", "groupId"],
+      );
+
+  @override
+  Future<E2eeEncrypted> crateApiE2EeE2EeEngineEncrypt({
+    required E2EeEngine that,
+    required List<int> groupId,
+    required List<int> plaintext,
+    String? historyMessageId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          sse_encode_list_prim_u_8_loose(plaintext, serializer);
+          sse_encode_opt_String(historyMessageId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_encrypted,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineEncryptConstMeta,
+        argValues: [that, groupId, plaintext, historyMessageId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineEncryptConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_encrypt",
+        argNames: ["that", "groupId", "plaintext", "historyMessageId"],
+      );
+
+  @override
+  Future<E2eeDeviceKeys> crateApiE2EeE2EeEngineEnsureDeviceKeys({
+    required E2EeEngine that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 14,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_device_keys,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineEnsureDeviceKeysConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineEnsureDeviceKeysConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_ensure_device_keys",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<Uint8List?> crateApiE2EeE2EeEngineExportAsk({
+    required E2EeEngine that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineExportAskConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineExportAskConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_export_ask",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeEngineExportGroupInfo({
+    required E2EeEngine that,
+    required List<int> groupId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 16,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineExportGroupInfoConstMeta,
+        argValues: [that, groupId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineExportGroupInfoConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_export_group_info",
+        argNames: ["that", "groupId"],
+      );
+
+  @override
+  Future<E2eeHistoryKey> crateApiE2EeE2EeEngineExportHistoryKey({
+    required E2EeEngine that,
+    required List<int> groupId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 17,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_history_key,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineExportHistoryKeyConstMeta,
+        argValues: [that, groupId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineExportHistoryKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_export_history_key",
+        argNames: ["that", "groupId"],
+      );
+
+  @override
+  Future<E2eeExternalJoin> crateApiE2EeE2EeEngineExternalJoin({
+    required E2EeEngine that,
+    required List<int> groupInfo,
+    required List<E2eePinnedAsk> pinned,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupInfo, serializer);
+          sse_encode_list_e_2_ee_pinned_ask(pinned, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_external_join,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineExternalJoinConstMeta,
+        argValues: [that, groupInfo, pinned],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineExternalJoinConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_external_join",
+        argNames: ["that", "groupInfo", "pinned"],
+      );
+
+  @override
+  Future<List<E2eeKeyPackage>> crateApiE2EeE2EeEngineGenerateKeyPackages({
+    required E2EeEngine that,
+    required int count,
+    required int suite,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_u_32(count, serializer);
+          sse_encode_u_16(suite, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_e_2_ee_key_package,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineGenerateKeyPackagesConstMeta,
+        argValues: [that, count, suite],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineGenerateKeyPackagesConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_generate_key_packages",
+        argNames: ["that", "count", "suite"],
+      );
+
+  @override
+  Future<E2eeKeyPackage> crateApiE2EeE2EeEngineGenerateLastResortKeyPackage({
+    required E2EeEngine that,
+    required int suite,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_u_16(suite, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_key_package,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineGenerateLastResortKeyPackageConstMeta,
+        argValues: [that, suite],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiE2EeE2EeEngineGenerateLastResortKeyPackageConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_generate_last_resort_key_package",
+        argNames: ["that", "suite"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiE2EeE2EeEngineGroupEpoch({
+    required E2EeEngine that,
+    required List<int> groupId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 21,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineGroupEpochConstMeta,
+        argValues: [that, groupId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineGroupEpochConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_group_epoch",
+        argNames: ["that", "groupId"],
+      );
+
+  @override
+  Future<bool> crateApiE2EeE2EeEngineGroupExists({
+    required E2EeEngine that,
+    required List<int> groupId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 22,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineGroupExistsConstMeta,
+        argValues: [that, groupId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineGroupExistsConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_group_exists",
+        argNames: ["that", "groupId"],
+      );
+
+  @override
+  Future<List<E2eeMember>> crateApiE2EeE2EeEngineGroupMembers({
+    required E2EeEngine that,
+    required List<int> groupId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 23,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_e_2_ee_member,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineGroupMembersConstMeta,
+        argValues: [that, groupId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineGroupMembersConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_group_members",
+        argNames: ["that", "groupId"],
+      );
+
+  @override
+  Future<void> crateApiE2EeE2EeEngineInstallCredential({
+    required E2EeEngine that,
+    required List<int> credential,
+    required List<int> askPub,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(credential, serializer);
+          sse_encode_list_prim_u_8_loose(askPub, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 24,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineInstallCredentialConstMeta,
+        argValues: [that, credential, askPub],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineInstallCredentialConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_install_credential",
+        argNames: ["that", "credential", "askPub"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeEngineIssueOwnCredential({
+    required E2EeEngine that,
+    required String userId,
+    required PlatformInt64 createdAt,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_String(userId, serializer);
+          sse_encode_i_64(createdAt, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 25,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineIssueOwnCredentialConstMeta,
+        argValues: [that, userId, createdAt],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineIssueOwnCredentialConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_issue_own_credential",
+        argNames: ["that", "userId", "createdAt"],
+      );
+
+  @override
+  Future<List<Uint8List>> crateApiE2EeE2EeEngineListGroups({
+    required E2EeEngine that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 26,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineListGroupsConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineListGroupsConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_list_groups",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiE2EeE2EeEngineMergePendingCommit({
+    required E2EeEngine that,
+    required List<int> groupId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 27,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineMergePendingCommitConstMeta,
+        argValues: [that, groupId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineMergePendingCommitConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_merge_pending_commit",
+        argNames: ["that", "groupId"],
+      );
+
+  @override
+  Future<Uint8List?> crateApiE2EeE2EeEngineMetaGet({
+    required E2EeEngine that,
+    required String name,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_String(name, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 28,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineMetaGetConstMeta,
+        argValues: [that, name],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineMetaGetConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_meta_get",
+        argNames: ["that", "name"],
+      );
+
+  @override
+  Future<void> crateApiE2EeE2EeEngineMetaPut({
+    required E2EeEngine that,
+    required String name,
+    required List<int> value,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_String(name, serializer);
+          sse_encode_list_prim_u_8_loose(value, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineMetaPutConstMeta,
+        argValues: [that, name, value],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineMetaPutConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_meta_put",
+        argNames: ["that", "name", "value"],
+      );
+
+  @override
+  Future<E2EeEngine> crateApiE2EeE2EeEngineOpen({
+    required String path,
+    required List<int> dbKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(path, serializer);
+          sse_encode_list_prim_u_8_loose(dbKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 30,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineOpenConstMeta,
+        argValues: [path, dbKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineOpenConstMeta => const TaskConstMeta(
+    debugName: "E2EeEngine_open",
+    argNames: ["path", "dbKey"],
+  );
+
+  @override
+  Future<E2EeEngine> crateApiE2EeE2EeEngineOpenInMemory({
+    required List<int> dbKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(dbKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 31,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineOpenInMemoryConstMeta,
+        argValues: [dbKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineOpenInMemoryConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_open_in_memory",
+        argNames: ["dbKey"],
+      );
+
+  @override
+  Future<E2eeOpenedSignal> crateApiE2EeE2EeEngineOpenSignal({
+    required E2EeEngine that,
+    required List<int> sealed,
+    required List<int> aad,
+    required List<E2eePinnedAsk> pinned,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(sealed, serializer);
+          sse_encode_list_prim_u_8_loose(aad, serializer);
+          sse_encode_list_e_2_ee_pinned_ask(pinned, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 32,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_opened_signal,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineOpenSignalConstMeta,
+        argValues: [that, sealed, aad, pinned],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineOpenSignalConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_open_signal",
+        argNames: ["that", "sealed", "aad", "pinned"],
+      );
+
+  @override
+  Future<Uint8List?> crateApiE2EeE2EeEngineOwnCredential({
+    required E2EeEngine that,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 33,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineOwnCredentialConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineOwnCredentialConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_own_credential",
+        argNames: ["that"],
+      );
+
+  @override
+  Future<E2eeCommitApplied> crateApiE2EeE2EeEngineProcessCommit({
+    required E2EeEngine that,
+    required List<int> groupId,
+    required List<int> commit,
+    required List<E2eePinnedAsk> pinned,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          sse_encode_list_prim_u_8_loose(commit, serializer);
+          sse_encode_list_e_2_ee_pinned_ask(pinned, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 34,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_commit_applied,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineProcessCommitConstMeta,
+        argValues: [that, groupId, commit, pinned],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineProcessCommitConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_process_commit",
+        argNames: ["that", "groupId", "commit", "pinned"],
+      );
+
+  @override
+  Future<E2eeJoin> crateApiE2EeE2EeEngineProcessWelcome({
+    required E2EeEngine that,
+    required List<int> welcome,
+    required List<E2eePinnedAsk> pinned,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(welcome, serializer);
+          sse_encode_list_e_2_ee_pinned_ask(pinned, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 35,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_join,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineProcessWelcomeConstMeta,
+        argValues: [that, welcome, pinned],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineProcessWelcomeConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_process_welcome",
+        argNames: ["that", "welcome", "pinned"],
+      );
+
+  @override
+  Future<E2eeCommit> crateApiE2EeE2EeEngineRemoveMembers({
+    required E2EeEngine that,
+    required List<int> groupId,
+    required List<int> leafIndices,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          sse_encode_list_prim_u_32_loose(leafIndices, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 36,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_commit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineRemoveMembersConstMeta,
+        argValues: [that, groupId, leafIndices],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineRemoveMembersConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_remove_members",
+        argNames: ["that", "groupId", "leafIndices"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeEngineSealSignal({
+    required E2EeEngine that,
+    required List<int> targetHpkePub,
+    required List<int> plaintext,
+    required List<int> aad,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(targetHpkePub, serializer);
+          sse_encode_list_prim_u_8_loose(plaintext, serializer);
+          sse_encode_list_prim_u_8_loose(aad, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 37,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineSealSignalConstMeta,
+        argValues: [that, targetHpkePub, plaintext, aad],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineSealSignalConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_seal_signal",
+        argNames: ["that", "targetHpkePub", "plaintext", "aad"],
+      );
+
+  @override
+  Future<E2eeCommit> crateApiE2EeE2EeEngineSelfUpdate({
+    required E2EeEngine that,
+    required List<int> groupId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 38,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_commit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineSelfUpdateConstMeta,
+        argValues: [that, groupId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineSelfUpdateConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_self_update",
+        argNames: ["that", "groupId"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeEngineSetAsk({
+    required E2EeEngine that,
+    required List<int> askSecret,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_list_prim_u_8_loose(askSecret, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 39,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineSetAskConstMeta,
+        argValues: [that, askSecret],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineSetAskConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_set_ask",
+        argNames: ["that", "askSecret"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeEngineSignCredentialForDevice({
+    required E2EeEngine that,
+    required String userId,
+    required List<int> deviceSigPub,
+    required List<int> deviceHpkePub,
+    required PlatformInt64 createdAt,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+            that,
+            serializer,
+          );
+          sse_encode_String(userId, serializer);
+          sse_encode_list_prim_u_8_loose(deviceSigPub, serializer);
+          sse_encode_list_prim_u_8_loose(deviceHpkePub, serializer);
+          sse_encode_i_64(createdAt, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 40,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeEngineSignCredentialForDeviceConstMeta,
+        argValues: [that, userId, deviceSigPub, deviceHpkePub, createdAt],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeEngineSignCredentialForDeviceConstMeta =>
+      const TaskConstMeta(
+        debugName: "E2EeEngine_sign_credential_for_device",
+        argNames: [
+          "that",
+          "userId",
+          "deviceSigPub",
+          "deviceHpkePub",
+          "createdAt",
+        ],
+      );
+
+  @override
   Future<String> crateMobileConvexClientAction({
     required MobileConvexClient that,
     required String name,
@@ -437,7 +2096,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 7,
+            funcId: 41,
             port: port_,
           );
         },
@@ -473,7 +2132,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 42,
             port: port_,
           );
         },
@@ -513,7 +2172,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 43,
             port: port_,
           );
         },
@@ -545,7 +2204,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(deploymentUrl, serializer);
           sse_encode_String(clientId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 44)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -584,7 +2243,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 45,
             port: port_,
           );
         },
@@ -624,7 +2283,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 46,
             port: port_,
           );
         },
@@ -662,7 +2321,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 13,
+            funcId: 47,
             port: port_,
           );
         },
@@ -708,7 +2367,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 14,
+            funcId: 48,
             port: port_,
           );
         },
@@ -759,7 +2418,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 49,
             port: port_,
           );
         },
@@ -791,7 +2450,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 16)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 50)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -808,6 +2467,954 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "SubscriptionHandle_cancel",
         argNames: ["that"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeArchiveDeriveWrapKey({
+    required String phrase,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(phrase, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 53,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiE2EeE2EeArchiveDeriveWrapKeyConstMeta,
+        argValues: [phrase],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeArchiveDeriveWrapKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_archive_derive_wrap_key",
+        argNames: ["phrase"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeArchiveGenerateKey() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 54,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiE2EeE2EeArchiveGenerateKeyConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeArchiveGenerateKeyConstMeta =>
+      const TaskConstMeta(debugName: "e2ee_archive_generate_key", argNames: []);
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeArchivePersonalDataKey({
+    required List<int> archiveKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(archiveKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 55,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiE2EeE2EeArchivePersonalDataKeyConstMeta,
+        argValues: [archiveKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeArchivePersonalDataKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_archive_personal_data_key",
+        argNames: ["archiveKey"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeArchiveUnwrapAsk({
+    required List<int> wrapKey,
+    required List<int> wrapped,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(wrapKey, serializer);
+          sse_encode_list_prim_u_8_loose(wrapped, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 56,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeArchiveUnwrapAskConstMeta,
+        argValues: [wrapKey, wrapped],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeArchiveUnwrapAskConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_archive_unwrap_ask",
+        argNames: ["wrapKey", "wrapped"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeArchiveUnwrapHistoryKey({
+    required List<int> archiveKey,
+    required List<int> groupId,
+    required PlatformInt64 epoch,
+    required List<int> wrapped,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(archiveKey, serializer);
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          sse_encode_i_64(epoch, serializer);
+          sse_encode_list_prim_u_8_loose(wrapped, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 57,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeArchiveUnwrapHistoryKeyConstMeta,
+        argValues: [archiveKey, groupId, epoch, wrapped],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeArchiveUnwrapHistoryKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_archive_unwrap_history_key",
+        argNames: ["archiveKey", "groupId", "epoch", "wrapped"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeArchiveUnwrapKey({
+    required List<int> wrapKey,
+    required List<int> wrapped,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(wrapKey, serializer);
+          sse_encode_list_prim_u_8_loose(wrapped, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 58,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeArchiveUnwrapKeyConstMeta,
+        argValues: [wrapKey, wrapped],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeArchiveUnwrapKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_archive_unwrap_key",
+        argNames: ["wrapKey", "wrapped"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeArchiveWrapAsk({
+    required List<int> wrapKey,
+    required List<int> askSecret,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(wrapKey, serializer);
+          sse_encode_list_prim_u_8_loose(askSecret, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 59,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeArchiveWrapAskConstMeta,
+        argValues: [wrapKey, askSecret],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeArchiveWrapAskConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_archive_wrap_ask",
+        argNames: ["wrapKey", "askSecret"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeArchiveWrapHistoryKey({
+    required List<int> archiveKey,
+    required List<int> groupId,
+    required PlatformInt64 epoch,
+    required List<int> historyKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(archiveKey, serializer);
+          sse_encode_list_prim_u_8_loose(groupId, serializer);
+          sse_encode_i_64(epoch, serializer);
+          sse_encode_list_prim_u_8_loose(historyKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 60,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeArchiveWrapHistoryKeyConstMeta,
+        argValues: [archiveKey, groupId, epoch, historyKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeArchiveWrapHistoryKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_archive_wrap_history_key",
+        argNames: ["archiveKey", "groupId", "epoch", "historyKey"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeArchiveWrapKey({
+    required List<int> wrapKey,
+    required List<int> archiveKey,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(wrapKey, serializer);
+          sse_encode_list_prim_u_8_loose(archiveKey, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 61,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeArchiveWrapKeyConstMeta,
+        argValues: [wrapKey, archiveKey],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeArchiveWrapKeyConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_archive_wrap_key",
+        argNames: ["wrapKey", "archiveKey"],
+      );
+
+  @override
+  Future<E2eeKeyPair> crateApiE2EeE2EeAskGenerate() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 62,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_key_pair,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiE2EeE2EeAskGenerateConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeAskGenerateConstMeta =>
+      const TaskConstMeta(debugName: "e2ee_ask_generate", argNames: []);
+
+  @override
+  Future<E2eeKeyPair> crateApiE2EeE2EeAskImport({required List<int> secret}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(secret, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 63,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_key_pair,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeAskImportConstMeta,
+        argValues: [secret],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeAskImportConstMeta =>
+      const TaskConstMeta(debugName: "e2ee_ask_import", argNames: ["secret"]);
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeFrank({
+    required List<int> frankKey,
+    required List<int> plaintext,
+    required String roomId,
+    required String senderId,
+    required String messageId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(frankKey, serializer);
+          sse_encode_list_prim_u_8_loose(plaintext, serializer);
+          sse_encode_String(roomId, serializer);
+          sse_encode_String(senderId, serializer);
+          sse_encode_String(messageId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 64,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiE2EeE2EeFrankConstMeta,
+        argValues: [frankKey, plaintext, roomId, senderId, messageId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeFrankConstMeta => const TaskConstMeta(
+    debugName: "e2ee_frank",
+    argNames: ["frankKey", "plaintext", "roomId", "senderId", "messageId"],
+  );
+
+  @override
+  Future<bool> crateApiE2EeE2EeFrankVerify({
+    required List<int> frankKey,
+    required List<int> plaintext,
+    required String roomId,
+    required String senderId,
+    required String messageId,
+    required List<int> tag,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(frankKey, serializer);
+          sse_encode_list_prim_u_8_loose(plaintext, serializer);
+          sse_encode_String(roomId, serializer);
+          sse_encode_String(senderId, serializer);
+          sse_encode_String(messageId, serializer);
+          sse_encode_list_prim_u_8_loose(tag, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 65,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_bool,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiE2EeE2EeFrankVerifyConstMeta,
+        argValues: [frankKey, plaintext, roomId, senderId, messageId, tag],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeFrankVerifyConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_frank_verify",
+        argNames: [
+          "frankKey",
+          "plaintext",
+          "roomId",
+          "senderId",
+          "messageId",
+          "tag",
+        ],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeHistoryOpen({
+    required List<int> historyKey,
+    required String messageId,
+    required List<int> sealed,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(historyKey, serializer);
+          sse_encode_String(messageId, serializer);
+          sse_encode_list_prim_u_8_loose(sealed, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 66,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeHistoryOpenConstMeta,
+        argValues: [historyKey, messageId, sealed],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeHistoryOpenConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_history_open",
+        argNames: ["historyKey", "messageId", "sealed"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeHistorySeal({
+    required List<int> historyKey,
+    required String messageId,
+    required List<int> plaintext,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(historyKey, serializer);
+          sse_encode_String(messageId, serializer);
+          sse_encode_list_prim_u_8_loose(plaintext, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 67,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeHistorySealConstMeta,
+        argValues: [historyKey, messageId, plaintext],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeHistorySealConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_history_seal",
+        argNames: ["historyKey", "messageId", "plaintext"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeMediaDecrypt({
+    required List<int> key,
+    required PlatformInt64 plainLen,
+    required List<int> blob,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(key, serializer);
+          sse_encode_i_64(plainLen, serializer);
+          sse_encode_list_prim_u_8_loose(blob, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 68,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeMediaDecryptConstMeta,
+        argValues: [key, plainLen, blob],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeMediaDecryptConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_media_decrypt",
+        argNames: ["key", "plainLen", "blob"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeMediaDecryptSegment({
+    required List<int> key,
+    required List<int> header,
+    required PlatformInt64 index,
+    required bool isLast,
+    required List<int> segmentCt,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(key, serializer);
+          sse_encode_list_prim_u_8_loose(header, serializer);
+          sse_encode_i_64(index, serializer);
+          sse_encode_bool(isLast, serializer);
+          sse_encode_list_prim_u_8_loose(segmentCt, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 69,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeMediaDecryptSegmentConstMeta,
+        argValues: [key, header, index, isLast, segmentCt],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeMediaDecryptSegmentConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_media_decrypt_segment",
+        argNames: ["key", "header", "index", "isLast", "segmentCt"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeMediaDecryptSegmentTrimmed({
+    required List<int> key,
+    required List<int> header,
+    required PlatformInt64 plainLen,
+    required PlatformInt64 index,
+    required List<int> segmentCt,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(key, serializer);
+          sse_encode_list_prim_u_8_loose(header, serializer);
+          sse_encode_i_64(plainLen, serializer);
+          sse_encode_i_64(index, serializer);
+          sse_encode_list_prim_u_8_loose(segmentCt, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 70,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeMediaDecryptSegmentTrimmedConstMeta,
+        argValues: [key, header, plainLen, index, segmentCt],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeMediaDecryptSegmentTrimmedConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_media_decrypt_segment_trimmed",
+        argNames: ["key", "header", "plainLen", "index", "segmentCt"],
+      );
+
+  @override
+  Future<E2eeMediaEncrypted> crateApiE2EeE2EeMediaEncrypt({
+    required List<int> key,
+    required List<int> plaintext,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(key, serializer);
+          sse_encode_list_prim_u_8_loose(plaintext, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 71,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_media_encrypted,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeMediaEncryptConstMeta,
+        argValues: [key, plaintext],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeMediaEncryptConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_media_encrypt",
+        argNames: ["key", "plaintext"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeMediaGenerateKey() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 72,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiE2EeE2EeMediaGenerateKeyConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeMediaGenerateKeyConstMeta =>
+      const TaskConstMeta(debugName: "e2ee_media_generate_key", argNames: []);
+
+  @override
+  Future<E2eeMediaLayout> crateApiE2EeE2EeMediaLayout({
+    required PlatformInt64 plainLen,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(plainLen, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 73,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_e_2_ee_media_layout,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeMediaLayoutConstMeta,
+        argValues: [plainLen],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeMediaLayoutConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_media_layout",
+        argNames: ["plainLen"],
+      );
+
+  @override
+  Future<Int64List> crateApiE2EeE2EeMediaSegmentRange({
+    required PlatformInt64 plainLen,
+    required PlatformInt64 index,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(plainLen, serializer);
+          sse_encode_i_64(index, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 74,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeMediaSegmentRangeConstMeta,
+        argValues: [plainLen, index],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeMediaSegmentRangeConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_media_segment_range",
+        argNames: ["plainLen", "index"],
+      );
+
+  @override
+  Future<Int64List> crateApiE2EeE2EeMediaSegmentsForPlainRange({
+    required PlatformInt64 plainLen,
+    required PlatformInt64 from,
+    required PlatformInt64 to,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(plainLen, serializer);
+          sse_encode_i_64(from, serializer);
+          sse_encode_i_64(to, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 75,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_i_64_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EeMediaSegmentsForPlainRangeConstMeta,
+        argValues: [plainLen, from, to],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeMediaSegmentsForPlainRangeConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_media_segments_for_plain_range",
+        argNames: ["plainLen", "from", "to"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EeMediaSha256({required List<int> data}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(data, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 76,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiE2EeE2EeMediaSha256ConstMeta,
+        argValues: [data],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EeMediaSha256ConstMeta =>
+      const TaskConstMeta(debugName: "e2ee_media_sha256", argNames: ["data"]);
+
+  @override
+  Future<String> crateApiE2EeE2EePushCollapseId({
+    required List<int> pushKey,
+    required String id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(pushKey, serializer);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 77,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiE2EeE2EePushCollapseIdConstMeta,
+        argValues: [pushKey, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EePushCollapseIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_push_collapse_id",
+        argNames: ["pushKey", "id"],
+      );
+
+  @override
+  Future<Uint8List> crateApiE2EeE2EePushOpen({
+    required List<int> pushKey,
+    required String envelope,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(pushKey, serializer);
+          sse_encode_String(envelope, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 78,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiE2EeE2EePushOpenConstMeta,
+        argValues: [pushKey, envelope],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EePushOpenConstMeta => const TaskConstMeta(
+    debugName: "e2ee_push_open",
+    argNames: ["pushKey", "envelope"],
+  );
+
+  @override
+  Future<String> crateApiE2EeE2EePushThreadId({
+    required List<int> pushKey,
+    required String roomId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_prim_u_8_loose(pushKey, serializer);
+          sse_encode_String(roomId, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 79,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiE2EeE2EePushThreadIdConstMeta,
+        argValues: [pushKey, roomId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiE2EeE2EePushThreadIdConstMeta =>
+      const TaskConstMeta(
+        debugName: "e2ee_push_thread_id",
+        argNames: ["pushKey", "roomId"],
       );
 
   Future<void> Function(int, dynamic)
@@ -1009,6 +3616,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn;
 
   RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_E2EeEngine => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_E2EeEngine => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine;
+
+  RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_MobileConvexClient => wire
       .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMobileConvexClient;
 
@@ -1060,6 +3675,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  E2EeEngine
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return E2EeEngineImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
   MobileConvexClient
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMobileConvexClient(
     dynamic raw,
@@ -1104,6 +3728,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return CallbackSubscriberDartFnImpl.frbInternalDcoDecode(
       raw as List<dynamic>,
     );
+  }
+
+  @protected
+  E2EeEngine
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return E2EeEngineImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -1209,6 +3842,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  E2EeEngine
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return E2EeEngineImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
   MobileConvexClient
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMobileConvexClient(
     dynamic raw,
@@ -1260,15 +3902,280 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  E2eeCommit dco_decode_e_2_ee_commit(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return E2eeCommit(
+      commit: dco_decode_list_prim_u_8_strict(arr[0]),
+      welcome: dco_decode_opt_list_prim_u_8_strict(arr[1]),
+      epochBefore: dco_decode_i_64(arr[2]),
+    );
+  }
+
+  @protected
+  E2eeCommitApplied dco_decode_e_2_ee_commit_applied(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return E2eeCommitApplied(
+      newEpoch: dco_decode_i_64(arr[0]),
+      added: dco_decode_list_e_2_ee_member(arr[1]),
+      removed: dco_decode_list_e_2_ee_member(arr[2]),
+      selfRemoved: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
+  E2eeDecrypted dco_decode_e_2_ee_decrypted(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return E2eeDecrypted(
+      plaintext: dco_decode_list_prim_u_8_strict(arr[0]),
+      senderUserId: dco_decode_String(arr[1]),
+      senderLeafIndex: dco_decode_u_32(arr[2]),
+      epoch: dco_decode_i_64(arr[3]),
+    );
+  }
+
+  @protected
+  E2eeDeviceKeys dco_decode_e_2_ee_device_keys(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return E2eeDeviceKeys(
+      sigPub: dco_decode_list_prim_u_8_strict(arr[0]),
+      hpkePub: dco_decode_list_prim_u_8_strict(arr[1]),
+    );
+  }
+
+  @protected
+  E2eeEncrypted dco_decode_e_2_ee_encrypted(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return E2eeEncrypted(
+      ciphertext: dco_decode_list_prim_u_8_strict(arr[0]),
+      epoch: dco_decode_i_64(arr[1]),
+      historyCiphertext: dco_decode_opt_list_prim_u_8_strict(arr[2]),
+    );
+  }
+
+  @protected
+  E2eeExternalJoin dco_decode_e_2_ee_external_join(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return E2eeExternalJoin(
+      groupId: dco_decode_list_prim_u_8_strict(arr[0]),
+      commit: dco_decode_e_2_ee_commit(arr[1]),
+    );
+  }
+
+  @protected
+  E2eeHistoryKey dco_decode_e_2_ee_history_key(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return E2eeHistoryKey(
+      epoch: dco_decode_i_64(arr[0]),
+      key: dco_decode_list_prim_u_8_strict(arr[1]),
+    );
+  }
+
+  @protected
+  E2eeJoin dco_decode_e_2_ee_join(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return E2eeJoin(
+      groupId: dco_decode_list_prim_u_8_strict(arr[0]),
+      epoch: dco_decode_i_64(arr[1]),
+      members: dco_decode_list_e_2_ee_member(arr[2]),
+    );
+  }
+
+  @protected
+  E2eeKeyPackage dco_decode_e_2_ee_key_package(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return E2eeKeyPackage(
+      keyPackage: dco_decode_list_prim_u_8_strict(arr[0]),
+      hashRef: dco_decode_list_prim_u_8_strict(arr[1]),
+      lastResort: dco_decode_bool(arr[2]),
+    );
+  }
+
+  @protected
+  E2eeKeyPair dco_decode_e_2_ee_key_pair(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return E2eeKeyPair(
+      secret: dco_decode_list_prim_u_8_strict(arr[0]),
+      public: dco_decode_list_prim_u_8_strict(arr[1]),
+    );
+  }
+
+  @protected
+  E2eeMediaEncrypted dco_decode_e_2_ee_media_encrypted(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return E2eeMediaEncrypted(
+      blob: dco_decode_list_prim_u_8_strict(arr[0]),
+      info: dco_decode_e_2_ee_media_info(arr[1]),
+    );
+  }
+
+  @protected
+  E2eeMediaInfo dco_decode_e_2_ee_media_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return E2eeMediaInfo(
+      plainLen: dco_decode_i_64(arr[0]),
+      paddedLen: dco_decode_i_64(arr[1]),
+      cipherLen: dco_decode_i_64(arr[2]),
+      cipherSha256: dco_decode_list_prim_u_8_strict(arr[3]),
+    );
+  }
+
+  @protected
+  E2eeMediaLayout dco_decode_e_2_ee_media_layout(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return E2eeMediaLayout(
+      plainLen: dco_decode_i_64(arr[0]),
+      paddedLen: dco_decode_i_64(arr[1]),
+      segments: dco_decode_i_64(arr[2]),
+      cipherLen: dco_decode_i_64(arr[3]),
+      headerLen: dco_decode_u_32(arr[4]),
+      fullSegmentCipherLen: dco_decode_u_32(arr[5]),
+    );
+  }
+
+  @protected
+  E2eeMember dco_decode_e_2_ee_member(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return E2eeMember(
+      leafIndex: dco_decode_u_32(arr[0]),
+      userId: dco_decode_String(arr[1]),
+      deviceSigPub: dco_decode_list_prim_u_8_strict(arr[2]),
+      deviceHpkePub: dco_decode_list_prim_u_8_strict(arr[3]),
+      isSelf: dco_decode_bool(arr[4]),
+    );
+  }
+
+  @protected
+  E2eeOpenedSignal dco_decode_e_2_ee_opened_signal(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return E2eeOpenedSignal(
+      senderUserId: dco_decode_String(arr[0]),
+      senderDeviceSigPub: dco_decode_list_prim_u_8_strict(arr[1]),
+      senderDeviceHpkePub: dco_decode_list_prim_u_8_strict(arr[2]),
+      payload: dco_decode_list_prim_u_8_strict(arr[3]),
+    );
+  }
+
+  @protected
+  E2eePinnedAsk dco_decode_e_2_ee_pinned_ask(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return E2eePinnedAsk(
+      userId: dco_decode_String(arr[0]),
+      askPub: dco_decode_list_prim_u_8_strict(arr[1]),
+    );
+  }
+
+  @protected
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
   }
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeI64(raw);
+  }
+
+  @protected
   PlatformInt64 dco_decode_isize(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dcoDecodeI64(raw);
+  }
+
+  @protected
+  List<E2eeKeyPackage> dco_decode_list_e_2_ee_key_package(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_e_2_ee_key_package).toList();
+  }
+
+  @protected
+  List<E2eeMember> dco_decode_list_e_2_ee_member(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_e_2_ee_member).toList();
+  }
+
+  @protected
+  List<E2eePinnedAsk> dco_decode_list_e_2_ee_pinned_ask(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_e_2_ee_pinned_ask).toList();
+  }
+
+  @protected
+  List<Uint8List> dco_decode_list_list_prim_u_8_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_list_prim_u_8_strict).toList();
+  }
+
+  @protected
+  Int64List dco_decode_list_prim_i_64_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeInt64List(raw);
+  }
+
+  @protected
+  List<int> dco_decode_list_prim_u_32_loose(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as List<int>;
+  }
+
+  @protected
+  Uint32List dco_decode_list_prim_u_32_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Uint32List;
+  }
+
+  @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as List<int>;
   }
 
   @protected
@@ -1290,6 +4197,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_list_prim_u_8_strict(raw);
+  }
+
+  @protected
   (String, String) dco_decode_record_string_string(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1297,6 +4210,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       throw Exception('Expected 2 elements, got ${arr.length}');
     }
     return (dco_decode_String(arr[0]), dco_decode_String(arr[1]));
+  }
+
+  @protected
+  int dco_decode_u_16(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  int dco_decode_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
   }
 
   @protected
@@ -1367,6 +4292,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  E2EeEngine
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return E2EeEngineImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
   MobileConvexClient
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMobileConvexClient(
     SseDeserializer deserializer,
@@ -1421,6 +4358,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return CallbackSubscriberDartFnImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  E2EeEngine
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return E2EeEngineImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
@@ -1503,6 +4452,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  E2EeEngine
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return E2EeEngineImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
   MobileConvexClient
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMobileConvexClient(
     SseDeserializer deserializer,
@@ -1560,15 +4521,309 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  E2eeCommit sse_decode_e_2_ee_commit(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_commit = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_welcome = sse_decode_opt_list_prim_u_8_strict(deserializer);
+    var var_epochBefore = sse_decode_i_64(deserializer);
+    return E2eeCommit(
+      commit: var_commit,
+      welcome: var_welcome,
+      epochBefore: var_epochBefore,
+    );
+  }
+
+  @protected
+  E2eeCommitApplied sse_decode_e_2_ee_commit_applied(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_newEpoch = sse_decode_i_64(deserializer);
+    var var_added = sse_decode_list_e_2_ee_member(deserializer);
+    var var_removed = sse_decode_list_e_2_ee_member(deserializer);
+    var var_selfRemoved = sse_decode_bool(deserializer);
+    return E2eeCommitApplied(
+      newEpoch: var_newEpoch,
+      added: var_added,
+      removed: var_removed,
+      selfRemoved: var_selfRemoved,
+    );
+  }
+
+  @protected
+  E2eeDecrypted sse_decode_e_2_ee_decrypted(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_plaintext = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_senderUserId = sse_decode_String(deserializer);
+    var var_senderLeafIndex = sse_decode_u_32(deserializer);
+    var var_epoch = sse_decode_i_64(deserializer);
+    return E2eeDecrypted(
+      plaintext: var_plaintext,
+      senderUserId: var_senderUserId,
+      senderLeafIndex: var_senderLeafIndex,
+      epoch: var_epoch,
+    );
+  }
+
+  @protected
+  E2eeDeviceKeys sse_decode_e_2_ee_device_keys(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sigPub = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_hpkePub = sse_decode_list_prim_u_8_strict(deserializer);
+    return E2eeDeviceKeys(sigPub: var_sigPub, hpkePub: var_hpkePub);
+  }
+
+  @protected
+  E2eeEncrypted sse_decode_e_2_ee_encrypted(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_ciphertext = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_epoch = sse_decode_i_64(deserializer);
+    var var_historyCiphertext = sse_decode_opt_list_prim_u_8_strict(
+      deserializer,
+    );
+    return E2eeEncrypted(
+      ciphertext: var_ciphertext,
+      epoch: var_epoch,
+      historyCiphertext: var_historyCiphertext,
+    );
+  }
+
+  @protected
+  E2eeExternalJoin sse_decode_e_2_ee_external_join(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_groupId = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_commit = sse_decode_e_2_ee_commit(deserializer);
+    return E2eeExternalJoin(groupId: var_groupId, commit: var_commit);
+  }
+
+  @protected
+  E2eeHistoryKey sse_decode_e_2_ee_history_key(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_epoch = sse_decode_i_64(deserializer);
+    var var_key = sse_decode_list_prim_u_8_strict(deserializer);
+    return E2eeHistoryKey(epoch: var_epoch, key: var_key);
+  }
+
+  @protected
+  E2eeJoin sse_decode_e_2_ee_join(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_groupId = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_epoch = sse_decode_i_64(deserializer);
+    var var_members = sse_decode_list_e_2_ee_member(deserializer);
+    return E2eeJoin(
+      groupId: var_groupId,
+      epoch: var_epoch,
+      members: var_members,
+    );
+  }
+
+  @protected
+  E2eeKeyPackage sse_decode_e_2_ee_key_package(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_keyPackage = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_hashRef = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_lastResort = sse_decode_bool(deserializer);
+    return E2eeKeyPackage(
+      keyPackage: var_keyPackage,
+      hashRef: var_hashRef,
+      lastResort: var_lastResort,
+    );
+  }
+
+  @protected
+  E2eeKeyPair sse_decode_e_2_ee_key_pair(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_secret = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_public = sse_decode_list_prim_u_8_strict(deserializer);
+    return E2eeKeyPair(secret: var_secret, public: var_public);
+  }
+
+  @protected
+  E2eeMediaEncrypted sse_decode_e_2_ee_media_encrypted(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_blob = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_info = sse_decode_e_2_ee_media_info(deserializer);
+    return E2eeMediaEncrypted(blob: var_blob, info: var_info);
+  }
+
+  @protected
+  E2eeMediaInfo sse_decode_e_2_ee_media_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_plainLen = sse_decode_i_64(deserializer);
+    var var_paddedLen = sse_decode_i_64(deserializer);
+    var var_cipherLen = sse_decode_i_64(deserializer);
+    var var_cipherSha256 = sse_decode_list_prim_u_8_strict(deserializer);
+    return E2eeMediaInfo(
+      plainLen: var_plainLen,
+      paddedLen: var_paddedLen,
+      cipherLen: var_cipherLen,
+      cipherSha256: var_cipherSha256,
+    );
+  }
+
+  @protected
+  E2eeMediaLayout sse_decode_e_2_ee_media_layout(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_plainLen = sse_decode_i_64(deserializer);
+    var var_paddedLen = sse_decode_i_64(deserializer);
+    var var_segments = sse_decode_i_64(deserializer);
+    var var_cipherLen = sse_decode_i_64(deserializer);
+    var var_headerLen = sse_decode_u_32(deserializer);
+    var var_fullSegmentCipherLen = sse_decode_u_32(deserializer);
+    return E2eeMediaLayout(
+      plainLen: var_plainLen,
+      paddedLen: var_paddedLen,
+      segments: var_segments,
+      cipherLen: var_cipherLen,
+      headerLen: var_headerLen,
+      fullSegmentCipherLen: var_fullSegmentCipherLen,
+    );
+  }
+
+  @protected
+  E2eeMember sse_decode_e_2_ee_member(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_leafIndex = sse_decode_u_32(deserializer);
+    var var_userId = sse_decode_String(deserializer);
+    var var_deviceSigPub = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_deviceHpkePub = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_isSelf = sse_decode_bool(deserializer);
+    return E2eeMember(
+      leafIndex: var_leafIndex,
+      userId: var_userId,
+      deviceSigPub: var_deviceSigPub,
+      deviceHpkePub: var_deviceHpkePub,
+      isSelf: var_isSelf,
+    );
+  }
+
+  @protected
+  E2eeOpenedSignal sse_decode_e_2_ee_opened_signal(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_senderUserId = sse_decode_String(deserializer);
+    var var_senderDeviceSigPub = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_senderDeviceHpkePub = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_payload = sse_decode_list_prim_u_8_strict(deserializer);
+    return E2eeOpenedSignal(
+      senderUserId: var_senderUserId,
+      senderDeviceSigPub: var_senderDeviceSigPub,
+      senderDeviceHpkePub: var_senderDeviceHpkePub,
+      payload: var_payload,
+    );
+  }
+
+  @protected
+  E2eePinnedAsk sse_decode_e_2_ee_pinned_ask(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_userId = sse_decode_String(deserializer);
+    var var_askPub = sse_decode_list_prim_u_8_strict(deserializer);
+    return E2eePinnedAsk(userId: var_userId, askPub: var_askPub);
+  }
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
   }
 
   @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getPlatformInt64();
+  }
+
+  @protected
   PlatformInt64 sse_decode_isize(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getPlatformInt64();
+  }
+
+  @protected
+  List<E2eeKeyPackage> sse_decode_list_e_2_ee_key_package(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <E2eeKeyPackage>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_e_2_ee_key_package(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<E2eeMember> sse_decode_list_e_2_ee_member(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <E2eeMember>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_e_2_ee_member(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<E2eePinnedAsk> sse_decode_list_e_2_ee_pinned_ask(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <E2eePinnedAsk>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_e_2_ee_pinned_ask(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<Uint8List> sse_decode_list_list_prim_u_8_strict(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <Uint8List>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_list_prim_u_8_strict(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  Int64List sse_decode_list_prim_i_64_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getInt64List(len_);
+  }
+
+  @protected
+  List<int> sse_decode_list_prim_u_32_loose(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getUint32List(len_);
+  }
+
+  @protected
+  Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getUint32List(len_);
+  }
+
+  @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getUint8List(len_);
   }
 
   @protected
@@ -1604,6 +4859,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_list_prim_u_8_strict(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   (String, String) sse_decode_record_string_string(
     SseDeserializer deserializer,
   ) {
@@ -1611,6 +4877,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_field0 = sse_decode_String(deserializer);
     var var_field1 = sse_decode_String(deserializer);
     return (var_field0, var_field1);
+  }
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint16();
+  }
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint32();
   }
 
   @protected
@@ -1689,6 +4967,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    E2EeEngine self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as E2EeEngineImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMobileConvexClient(
     MobileConvexClient self,
     SseSerializer serializer,
@@ -1748,6 +5039,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
       (self as CallbackSubscriberDartFnImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    E2EeEngine self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as E2EeEngineImpl).frbInternalSseEncode(move: false),
       serializer,
     );
   }
@@ -1909,6 +5213,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    E2EeEngine self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as E2EeEngineImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
+  void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMobileConvexClient(
     MobileConvexClient self,
     SseSerializer serializer,
@@ -1962,15 +5279,280 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_e_2_ee_commit(E2eeCommit self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.commit, serializer);
+    sse_encode_opt_list_prim_u_8_strict(self.welcome, serializer);
+    sse_encode_i_64(self.epochBefore, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_commit_applied(
+    E2eeCommitApplied self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.newEpoch, serializer);
+    sse_encode_list_e_2_ee_member(self.added, serializer);
+    sse_encode_list_e_2_ee_member(self.removed, serializer);
+    sse_encode_bool(self.selfRemoved, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_decrypted(
+    E2eeDecrypted self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.plaintext, serializer);
+    sse_encode_String(self.senderUserId, serializer);
+    sse_encode_u_32(self.senderLeafIndex, serializer);
+    sse_encode_i_64(self.epoch, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_device_keys(
+    E2eeDeviceKeys self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.sigPub, serializer);
+    sse_encode_list_prim_u_8_strict(self.hpkePub, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_encrypted(
+    E2eeEncrypted self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.ciphertext, serializer);
+    sse_encode_i_64(self.epoch, serializer);
+    sse_encode_opt_list_prim_u_8_strict(self.historyCiphertext, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_external_join(
+    E2eeExternalJoin self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.groupId, serializer);
+    sse_encode_e_2_ee_commit(self.commit, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_history_key(
+    E2eeHistoryKey self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.epoch, serializer);
+    sse_encode_list_prim_u_8_strict(self.key, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_join(E2eeJoin self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.groupId, serializer);
+    sse_encode_i_64(self.epoch, serializer);
+    sse_encode_list_e_2_ee_member(self.members, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_key_package(
+    E2eeKeyPackage self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.keyPackage, serializer);
+    sse_encode_list_prim_u_8_strict(self.hashRef, serializer);
+    sse_encode_bool(self.lastResort, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_key_pair(E2eeKeyPair self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.secret, serializer);
+    sse_encode_list_prim_u_8_strict(self.public, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_media_encrypted(
+    E2eeMediaEncrypted self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.blob, serializer);
+    sse_encode_e_2_ee_media_info(self.info, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_media_info(
+    E2eeMediaInfo self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.plainLen, serializer);
+    sse_encode_i_64(self.paddedLen, serializer);
+    sse_encode_i_64(self.cipherLen, serializer);
+    sse_encode_list_prim_u_8_strict(self.cipherSha256, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_media_layout(
+    E2eeMediaLayout self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.plainLen, serializer);
+    sse_encode_i_64(self.paddedLen, serializer);
+    sse_encode_i_64(self.segments, serializer);
+    sse_encode_i_64(self.cipherLen, serializer);
+    sse_encode_u_32(self.headerLen, serializer);
+    sse_encode_u_32(self.fullSegmentCipherLen, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_member(E2eeMember self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.leafIndex, serializer);
+    sse_encode_String(self.userId, serializer);
+    sse_encode_list_prim_u_8_strict(self.deviceSigPub, serializer);
+    sse_encode_list_prim_u_8_strict(self.deviceHpkePub, serializer);
+    sse_encode_bool(self.isSelf, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_opened_signal(
+    E2eeOpenedSignal self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.senderUserId, serializer);
+    sse_encode_list_prim_u_8_strict(self.senderDeviceSigPub, serializer);
+    sse_encode_list_prim_u_8_strict(self.senderDeviceHpkePub, serializer);
+    sse_encode_list_prim_u_8_strict(self.payload, serializer);
+  }
+
+  @protected
+  void sse_encode_e_2_ee_pinned_ask(
+    E2eePinnedAsk self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.userId, serializer);
+    sse_encode_list_prim_u_8_strict(self.askPub, serializer);
+  }
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
   }
 
   @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putPlatformInt64(self);
+  }
+
+  @protected
   void sse_encode_isize(PlatformInt64 self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putPlatformInt64(self);
+  }
+
+  @protected
+  void sse_encode_list_e_2_ee_key_package(
+    List<E2eeKeyPackage> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_e_2_ee_key_package(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_e_2_ee_member(
+    List<E2eeMember> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_e_2_ee_member(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_e_2_ee_pinned_ask(
+    List<E2eePinnedAsk> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_e_2_ee_pinned_ask(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_list_prim_u_8_strict(
+    List<Uint8List> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_list_prim_u_8_strict(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_prim_i_64_strict(
+    Int64List self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putInt64List(self);
+  }
+
+  @protected
+  void sse_encode_list_prim_u_32_loose(
+    List<int> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putUint32List(
+      self is Uint32List ? self : Uint32List.fromList(self),
+    );
+  }
+
+  @protected
+  void sse_encode_list_prim_u_32_strict(
+    Uint32List self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putUint32List(self);
+  }
+
+  @protected
+  void sse_encode_list_prim_u_8_loose(
+    List<int> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putUint8List(
+      self is Uint8List ? self : Uint8List.fromList(self),
+    );
   }
 
   @protected
@@ -2006,6 +5588,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_list_prim_u_8_strict(
+    Uint8List? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_list_prim_u_8_strict(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_record_string_string(
     (String, String) self,
     SseSerializer serializer,
@@ -2013,6 +5608,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.$1, serializer);
     sse_encode_String(self.$2, serializer);
+  }
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint16(self);
+  }
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint32(self);
   }
 
   @protected
@@ -2140,6 +5747,245 @@ class CallbackSubscriberImpl extends RustOpaque implements CallbackSubscriber {
 
   Future<void> onUpdate({required String value}) => RustLib.instance.api
       .crateCallbackSubscriberOnUpdate(that: this, value: value);
+}
+
+@sealed
+class E2EeEngineImpl extends RustOpaque implements E2EeEngine {
+  // Not to be used by end users
+  E2EeEngineImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  E2EeEngineImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
+    : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount:
+        RustLib.instance.api.rust_arc_increment_strong_count_E2EeEngine,
+    rustArcDecrementStrongCount:
+        RustLib.instance.api.rust_arc_decrement_strong_count_E2EeEngine,
+    rustArcDecrementStrongCountPtr:
+        RustLib.instance.api.rust_arc_decrement_strong_count_E2EeEnginePtr,
+  );
+
+  Future<E2eeCommit> addMembers({
+    required List<int> groupId,
+    required List<Uint8List> keyPackages,
+    required List<E2eePinnedAsk> pinned,
+  }) => RustLib.instance.api.crateApiE2EeE2EeEngineAddMembers(
+    that: this,
+    groupId: groupId,
+    keyPackages: keyPackages,
+    pinned: pinned,
+  );
+
+  Future<void> createGroup({required List<int> groupId, required int suite}) =>
+      RustLib.instance.api.crateApiE2EeE2EeEngineCreateGroup(
+        that: this,
+        groupId: groupId,
+        suite: suite,
+      );
+
+  Future<E2eeDecrypted> decrypt({
+    required List<int> groupId,
+    required List<int> ciphertext,
+  }) => RustLib.instance.api.crateApiE2EeE2EeEngineDecrypt(
+    that: this,
+    groupId: groupId,
+    ciphertext: ciphertext,
+  );
+
+  Future<void> deleteGroup({required List<int> groupId}) => RustLib.instance.api
+      .crateApiE2EeE2EeEngineDeleteGroup(that: this, groupId: groupId);
+
+  Future<E2eeDeviceKeys> deviceKeys() =>
+      RustLib.instance.api.crateApiE2EeE2EeEngineDeviceKeys(that: this);
+
+  Future<void> discardPendingCommit({required List<int> groupId}) => RustLib
+      .instance
+      .api
+      .crateApiE2EeE2EeEngineDiscardPendingCommit(that: this, groupId: groupId);
+
+  Future<E2eeEncrypted> encrypt({
+    required List<int> groupId,
+    required List<int> plaintext,
+    String? historyMessageId,
+  }) => RustLib.instance.api.crateApiE2EeE2EeEngineEncrypt(
+    that: this,
+    groupId: groupId,
+    plaintext: plaintext,
+    historyMessageId: historyMessageId,
+  );
+
+  Future<E2eeDeviceKeys> ensureDeviceKeys() =>
+      RustLib.instance.api.crateApiE2EeE2EeEngineEnsureDeviceKeys(that: this);
+
+  Future<Uint8List?> exportAsk() =>
+      RustLib.instance.api.crateApiE2EeE2EeEngineExportAsk(that: this);
+
+  Future<Uint8List> exportGroupInfo({required List<int> groupId}) => RustLib
+      .instance
+      .api
+      .crateApiE2EeE2EeEngineExportGroupInfo(that: this, groupId: groupId);
+
+  Future<E2eeHistoryKey> exportHistoryKey({required List<int> groupId}) =>
+      RustLib.instance.api.crateApiE2EeE2EeEngineExportHistoryKey(
+        that: this,
+        groupId: groupId,
+      );
+
+  Future<E2eeExternalJoin> externalJoin({
+    required List<int> groupInfo,
+    required List<E2eePinnedAsk> pinned,
+  }) => RustLib.instance.api.crateApiE2EeE2EeEngineExternalJoin(
+    that: this,
+    groupInfo: groupInfo,
+    pinned: pinned,
+  );
+
+  Future<List<E2eeKeyPackage>> generateKeyPackages({
+    required int count,
+    required int suite,
+  }) => RustLib.instance.api.crateApiE2EeE2EeEngineGenerateKeyPackages(
+    that: this,
+    count: count,
+    suite: suite,
+  );
+
+  Future<E2eeKeyPackage> generateLastResortKeyPackage({required int suite}) =>
+      RustLib.instance.api.crateApiE2EeE2EeEngineGenerateLastResortKeyPackage(
+        that: this,
+        suite: suite,
+      );
+
+  Future<PlatformInt64> groupEpoch({required List<int> groupId}) => RustLib
+      .instance
+      .api
+      .crateApiE2EeE2EeEngineGroupEpoch(that: this, groupId: groupId);
+
+  Future<bool> groupExists({required List<int> groupId}) => RustLib.instance.api
+      .crateApiE2EeE2EeEngineGroupExists(that: this, groupId: groupId);
+
+  Future<List<E2eeMember>> groupMembers({required List<int> groupId}) => RustLib
+      .instance
+      .api
+      .crateApiE2EeE2EeEngineGroupMembers(that: this, groupId: groupId);
+
+  Future<void> installCredential({
+    required List<int> credential,
+    required List<int> askPub,
+  }) => RustLib.instance.api.crateApiE2EeE2EeEngineInstallCredential(
+    that: this,
+    credential: credential,
+    askPub: askPub,
+  );
+
+  Future<Uint8List> issueOwnCredential({
+    required String userId,
+    required PlatformInt64 createdAt,
+  }) => RustLib.instance.api.crateApiE2EeE2EeEngineIssueOwnCredential(
+    that: this,
+    userId: userId,
+    createdAt: createdAt,
+  );
+
+  Future<List<Uint8List>> listGroups() =>
+      RustLib.instance.api.crateApiE2EeE2EeEngineListGroups(that: this);
+
+  /// Returns the new epoch.
+  Future<PlatformInt64> mergePendingCommit({required List<int> groupId}) =>
+      RustLib.instance.api.crateApiE2EeE2EeEngineMergePendingCommit(
+        that: this,
+        groupId: groupId,
+      );
+
+  Future<Uint8List?> metaGet({required String name}) => RustLib.instance.api
+      .crateApiE2EeE2EeEngineMetaGet(that: this, name: name);
+
+  Future<void> metaPut({required String name, required List<int> value}) =>
+      RustLib.instance.api.crateApiE2EeE2EeEngineMetaPut(
+        that: this,
+        name: name,
+        value: value,
+      );
+
+  Future<E2eeOpenedSignal> openSignal({
+    required List<int> sealed,
+    required List<int> aad,
+    required List<E2eePinnedAsk> pinned,
+  }) => RustLib.instance.api.crateApiE2EeE2EeEngineOpenSignal(
+    that: this,
+    sealed: sealed,
+    aad: aad,
+    pinned: pinned,
+  );
+
+  Future<Uint8List?> ownCredential() =>
+      RustLib.instance.api.crateApiE2EeE2EeEngineOwnCredential(that: this);
+
+  Future<E2eeCommitApplied> processCommit({
+    required List<int> groupId,
+    required List<int> commit,
+    required List<E2eePinnedAsk> pinned,
+  }) => RustLib.instance.api.crateApiE2EeE2EeEngineProcessCommit(
+    that: this,
+    groupId: groupId,
+    commit: commit,
+    pinned: pinned,
+  );
+
+  Future<E2eeJoin> processWelcome({
+    required List<int> welcome,
+    required List<E2eePinnedAsk> pinned,
+  }) => RustLib.instance.api.crateApiE2EeE2EeEngineProcessWelcome(
+    that: this,
+    welcome: welcome,
+    pinned: pinned,
+  );
+
+  Future<E2eeCommit> removeMembers({
+    required List<int> groupId,
+    required List<int> leafIndices,
+  }) => RustLib.instance.api.crateApiE2EeE2EeEngineRemoveMembers(
+    that: this,
+    groupId: groupId,
+    leafIndices: leafIndices,
+  );
+
+  Future<Uint8List> sealSignal({
+    required List<int> targetHpkePub,
+    required List<int> plaintext,
+    required List<int> aad,
+  }) => RustLib.instance.api.crateApiE2EeE2EeEngineSealSignal(
+    that: this,
+    targetHpkePub: targetHpkePub,
+    plaintext: plaintext,
+    aad: aad,
+  );
+
+  Future<E2eeCommit> selfUpdate({required List<int> groupId}) => RustLib
+      .instance
+      .api
+      .crateApiE2EeE2EeEngineSelfUpdate(that: this, groupId: groupId);
+
+  /// Stores the account signing key (ASK) secret; returns its public half.
+  Future<Uint8List> setAsk({required List<int> askSecret}) => RustLib
+      .instance
+      .api
+      .crateApiE2EeE2EeEngineSetAsk(that: this, askSecret: askSecret);
+
+  Future<Uint8List> signCredentialForDevice({
+    required String userId,
+    required List<int> deviceSigPub,
+    required List<int> deviceHpkePub,
+    required PlatformInt64 createdAt,
+  }) => RustLib.instance.api.crateApiE2EeE2EeEngineSignCredentialForDevice(
+    that: this,
+    userId: userId,
+    deviceSigPub: deviceSigPub,
+    deviceHpkePub: deviceHpkePub,
+    createdAt: createdAt,
+  );
 }
 
 @sealed

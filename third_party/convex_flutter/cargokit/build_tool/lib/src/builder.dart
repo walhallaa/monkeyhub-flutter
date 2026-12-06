@@ -1,6 +1,8 @@
 /// This is copied from Cargokit (which is the official way to use it currently)
 /// Details: https://fzyzcjy.github.io/flutter_rust_bridge/manual/integrate/builtin
 
+import 'dart:io';
+
 import 'package:collection/collection.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as path;
@@ -166,7 +168,32 @@ class RustBuilder {
     );
   }
 
+  // monkeyhub patch: hardware AES for mh_crypto (aes 0.8 / polyval 0.6 need these cfgs on
+  // aarch64). Cargokit does not run cargo inside the crate, so rust/.cargo/config.toml is NOT
+  // read; and on Android the env below already sets CARGO_ENCODED_RUSTFLAGS, which would win
+  // over a config file anyway. Appended to whatever the target already has.
+  static const _aarch64RustFlags = [
+    '--cfg',
+    'aes_armv8',
+    '--cfg',
+    'polyval_armv8',
+  ];
+
   Future<Map<String, String>> _buildEnvironment() async {
+    final env = await _baseBuildEnvironment();
+    if (target.rust.startsWith('aarch64')) {
+      final existing = env['CARGO_ENCODED_RUSTFLAGS'] ??
+          Platform.environment['CARGO_ENCODED_RUSTFLAGS'] ??
+          '';
+      env['CARGO_ENCODED_RUSTFLAGS'] = [
+        if (existing.isNotEmpty) existing,
+        ..._aarch64RustFlags,
+      ].join('\x1f');
+    }
+    return env;
+  }
+
+  Future<Map<String, String>> _baseBuildEnvironment() async {
     if (target.android == null) {
       return {};
     } else {

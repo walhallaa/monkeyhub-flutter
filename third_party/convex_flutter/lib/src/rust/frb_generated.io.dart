@@ -3,6 +3,7 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api_e2ee.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' as ffi;
@@ -29,6 +30,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_CallbackSubscriberDartFnPtr => wire
       ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFnPtr;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_E2EeEnginePtr => wire
+      ._rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEnginePtr;
 
   CrossPlatformFinalizerArg
   get rust_arc_decrement_strong_count_MobileConvexClientPtr => wire
@@ -60,6 +65,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  E2EeEngine
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    dynamic raw,
+  );
+
+  @protected
   MobileConvexClient
   dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMobileConvexClient(
     dynamic raw,
@@ -86,6 +97,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   CallbackSubscriberDartFn
   dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
+    dynamic raw,
+  );
+
+  @protected
+  E2EeEngine
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
     dynamic raw,
   );
 
@@ -150,6 +167,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  E2EeEngine
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    dynamic raw,
+  );
+
+  @protected
   MobileConvexClient
   dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMobileConvexClient(
     dynamic raw,
@@ -174,10 +197,85 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ClientError dco_decode_client_error(dynamic raw);
 
   @protected
+  E2eeCommit dco_decode_e_2_ee_commit(dynamic raw);
+
+  @protected
+  E2eeCommitApplied dco_decode_e_2_ee_commit_applied(dynamic raw);
+
+  @protected
+  E2eeDecrypted dco_decode_e_2_ee_decrypted(dynamic raw);
+
+  @protected
+  E2eeDeviceKeys dco_decode_e_2_ee_device_keys(dynamic raw);
+
+  @protected
+  E2eeEncrypted dco_decode_e_2_ee_encrypted(dynamic raw);
+
+  @protected
+  E2eeExternalJoin dco_decode_e_2_ee_external_join(dynamic raw);
+
+  @protected
+  E2eeHistoryKey dco_decode_e_2_ee_history_key(dynamic raw);
+
+  @protected
+  E2eeJoin dco_decode_e_2_ee_join(dynamic raw);
+
+  @protected
+  E2eeKeyPackage dco_decode_e_2_ee_key_package(dynamic raw);
+
+  @protected
+  E2eeKeyPair dco_decode_e_2_ee_key_pair(dynamic raw);
+
+  @protected
+  E2eeMediaEncrypted dco_decode_e_2_ee_media_encrypted(dynamic raw);
+
+  @protected
+  E2eeMediaInfo dco_decode_e_2_ee_media_info(dynamic raw);
+
+  @protected
+  E2eeMediaLayout dco_decode_e_2_ee_media_layout(dynamic raw);
+
+  @protected
+  E2eeMember dco_decode_e_2_ee_member(dynamic raw);
+
+  @protected
+  E2eeOpenedSignal dco_decode_e_2_ee_opened_signal(dynamic raw);
+
+  @protected
+  E2eePinnedAsk dco_decode_e_2_ee_pinned_ask(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
   PlatformInt64 dco_decode_isize(dynamic raw);
+
+  @protected
+  List<E2eeKeyPackage> dco_decode_list_e_2_ee_key_package(dynamic raw);
+
+  @protected
+  List<E2eeMember> dco_decode_list_e_2_ee_member(dynamic raw);
+
+  @protected
+  List<E2eePinnedAsk> dco_decode_list_e_2_ee_pinned_ask(dynamic raw);
+
+  @protected
+  List<Uint8List> dco_decode_list_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  Int64List dco_decode_list_prim_i_64_strict(dynamic raw);
+
+  @protected
+  List<int> dco_decode_list_prim_u_32_loose(dynamic raw);
+
+  @protected
+  Uint32List dco_decode_list_prim_u_32_strict(dynamic raw);
+
+  @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -189,7 +287,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  Uint8List? dco_decode_opt_list_prim_u_8_strict(dynamic raw);
+
+  @protected
   (String, String) dco_decode_record_string_string(dynamic raw);
+
+  @protected
+  int dco_decode_u_16(dynamic raw);
+
+  @protected
+  int dco_decode_u_32(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -225,6 +332,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  E2EeEngine
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MobileConvexClient
   sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMobileConvexClient(
     SseDeserializer deserializer,
@@ -251,6 +364,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   CallbackSubscriberDartFn
   sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  E2EeEngine
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
     SseDeserializer deserializer,
   );
 
@@ -293,6 +412,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  E2EeEngine
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   MobileConvexClient
   sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMobileConvexClient(
     SseDeserializer deserializer,
@@ -314,10 +439,99 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ClientError sse_decode_client_error(SseDeserializer deserializer);
 
   @protected
+  E2eeCommit sse_decode_e_2_ee_commit(SseDeserializer deserializer);
+
+  @protected
+  E2eeCommitApplied sse_decode_e_2_ee_commit_applied(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  E2eeDecrypted sse_decode_e_2_ee_decrypted(SseDeserializer deserializer);
+
+  @protected
+  E2eeDeviceKeys sse_decode_e_2_ee_device_keys(SseDeserializer deserializer);
+
+  @protected
+  E2eeEncrypted sse_decode_e_2_ee_encrypted(SseDeserializer deserializer);
+
+  @protected
+  E2eeExternalJoin sse_decode_e_2_ee_external_join(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  E2eeHistoryKey sse_decode_e_2_ee_history_key(SseDeserializer deserializer);
+
+  @protected
+  E2eeJoin sse_decode_e_2_ee_join(SseDeserializer deserializer);
+
+  @protected
+  E2eeKeyPackage sse_decode_e_2_ee_key_package(SseDeserializer deserializer);
+
+  @protected
+  E2eeKeyPair sse_decode_e_2_ee_key_pair(SseDeserializer deserializer);
+
+  @protected
+  E2eeMediaEncrypted sse_decode_e_2_ee_media_encrypted(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  E2eeMediaInfo sse_decode_e_2_ee_media_info(SseDeserializer deserializer);
+
+  @protected
+  E2eeMediaLayout sse_decode_e_2_ee_media_layout(SseDeserializer deserializer);
+
+  @protected
+  E2eeMember sse_decode_e_2_ee_member(SseDeserializer deserializer);
+
+  @protected
+  E2eeOpenedSignal sse_decode_e_2_ee_opened_signal(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  E2eePinnedAsk sse_decode_e_2_ee_pinned_ask(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
   PlatformInt64 sse_decode_isize(SseDeserializer deserializer);
+
+  @protected
+  List<E2eeKeyPackage> sse_decode_list_e_2_ee_key_package(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<E2eeMember> sse_decode_list_e_2_ee_member(SseDeserializer deserializer);
+
+  @protected
+  List<E2eePinnedAsk> sse_decode_list_e_2_ee_pinned_ask(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<Uint8List> sse_decode_list_list_prim_u_8_strict(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  Int64List sse_decode_list_prim_i_64_strict(SseDeserializer deserializer);
+
+  @protected
+  List<int> sse_decode_list_prim_u_32_loose(SseDeserializer deserializer);
+
+  @protected
+  Uint32List sse_decode_list_prim_u_32_strict(SseDeserializer deserializer);
+
+  @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
@@ -331,9 +545,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  Uint8List? sse_decode_opt_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
   (String, String) sse_decode_record_string_string(
     SseDeserializer deserializer,
   );
+
+  @protected
+  int sse_decode_u_16(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -378,6 +601,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    E2EeEngine self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMobileConvexClient(
     MobileConvexClient self,
     SseSerializer serializer,
@@ -408,6 +638,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void
   sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
     CallbackSubscriberDartFn self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    E2EeEngine self,
     SseSerializer serializer,
   );
 
@@ -488,6 +725,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    E2EeEngine self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void
   sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerMobileConvexClient(
     MobileConvexClient self,
     SseSerializer serializer,
@@ -510,10 +754,142 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_client_error(ClientError self, SseSerializer serializer);
 
   @protected
+  void sse_encode_e_2_ee_commit(E2eeCommit self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_e_2_ee_commit_applied(
+    E2eeCommitApplied self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_e_2_ee_decrypted(
+    E2eeDecrypted self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_e_2_ee_device_keys(
+    E2eeDeviceKeys self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_e_2_ee_encrypted(
+    E2eeEncrypted self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_e_2_ee_external_join(
+    E2eeExternalJoin self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_e_2_ee_history_key(
+    E2eeHistoryKey self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_e_2_ee_join(E2eeJoin self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_e_2_ee_key_package(
+    E2eeKeyPackage self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_e_2_ee_key_pair(E2eeKeyPair self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_e_2_ee_media_encrypted(
+    E2eeMediaEncrypted self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_e_2_ee_media_info(
+    E2eeMediaInfo self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_e_2_ee_media_layout(
+    E2eeMediaLayout self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_e_2_ee_member(E2eeMember self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_e_2_ee_opened_signal(
+    E2eeOpenedSignal self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_e_2_ee_pinned_ask(
+    E2eePinnedAsk self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
   void sse_encode_isize(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_e_2_ee_key_package(
+    List<E2eeKeyPackage> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_e_2_ee_member(
+    List<E2eeMember> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_e_2_ee_pinned_ask(
+    List<E2eePinnedAsk> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_list_prim_u_8_strict(
+    List<Uint8List> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_i_64_strict(
+    Int64List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_u_32_loose(
+    List<int> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_u_32_strict(
+    Uint32List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(
@@ -531,10 +907,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_list_prim_u_8_strict(
+    Uint8List? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_record_string_string(
     (String, String) self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_u_16(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
@@ -666,6 +1054,40 @@ class RustLibWire implements BaseWire {
       );
   late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn =
       _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFnPtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEnginePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_convex_flutter_rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine',
+      );
+  late final _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine =
+      _rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEnginePtr
+          .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void
+  rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+    ffi.Pointer<ffi.Void> ptr,
+  ) {
+    return _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine(
+      ptr,
+    );
+  }
+
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEnginePtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+        'frbgen_convex_flutter_rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine',
+      );
+  late final _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEngine =
+      _rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerE2eeEnginePtr
           .asFunction<void Function(ffi.Pointer<ffi.Void>)>();
 
   void

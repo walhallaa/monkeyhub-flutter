@@ -1,0 +1,11 @@
+# monkeyhub patch: E2EE hardware AES.
+# aes 0.8 / polyval 0.6 (under aes-gcm 0.10, used by mh_crypto for media and sealing) only use
+# the ARMv8 crypto extensions when told to with these cfgs; otherwise they fall back to the
+# software path (roughly 10x slower on AES-GCM). aes 0.9 / polyval 0.7 detect at runtime.
+#
+# NOTE: this file is only read by cargo run from inside rust/ (host `cargo check`, CI). Cargokit
+# invokes cargo from another working directory and, on Android, sets CARGO_ENCODED_RUSTFLAGS
+# (which overrides config rustflags), so cargokit/build_tool/lib/src/builder.dart injects the
+# same flags for every aarch64 target. Keep the two in sync.
+[target.'cfg(target_arch = "aarch64")']
+rustflags = ["--cfg", "aes_armv8", "--cfg", "polyval_armv8"]
