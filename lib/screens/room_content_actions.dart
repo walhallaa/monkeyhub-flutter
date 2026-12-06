@@ -21,7 +21,7 @@ import '../media/file_meta.dart';
 import '../media/file_url_cache.dart';
 import '../models/chat_message.dart';
 import '../models/enums.dart';
-import '../e2ee/e2ee_media.dart' show mediaGet;
+import '../e2ee/e2ee_media.dart' show E2eeMedia, mediaGet;
 
 /// What a bulk action did, and the one line to show for it.
 class BulkResult {
@@ -61,8 +61,34 @@ Future<BulkResult> forwardMessages({
   var failed = 0;
   String? firstError;
 
+  // Whether the SOURCE is encrypted: the server holds no plaintext of it, so
+  // `messages:forwardToRoom` can copy nothing out of it. A synthetic media id
+  // (`e2ee-...`) is the same proof for a room whose flag has not reached us.
+  final sourceEncrypted = repo.isE2eeRoom(sourceRoomId) ||
+      messages.any((m) => E2eeMedia.isMediaId(m.mediaStorageId));
+
   for (final roomId in targets) {
     try {
+      // Encrypted at either end: this device holds the plaintext (or can fetch
+      // it), so it re-sends through the ordinary send path, which seals for an
+      // encrypted target and posts plaintext into a plain one. Plain to plain
+      // keeps the server copy, which shares the blob. See docs/design/e2ee.html
+      // 9.2 and the 2026-12-06 media decision (7).
+      if (sourceEncrypted || await repo.roomIsEncrypted(roomId)) {
+        final sent = await _forwardClientSide(
+          api: api,
+          repo: repo,
+          sourceRoomId: sourceRoomId,
+          targetRoomId: roomId,
+          messages: messages,
+        );
+        if (sent > 0) {
+          ok++;
+        } else {
+          failed++;
+        }
+        continue;
+      }
       final res = await api.forwardToRoom(
         sourceRoomId: sourceRoomId,
         targetRoomId: roomId,
@@ -88,6 +114,102 @@ Future<BulkResult> forwardMessages({
     failed: failed,
   );
 }
+
+/// What a client-side forward can carry. Everything else (view-once, live
+/// location, polls, games, personal stickers) is skipped, never downgraded to
+/// plaintext, and a selection with nothing left reports a failure.
+bool _clientForwardable(ChatMessage m) {
+  if (m.viewOnce || m.id.startsWith('tmp_')) return false;
+  switch (m.type) {
+    case MessageType.text:
+    case MessageType.url:
+      return m.content.isNotEmpty;
+    case MessageType.image:
+    case MessageType.video:
+    case MessageType.videoNote:
+    case MessageType.audio:
+    case MessageType.file:
+      return m.mediaStorageId != null;
+    case MessageType.gif:
+      return m.expression != null;
+    case MessageType.sticker:
+      // A personal sticker is a private blob; only pack stickers are public
+      // references an encrypted room accepts.
+      return m.stickerId != null && m.mediaSource != 'personal';
+    default:
+      return false;
+  }
+}
+
+/// Re-sends [messages] into [targetRoomId] from this device, returning how many
+/// went out.
+///
+/// Media is fetched (and decrypted, when the source is encrypted) and goes up
+/// again through `sendMediaLocal`, which seals it when the target is encrypted
+/// and uploads plaintext otherwise. The old blob is never referenced: its key
+/// lives in the source message and the server's claim and ref rules (one
+/// uploader, one holder) do not let a second message point at it. Reusing the
+/// blob needs a backend change, tracked in docs/design/e2ee.html.
+///
+/// Mentions, replies and the link preview are not carried, as in the server
+/// copy. Throws `SOURCE_IS_EPHEMERAL` like the server does.
+Future<int> _forwardClientSide({
+  required ChatApi api,
+  required ChatRepository repo,
+  required String sourceRoomId,
+  required String targetRoomId,
+  required List<ChatMessage> messages,
+}) async {
+  if (sourceRoomId == targetRoomId) return 0;
+  if (repo.roomById(sourceRoomId)?.messageLifetime != null ||
+      messages.any((m) => m.isEphemeral || m.vanishUntil != null)) {
+    throw Exception('SOURCE_IS_EPHEMERAL');
+  }
+  var sent = 0;
+  for (final m in messages) {
+    if (!_clientForwardable(m)) continue;
+    switch (m.type) {
+      case MessageType.text:
+      case MessageType.url:
+        await repo.sendText(targetRoomId, m.content,
+            formatting: m.formatting);
+      case MessageType.gif:
+      case MessageType.sticker:
+        await repo.sendExpression(targetRoomId, m.expression!);
+      default:
+        final bytes = await _fetchBytes(api, m.mediaStorageId);
+        if (bytes == null) continue;
+        final poster = m.posterStorageId == null
+            ? null
+            : await _fetchBytes(api, m.posterStorageId);
+        final name = m.fileName;
+        await repo.sendMediaLocal(
+          roomId: targetRoomId,
+          bytes: bytes,
+          contentType: m.mimeType ??
+              (name != null ? mimeTypeForFileName(name) : _defaultMime(m.type)),
+          type: m.type,
+          mediaWidth: m.mediaWidth,
+          mediaHeight: m.mediaHeight,
+          fileName: name,
+          fileSize: bytes.length,
+          mediaDurationMs: m.mediaDurationMs,
+          posterBytes: poster,
+          caption: m.content.isEmpty ? null : m.content,
+          mediaSpoiler: m.mediaSpoiler,
+        );
+    }
+    sent++;
+  }
+  return sent;
+}
+
+String _defaultMime(MessageType t) => switch (t) {
+      MessageType.image => 'image/jpeg',
+      MessageType.video || MessageType.videoNote => 'video/mp4',
+      MessageType.audio => 'audio/mp4',
+      _ => 'application/octet-stream',
+    };
 
 String _forwardSummary(AppLocalizations? l10n,
     {required int ok, required int failed, String? error}) {

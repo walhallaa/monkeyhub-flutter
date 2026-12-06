@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:monkeyhub/backend/chat_api.dart';
 import 'package:monkeyhub/data/chat_repository.dart';
 import 'package:monkeyhub/models/chat_message.dart';
+import 'package:monkeyhub/models/chat_room.dart';
 import 'package:monkeyhub/models/enums.dart';
+import 'package:monkeyhub/models/message_formatting.dart';
 import 'package:monkeyhub/screens/room_content_actions.dart';
 
 /// What this pins: forwarding is fan-out, and fan-out fails in pieces.
@@ -55,6 +57,32 @@ class _FakeApi extends Fake implements ChatApi {
 class _FakeRepo extends Fake implements ChatRepository {
   @override
   String? get userId => 'me';
+
+  /// Rooms this fake reports as encrypted.
+  final Set<String> encrypted = {};
+  final List<(String, String)> texts = [];
+
+  @override
+  bool isE2eeRoom(String roomId) => encrypted.contains(roomId);
+
+  @override
+  Future<bool> roomIsEncrypted(String roomId) async => encrypted.contains(roomId);
+
+  @override
+  ChatRoom? roomById(String id) => null;
+
+  @override
+  Future<void> sendText(
+    String roomId,
+    String text, {
+    String? replyToId,
+    int? replyAlbumCount,
+    List<MessageMention> mentions = const [],
+    bool mentionsEveryone = false,
+    List<FormattingEntity> formatting = const [],
+  }) async {
+    texts.add((roomId, text));
+  }
 }
 
 void main() {
@@ -123,6 +151,83 @@ void main() {
             'a key reused across rooms would make the second room a '
             'no-op, because the server dedupes on (room, user, clientId)',
       );
+    });
+  });
+
+  group('encrypted rooms', () {
+    ChatMessage note(String id) => ChatMessage(
+      id: id,
+      roomId: 'source',
+      senderId: 'me',
+      senderName: 'ada',
+      content: 'hello $id',
+      createdAt: DateTime(2026, 3, 1, 12),
+      type: MessageType.text,
+    );
+
+    test('plain to plain still uses the server copy', () async {
+      final res = await forwardMessages(
+        api: api,
+        repo: repo,
+        sourceRoomId: 'source',
+        targets: ['a'],
+        messages: [note('m0')],
+      );
+      expect(api.targetsCalled, ['a']);
+      expect(repo.texts, isEmpty);
+      expect(res.ok, 1);
+    });
+
+    test('an encrypted target is written by the client, never the server', () async {
+      repo.encrypted.add('a');
+      final res = await forwardMessages(
+        api: api,
+        repo: repo,
+        sourceRoomId: 'source',
+        targets: ['a', 'b'],
+        messages: [note('m0'), note('m1')],
+      );
+      expect(api.targetsCalled, ['b'], reason: 'the server would refuse plaintext');
+      expect(repo.texts, [('a', 'hello m0'), ('a', 'hello m1')]);
+      expect(res.ok, 2);
+      expect(res.failed, 0);
+    });
+
+    test('an encrypted source is read by the client, even into a plain room', () async {
+      repo.encrypted.add('source');
+      final res = await forwardMessages(
+        api: api,
+        repo: repo,
+        sourceRoomId: 'source',
+        targets: ['a'],
+        messages: [note('m0')],
+      );
+      expect(api.targetsCalled, isEmpty, reason: 'the server holds no plaintext');
+      expect(repo.texts, [('a', 'hello m0')]);
+      expect(res.ok, 1);
+    });
+
+    test('nothing forwardable counts as a failure, never plaintext', () async {
+      repo.encrypted.add('a');
+      final poll = ChatMessage(
+        id: 'p',
+        roomId: 'source',
+        senderId: 'me',
+        senderName: 'ada',
+        content: 'q',
+        createdAt: DateTime(2026, 3, 1, 12),
+        type: MessageType.poll,
+      );
+      final res = await forwardMessages(
+        api: api,
+        repo: repo,
+        sourceRoomId: 'source',
+        targets: ['a'],
+        messages: [poll],
+      );
+      expect(res.ok, 0);
+      expect(res.failed, 1);
+      expect(repo.texts, isEmpty);
     });
   });
 

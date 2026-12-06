@@ -264,6 +264,11 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     }));
   }
 
+  /// Whether a send into [roomId] must be encrypted, asking the service when a
+  /// DM's state is not known yet. The forward path uses it to pick between the
+  /// server copy (plaintext both ends) and the client path.
+  Future<bool> roomIsEncrypted(String roomId) => _e2eeGate(roomId);
+
   /// Gate for [_postMessageAttempt]: true when this room's messages must be
   /// encrypted. Waits (bounded) for a DM's first upgrade check so the first
   /// message after opening cannot race it.
