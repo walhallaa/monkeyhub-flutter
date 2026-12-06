@@ -20702,5 +20702,15 @@
   "linkedAccountsProofSubtitle": "Sign in again with the account you use here, so nobody else can add a sign-in to it.",
   "@linkedAccountsProofSubtitle": {
     "description": "Under linkedAccountsProofTitle: why the extra sign-in is asked."
-  }
+  },
+  "privacyEncryptionHeader": "Encryption (beta)",
+  "@privacyEncryptionHeader": {"description": "Section header in Privacy settings for the end-to-end encryption beta."},
+  "privacyEncryptedDmsTitle": "End-to-end encrypted DMs",
+  "@privacyEncryptedDmsTitle": {"description": "Title of the switch that turns on end-to-end encrypted direct messages."},
+  "privacyEncryptedDmsDesc": "Turn new one-to-one chats into private ones only you and your friend can read. Both of you need this update, and it takes effect per chat once both devices are ready.",
+  "@privacyEncryptedDmsDesc": {"description": "Subtitle under the encrypted DMs switch."},
+  "e2eeCouldntDecrypt": "Couldn't decrypt this message",
+  "@e2eeCouldntDecrypt": {"description": "Shown in place of a message bubble when its encrypted content could not be decrypted on this device."},
+  "e2eeLockLabel": "End-to-end encrypted",
+  "@e2eeLockLabel": {"description": "Accessibility label of the lock shown in the header of an end-to-end encrypted chat."}
 }

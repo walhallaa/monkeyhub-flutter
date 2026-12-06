@@ -58,6 +58,7 @@ class SettingsStore extends ChangeNotifier {
   static const _kShowLinkUrls = 'mh.showLinkUrls';
   static const _kShowPresenceDots = 'mh.showPresenceDots';
   static const _kGenerateLinkPreviews = 'mh.generateLinkPreviews';
+  static const _kEncryptedDms = 'mh.encryptedDms';
   static const _kHideInSwitcher = 'mh.hideInSwitcher';
   static const _kIncognitoKeyboard = 'mh.incognitoKeyboard';
   static const _kShortcutPeek = 'mh.shortcutPeek';
@@ -148,7 +149,7 @@ class SettingsStore extends ChangeNotifier {
     _kLayout, _kNav, _kSection, _kShowCallsTab, _kCallsSeenAt, _kCallsFavSnoozed, _kPushEnabled, _kGameReminders,
     _kFriendActivity, _kChatStyle, _kReplyStyle,
     _kBubbleStyle, _kSpeakerTint, _kViewReadReceipts, _kLogoMode,
-    _kManualLogoThemeId, _kShowLinkUrls, _kShowPresenceDots, _kGenerateLinkPreviews, _kHideInSwitcher, _kIncognitoKeyboard, _kShortcutPeek, _kAlbumCards, _kCompactDesktop, _kCloseKeepsRunning, _kMapAppId, _kMapAppName, _kMapSource, _kMapStyle, _kMapTraffic, _kMapShowMe, _kOfmStyle, _kShowNetworkStats, _kTipsSeen, _kForkPeekCount, _kForkGestureDone, _kForkFullScreen, _kFightLook, _kFightChar, _kFightSound, _kFightMusic,
+    _kManualLogoThemeId, _kShowLinkUrls, _kShowPresenceDots, _kGenerateLinkPreviews, _kEncryptedDms, _kHideInSwitcher, _kIncognitoKeyboard, _kShortcutPeek, _kAlbumCards, _kCompactDesktop, _kCloseKeepsRunning, _kMapAppId, _kMapAppName, _kMapSource, _kMapStyle, _kMapTraffic, _kMapShowMe, _kOfmStyle, _kShowNetworkStats, _kTipsSeen, _kForkPeekCount, _kForkGestureDone, _kForkFullScreen, _kFightLook, _kFightChar, _kFightSound, _kFightMusic,
     _kVideoQualityTier, _kAutoLowerVideoQuality, _kRecoveryPromptDismissed,
     _kComposerModeHintSeenRoomIds, _kFilterStyle, _kRoomFilter,
     _kActiveFolder, _kFolderTags, _kFoldersCache,
@@ -204,6 +205,7 @@ class SettingsStore extends ChangeNotifier {
   bool _showLinkUrls = false;
   bool _showPresenceDots = true;
   bool _generateLinkPreviews = true;
+  bool _encryptedDms = false;
   bool _hideInSwitcher = true;
   bool _incognitoKeyboard = false;
   bool _shortcutPeek = true;
@@ -397,6 +399,11 @@ class SettingsStore extends ChangeNotifier {
   /// plain link. Receivers never fetch the page either way, so this only decides
   /// whether the sender's own IP touches the linked site. Default `true`.
   bool get generateLinkPreviews => _generateLinkPreviews;
+
+  /// Beta, OFF by default: end-to-end encrypt direct messages on this device
+  /// (docs/design/e2ee.html). While false nothing in `lib/e2ee` runs and no
+  /// build behaves differently.
+  bool get encryptedDms => _encryptedDms;
 
   /// Blur the app in the OS app switcher / Recents. Default `true`. iOS draws
   /// a blur cover while the app is inactive; Android 13+ blanks the Recents
@@ -897,6 +904,7 @@ class SettingsStore extends ChangeNotifier {
     _showLinkUrls = slu == 'true'; // default false
     _showPresenceDots = s[_kShowPresenceDots] != 'false'; // default true
     _generateLinkPreviews = s[_kGenerateLinkPreviews] != 'false'; // default true
+    _encryptedDms = s[_kEncryptedDms] == 'true'; // default false
     _hideInSwitcher = s[_kHideInSwitcher] != 'false'; // default true
     _incognitoKeyboard = s[_kIncognitoKeyboard] == 'true'; // default false
     _shortcutPeek = s[_kShortcutPeek] != 'false'; // default true
@@ -1438,6 +1446,13 @@ class SettingsStore extends ChangeNotifier {
       key: _kGenerateLinkPreviews,
       value: v ? 'true' : 'false',
     );
+  }
+
+  Future<void> setEncryptedDms(bool v) async {
+    if (_encryptedDms == v) return;
+    _encryptedDms = v;
+    notifyListeners();
+    await _storage.write(key: _kEncryptedDms, value: v ? 'true' : 'false');
   }
 
   Future<void> setCompactDesktop(bool v) async {

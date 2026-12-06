@@ -7,16 +7,20 @@ import 'package:convex_flutter/convex_flutter.dart'
         E2EeEngine,
         E2eeCommit,
         E2eeCommitApplied,
+        E2eeDecryptResult,
         E2eeDecrypted,
         E2eeDeviceKeys,
+        E2eeEncryptItem,
         E2eeEncrypted,
         E2eeExternalJoin,
         E2eeHistoryKey,
         E2eeJoin,
         E2eeKeyPackage,
+        E2eeKeyPair,
         E2eeMember,
         E2eeOpenedSignal,
         E2eePinnedAsk,
+        e2EeAskGenerate,
         ensureRustLibInitialized;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -31,13 +35,16 @@ export 'package:convex_flutter/convex_flutter.dart'
     show
         E2eeCommit,
         E2eeCommitApplied,
+        E2eeDecryptResult,
         E2eeDecrypted,
         E2eeDeviceKeys,
+        E2eeEncryptItem,
         E2eeEncrypted,
         E2eeExternalJoin,
         E2eeHistoryKey,
         E2eeJoin,
         E2eeKeyPackage,
+        E2eeKeyPair,
         E2eeMember,
         E2eeOpenedSignal,
         E2eePinnedAsk;
@@ -272,11 +279,26 @@ class E2ee {
     await _keyring.clear();
   }
 
+  // ---- keystore meta ----------------------------------------------------
+
+  /// Small named blobs inside the encrypted keystore (group id maps, queues).
+  Future<Uint8List?> metaGet(String name) async =>
+      (await _open()).metaGet(name: name);
+  Future<void> metaPut(String name, Uint8List value) async =>
+      (await _open()).metaPut(name: name, value: value);
+
   // ---- identity ---------------------------------------------------------
 
   Future<E2eeDeviceKeys> ensureDeviceKeys() async =>
       (await _open()).ensureDeviceKeys();
   Future<E2eeDeviceKeys> deviceKeys() async => (await _open()).deviceKeys();
+
+  /// A fresh account signing key pair (not stored; pass the secret to [setAsk]).
+  Future<E2eeKeyPair> askGenerate() async {
+    if (!_supported) throw const E2eeUnsupportedException();
+    await _init();
+    return e2EeAskGenerate();
+  }
 
   /// Stores the account signing key secret; returns its public half.
   Future<Uint8List> setAsk(Uint8List askSecret) async =>
@@ -427,6 +449,22 @@ class E2ee {
     required Uint8List groupId,
     required Uint8List ciphertext,
   }) async => (await _open()).decrypt(groupId: groupId, ciphertext: ciphertext);
+
+  /// Many messages in one keystore transaction (~40 us each vs ~90 single).
+  Future<List<E2eeEncrypted>> encryptBatch({
+    required Uint8List groupId,
+    required List<E2eeEncryptItem> items,
+  }) async => (await _open()).encryptBatch(groupId: groupId, items: items);
+
+  /// Many ciphertexts of ONE group in one keystore transaction; one result
+  /// each, in order, a bad one fails alone. Use for every multi-row decrypt.
+  Future<List<E2eeDecryptResult>> decryptBatch({
+    required Uint8List groupId,
+    required List<Uint8List> ciphertexts,
+  }) async => (await _open()).decryptBatch(
+    groupId: groupId,
+    ciphertexts: ciphertexts,
+  );
 
   Future<E2eeHistoryKey> exportHistoryKey(Uint8List groupId) async =>
       (await _open()).exportHistoryKey(groupId: groupId);

@@ -16909,4 +16909,20 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get linkedAccountsProofSubtitle =>
       'ほかの人がサインイン方法を追加できないよう、ここで使っているアカウントでもう一度サインインしてください。';
+
+  @override
+  String get privacyEncryptionHeader => '暗号化 (ベータ)';
+
+  @override
+  String get privacyEncryptedDmsTitle => 'エンドツーエンド暗号化DM';
+
+  @override
+  String get privacyEncryptedDmsDesc =>
+      '新しい1対1のチャットを、あなたと友だちだけが読めるプライベートなものにします。2人ともこのアップデートが必要で、両方の端末の準備ができたチャットから有効になります。';
+
+  @override
+  String get e2eeCouldntDecrypt => 'このメッセージを復号できませんでした';
+
+  @override
+  String get e2eeLockLabel => 'エンドツーエンド暗号化';
 }

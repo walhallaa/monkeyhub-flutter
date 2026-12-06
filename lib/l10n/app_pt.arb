@@ -4819,5 +4819,10 @@
   "authErrorSocialProofMismatch": "Esta não é a conta Apple ou Google usada para iniciar sessão nesta conta.",
   "authErrorMergeRefused": "Estas duas contas não podem ser juntadas.",
   "linkedAccountsProofTitle": "Confirme que é você",
-  "linkedAccountsProofSubtitle": "Inicie sessão outra vez com a conta que usa aqui, para que mais ninguém lhe possa adicionar um início de sessão."
+  "linkedAccountsProofSubtitle": "Inicie sessão outra vez com a conta que usa aqui, para que mais ninguém lhe possa adicionar um início de sessão.",
+  "privacyEncryptionHeader": "Encriptação (beta)",
+  "privacyEncryptedDmsTitle": "MDs encriptadas de ponta a ponta",
+  "privacyEncryptedDmsDesc": "Torna as novas conversas a dois privadas, só tu e o teu amigo as podem ler. Ambos precisam desta atualização e passa a valer em cada conversa quando os dois dispositivos estiverem prontos.",
+  "e2eeCouldntDecrypt": "Não foi possível desencriptar esta mensagem",
+  "e2eeLockLabel": "Encriptado de ponta a ponta"
 }

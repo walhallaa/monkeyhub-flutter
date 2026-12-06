@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import '../auth/age_gate.dart' show BirthMonth;
+import '../e2ee/e2ee_rows.dart' show E2eeRowOpener, E2eeRows;
+import '../e2ee/e2ee_wire.dart';
 import '../auth/recovery_phrase.dart';
 import '../auth/session_store.dart';
 import '../auth/social_sign_in.dart';
@@ -1635,7 +1638,7 @@ class ChatApi {
     });
     final map = (res as Map?)?.cast<String, dynamic>() ?? const {};
     return (
-      messages: _decodeMessages(map['messages']),
+      messages: await _decodeMessagesAsync(map['messages']),
       hasMore: (map['hasMore'] as bool?) ?? false,
     );
   }
@@ -1650,7 +1653,7 @@ class ChatApi {
       'messageId': messageId,
       'maxTotal': maxTotal,
     });
-    return _decodeMessages(res);
+    return _decodeMessagesAsync(res);
   }
 
   Future<void> deleteMessage({required String messageId, required String userId}) async {
@@ -1719,7 +1722,7 @@ class ChatApi {
       'limit': limit,
       'viewerUserId': ?viewerUserId,
     });
-    return _decodeMessages(res);
+    return _decodeMessagesAsync(res);
   }
 
   /// [upTo] is the `createdAt` of the newest message this device holds for the
@@ -1857,7 +1860,7 @@ class ChatApi {
       'limit': limit,
       'viewerUserId': ?viewerUserId,
     });
-    return _decodeMessages(res);
+    return _decodeMessagesAsync(res);
   }
 
   /// The ascending counterpart to [listBefore]. Only used to walk back down
@@ -1876,7 +1879,7 @@ class ChatApi {
       'limit': limit,
       'viewerUserId': ?viewerUserId,
     });
-    return _decodeMessages(res);
+    return _decodeMessagesAsync(res);
   }
 
   /// A window of history centred on [messageId] — the message itself plus
@@ -1906,7 +1909,7 @@ class ChatApi {
     });
     final map = (res as Map?)?.cast<String, dynamic>() ?? const {};
     return (
-      messages: _decodeMessages(map['messages']),
+      messages: await _decodeMessagesAsync(map['messages']),
       hasMoreOlder: (map['hasMoreOlder'] as bool?) ?? false,
       hasMoreNewer: (map['hasMoreNewer'] as bool?) ?? false,
       found: (map['found'] as bool?) ?? false,
@@ -3483,6 +3486,261 @@ class ChatApi {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
+  // End-to-end encryption (docs/design/e2ee.html; backend e2ee*.ts)
+  //
+  // Every `v.bytes()` argument goes through [E2eeWire.bytes] and every result
+  // through [E2eeWire.readBytes]. No call sends a `userId`: the auth wrapper
+  // injects the caller.
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /// The account signing key's public half, or null when the account has none.
+  Future<Uint8List?> e2eeAccountAskPublic() async {
+    final res = await _cv.query('e2ee:myAccount', const {});
+    if (res is! Map) return null;
+    return E2eeWire.readBytes(res['askPublic']);
+  }
+
+  Future<void> e2eeCreateAccount(Uint8List askPublic) async {
+    await _cv.mutation('e2ee:createAccount', {
+      'askPublic': E2eeWire.bytes(askPublic),
+    });
+  }
+
+  /// Registers this install's device (or refills its key packages). Returns
+  /// the server id of the device row and how many regular packages remain.
+  Future<({String deviceKeyId, int remaining})> e2eeRegisterDevice({
+    required String deviceId,
+    required Uint8List sigPublic,
+    required Uint8List hpkePublic,
+    required Uint8List credential,
+    required String platform,
+    required List<({Uint8List kp, bool lastResort})> keyPackages,
+  }) async {
+    final res = await _cv.mutation('e2ee:registerDevice', {
+      'deviceId': deviceId,
+      'sigPublic': E2eeWire.bytes(sigPublic),
+      'hpkePublic': E2eeWire.bytes(hpkePublic),
+      'credential': E2eeWire.bytes(credential),
+      'platform': platform,
+      'keyPackages': [
+        for (final k in keyPackages)
+          {
+            'kp': E2eeWire.bytes(k.kp),
+            if (k.lastResort) 'lastResort': true,
+          },
+      ],
+    }) as Map;
+    return (
+      deviceKeyId: res['deviceKeyId'].toString(),
+      remaining: E2eeWire.readInt(res['remaining']),
+    );
+  }
+
+  Future<E2eeKeyPackageStatus?> e2eeKeyPackageStatus(String deviceId) async {
+    final res = await _cv.query('e2ee:keyPackageStatus', {'deviceId': deviceId});
+    if (res is! Map) return null;
+    return E2eeKeyPackageStatus(
+      deviceKeyId: res['deviceKeyId'].toString(),
+      remaining: E2eeWire.readInt(res['remaining']),
+      hasLastResort: res['hasLastResort'] == true,
+    );
+  }
+
+  Future<List<E2eeAccountKeys>> e2eeAccountKeys(
+    List<String> userIds, {
+    String? roomId,
+  }) async {
+    final res = await _cv.query('e2ee:getAccountKeys', {
+      'userIds': userIds,
+      'roomId': ?roomId,
+    });
+    return [
+      for (final e in (res as List?) ?? const [])
+        if (e is Map)
+          E2eeAccountKeys(
+            userId: e['userId'].toString(),
+            forbidden: e['forbidden'] == true,
+            askPublic: E2eeWire.readBytes(e['askPublic']),
+            devices: [
+              for (final d in (e['devices'] as List?) ?? const [])
+                if (d is Map)
+                  E2eeDeviceRow(
+                    deviceKeyId: d['deviceKeyId'].toString(),
+                    deviceId: d['deviceId'].toString(),
+                    sigPublic: E2eeWire.readBytes(d['sigPublic']) ?? Uint8List(0),
+                    hpkePublic: E2eeWire.readBytes(d['hpkePublic']) ?? Uint8List(0),
+                    credential: E2eeWire.readBytes(d['credential']) ?? Uint8List(0),
+                  ),
+            ],
+          ),
+    ];
+  }
+
+  Future<List<E2eeClaim>> e2eeClaimKeyPackages(
+    List<String> deviceKeyIds, {
+    String? roomId,
+  }) async {
+    final res = await _cv.mutation('e2ee:claimKeyPackages', {
+      'deviceKeyIds': deviceKeyIds,
+      'roomId': ?roomId,
+    });
+    return [
+      for (final e in (res as List?) ?? const [])
+        if (e is Map)
+          E2eeClaim(
+            deviceKeyId: e['deviceKeyId'].toString(),
+            status: e['status'].toString(),
+            kp: E2eeWire.readBytes(e['kp']),
+          ),
+    ];
+  }
+
+  /// Creates the room's MLS group. Throws on any server refusal (for example
+  /// `E2EE_GROUP_EXISTS`); the caller then drops its local group.
+  Future<E2eeGroupRef> e2eeCreateGroup({
+    required String roomId,
+    required int suite,
+    required String senderDeviceKeyId,
+    required Uint8List groupInfo,
+    required Uint8List commit,
+    required List<({String deviceKeyId, int leafIndex})> leaves,
+    required List<({String targetDeviceKeyId, Uint8List welcome})> welcomes,
+  }) async {
+    final res = await _cv.mutation('e2ee:createGroup', {
+      'roomId': roomId,
+      'suite': suite,
+      'senderDeviceKeyId': senderDeviceKeyId,
+      'groupInfo': E2eeWire.bytes(groupInfo),
+      'commit': E2eeWire.bytes(commit),
+      'leaves': [
+        for (final l in leaves)
+          {'deviceKeyId': l.deviceKeyId, 'leafIndex': l.leafIndex},
+      ],
+      'welcomes': [
+        for (final w in welcomes)
+          {
+            'targetDeviceKeyId': w.targetDeviceKeyId,
+            'welcome': E2eeWire.bytes(w.welcome),
+          },
+      ],
+    }) as Map;
+    return E2eeGroupRef(
+      groupId: res['groupId'].toString(),
+      epoch: E2eeWire.readInt(res['epoch']),
+    );
+  }
+
+  Future<E2eeGroupRef?> e2eeGroupFor(String roomId) async {
+    final res = await _cv.query('e2ee:groupFor', {'roomId': roomId});
+    if (res is! Map) return null;
+    return E2eeGroupRef(
+      groupId: res['groupId'].toString(),
+      epoch: E2eeWire.readInt(res['epoch']),
+      pendingRemovals: E2eeWire.readInt(res['pendingRemovals']),
+    );
+  }
+
+  Future<E2eeCommitPage?> e2eeFetchCommits(String groupId, int fromEpoch) async {
+    final res = await _cv.query('e2ee:fetchCommits', {
+      'groupId': groupId,
+      'fromEpoch': fromEpoch,
+    });
+    if (res is! Map) return null;
+    return E2eeCommitPage(
+      groupEpoch: E2eeWire.readInt(res['groupEpoch']),
+      more: res['more'] == true,
+      commits: [
+        for (final c in (res['commits'] as List?) ?? const [])
+          if (c is Map && E2eeWire.readBytes(c['commit']) != null)
+            E2eeCommitRow(
+              epoch: E2eeWire.readInt(c['epoch']),
+              commit: E2eeWire.readBytes(c['commit'])!,
+            ),
+      ],
+    );
+  }
+
+  /// Consumes this install's pending welcomes (the server deletes them).
+  Future<E2eeWelcomePage> e2eeTakeWelcomes(String deviceId) async {
+    final res = await _cv.mutation('e2ee:takeWelcomes', {'deviceId': deviceId});
+    if (res is! Map) return const E2eeWelcomePage(welcomes: [], more: false);
+    return E2eeWelcomePage(
+      more: res['more'] == true,
+      welcomes: [
+        for (final w in (res['welcomes'] as List?) ?? const [])
+          if (w is Map && E2eeWire.readBytes(w['welcome']) != null)
+            E2eeWelcomeRow(
+              groupId: w['groupId'].toString(),
+              welcome: E2eeWire.readBytes(w['welcome'])!,
+            ),
+      ],
+    );
+  }
+
+  Future<E2eeDmEligibility> e2eeDmEligibility(String roomId) async {
+    final res = await _cv.query('e2eeRooms:dmEligibility', {'roomId': roomId})
+        as Map;
+    return E2eeDmEligibility(
+      eligible: res['eligible'] == true,
+      alreadyE2ee: res['alreadyE2ee'] == true,
+      hasGroup: res['hasGroup'] == true,
+      reason: res['reason'] as String?,
+      waitingOn: [
+        for (final u in (res['waitingOn'] as List?) ?? const []) u.toString(),
+      ],
+    );
+  }
+
+  /// Flips the DM to end-to-end encrypted. Throws `E2EE_NOT_ELIGIBLE`,
+  /// `E2EE_NO_GROUP` or `E2EE_LEAVES_MISSING` when it is not ready yet.
+  Future<void> e2eeUpgradeRoom(String roomId) async {
+    await _cv.mutation('e2eeRooms:upgradeRoom', {'roomId': roomId});
+  }
+
+  /// `e2eeSend.sendEncrypted`: the ONLY write path for an encrypted row. Takes
+  /// no plaintext field by construction. Returns the message id.
+  Future<String> e2eeSend({
+    required String roomId,
+    required Uint8List ct,
+    required String mlsGroupId,
+    required int epoch,
+    String type = 'text',
+    String? clientId,
+    String? replyToId,
+    List<String> mentionedUserIds = const [],
+    bool hasLink = false,
+  }) async {
+    final res = await _cv.mutation('e2eeSend:sendEncrypted', {
+      'roomId': roomId,
+      'ct': E2eeWire.bytes(ct),
+      'mlsGroupId': mlsGroupId,
+      'epoch': epoch,
+      'type': type,
+      'clientId': ?clientId,
+      'replyToId': ?replyToId,
+      if (mentionedUserIds.isNotEmpty) 'mentionedUserIds': mentionedUserIds,
+      if (hasLink) 'hasLink': true,
+    });
+    return res.toString();
+  }
+
+  /// `e2eeSend.editEncrypted`: returns "OK" or "EDIT_WINDOW_EXPIRED".
+  Future<String> e2eeEdit({
+    required String messageId,
+    required Uint8List ct,
+    required String mlsGroupId,
+    required int epoch,
+  }) async {
+    final res = await _cv.mutation('e2eeSend:editEncrypted', {
+      'messageId': messageId,
+      'ct': E2eeWire.bytes(ct),
+      'mlsGroupId': mlsGroupId,
+      'epoch': epoch,
+    });
+    return res.toString();
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
   // Helpers
   // ─────────────────────────────────────────────────────────────────────────
 
@@ -3490,6 +3748,23 @@ class ChatApi {
     return ((res as List?) ?? const [])
         .map((e) => ChatRoom.fromJson((e as Map).cast<String, dynamic>()))
         .toList();
+  }
+
+  /// Set once by the repository when it attaches. A static so a fake `ChatApi`
+  /// in a test needs no new member. Null leaves every decode exactly as it was.
+  static E2eeRowOpener? rowOpener;
+
+  /// [_decodeMessages] for the paged paths: rows that are ciphertext are
+  /// decrypted (one batch per group) or neutralised first. A page with no
+  /// encrypted row takes the original path, untouched.
+  Future<List<ChatMessage>> _decodeMessagesAsync(dynamic res) async {
+    final list = (res as List?) ?? const [];
+    final opener = rowOpener;
+    if (opener == null || !E2eeRows.anyE2ee(list)) return _decodeMessages(res);
+    final shaped = await opener.shapeAll([
+      for (final e in list) (e as Map).cast<String, dynamic>(),
+    ]);
+    return [for (final r in shaped) ChatMessage.fromJson(r)];
   }
 
   List<ChatMessage> _decodeMessages(dynamic res) {

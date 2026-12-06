@@ -4819,5 +4819,10 @@
   "authErrorSocialProofMismatch": "Essa não é a conta Apple ou Google usada para entrar nesta conta.",
   "authErrorMergeRefused": "Essas duas contas não podem ser juntadas.",
   "linkedAccountsProofTitle": "Confirme que é você",
-  "linkedAccountsProofSubtitle": "Entre de novo com a conta que você usa aqui, para que ninguém mais possa adicionar um login a ela."
+  "linkedAccountsProofSubtitle": "Entre de novo com a conta que você usa aqui, para que ninguém mais possa adicionar um login a ela.",
+  "privacyEncryptionHeader": "Criptografia (beta)",
+  "privacyEncryptedDmsTitle": "DMs com criptografia de ponta a ponta",
+  "privacyEncryptedDmsDesc": "Transforme novas conversas individuais em conversas privadas que só você e seu amigo podem ler. Vocês dois precisam desta atualização, e ela passa a valer em cada conversa quando os dois aparelhos estiverem prontos.",
+  "e2eeCouldntDecrypt": "Não foi possível descriptografar esta mensagem",
+  "e2eeLockLabel": "Criptografado de ponta a ponta"
 }

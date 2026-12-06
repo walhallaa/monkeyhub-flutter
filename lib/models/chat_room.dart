@@ -35,6 +35,7 @@ class ChatRoom {
     this.postingPolicy,
     this.vanishMode = false,
     this.vanishAfterSeen = 10,
+    this.e2ee = false,
     List<String>? participantIds,
   }) : participantIds = participantIds ?? const [];
 
@@ -152,6 +153,11 @@ class ChatRoom {
   /// `roomPostingPolicyOf` in `room_posting_policy.dart` and reaches widgets as
   /// `RoomCapabilities.posting`.
   final String? postingPolicy;
+
+  /// Whether the room is end-to-end encrypted (`rooms.e2ee == 1`, set once by
+  /// `e2eeRooms.upgradeRoom` and never cleared). False on any backend that
+  /// predates the field. docs/design/e2ee.html 8.3.
+  bool e2ee;
 
   /// Whether vanish mode is on (`rooms.vanishMode`): new messages disappear
   /// once everyone has seen them, or after 24 hours at most. False on every
@@ -292,6 +298,7 @@ class ChatRoom {
         if (postingPolicy != null) 'postingPolicy': postingPolicy,
         if (vanishMode) 'vanishMode': true,
         if (vanishMode) 'vanishAfterSeen': vanishAfterSeen,
+        if (e2ee) 'e2ee': 1,
       };
 
   factory ChatRoom.fromJson(Map<String, dynamic> j) {
@@ -348,6 +355,7 @@ class ChatRoom {
       // Absent means "decide from the room's kind" — see `roomPostingPolicyOf`.
       postingPolicy: j['postingPolicy'] as String?,
       vanishMode: j['vanishMode'] == true,
+      e2ee: j['e2ee'] == 1,
       vanishAfterSeen:
           j['vanishAfterSeen'] is num ? (j['vanishAfterSeen'] as num).toInt() : 10,
       participantIds: (j['participantIds'] as List?)?.map((e) => e.toString()).toList() ?? const [],

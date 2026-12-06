@@ -29076,6 +29076,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in again with the account you use here, so nobody else can add a sign-in to it.'**
   String get linkedAccountsProofSubtitle;
+
+  /// Section header in Privacy settings for the end-to-end encryption beta.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption (beta)'**
+  String get privacyEncryptionHeader;
+
+  /// Title of the switch that turns on end-to-end encrypted direct messages.
+  ///
+  /// In en, this message translates to:
+  /// **'End-to-end encrypted DMs'**
+  String get privacyEncryptedDmsTitle;
+
+  /// Subtitle under the encrypted DMs switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn new one-to-one chats into private ones only you and your friend can read. Both of you need this update, and it takes effect per chat once both devices are ready.'**
+  String get privacyEncryptedDmsDesc;
+
+  /// Shown in place of a message bubble when its encrypted content could not be decrypted on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t decrypt this message'**
+  String get e2eeCouldntDecrypt;
+
+  /// Accessibility label of the lock shown in the header of an end-to-end encrypted chat.
+  ///
+  /// In en, this message translates to:
+  /// **'End-to-end encrypted'**
+  String get e2eeLockLabel;
 }
 
 class _AppLocalizationsDelegate

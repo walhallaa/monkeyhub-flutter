@@ -6420,6 +6420,7 @@ class _RoomScreenState extends State<_RoomView>
       child: Column(
         children: [
           _Header(
+            e2ee: widget.repo.isE2eeRoom(room.id),
             room: room,
             typing: widget.repo.typingIn(room.id),
             dmUser: widget.repo.otherUserFor(room),
@@ -6756,6 +6757,7 @@ class _RoomScreenState extends State<_RoomView>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _LiquidHeader(
+                      e2ee: widget.repo.isE2eeRoom(room.id),
                       room: room,
                       dmUser: widget.repo.otherUserFor(room),
                       api: widget.api,
@@ -8617,7 +8619,11 @@ class _Header extends StatelessWidget {
     required this.caps,
     this.dmUser,
     this.onTapDmUser,
+    this.e2ee = false,
   });
+
+  /// The room is end-to-end encrypted: a lock follows the name.
+  final bool e2ee;
   final ChatRoom room;
   final List<ChatUser> typing;
   final VoidCallback onOpenInfo;
@@ -8713,9 +8719,13 @@ class _Header extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          room.isSavedMessages
-                              ? AppLocalizations.of(context).savedMessagesTitle
-                              : (dmUser?.displayName ?? room.name),
+                          (room.isSavedMessages
+                                  ? AppLocalizations.of(context).savedMessagesTitle
+                                  : (dmUser?.displayName ?? room.name)) +
+                              (e2ee ? kE2eeLockSuffix : ''),
+                          semanticsLabel: e2ee
+                              ? '${dmUser?.displayName ?? room.name}, ${AppLocalizations.of(context).e2eeLockLabel}'
+                              : null,
                           style: theme.body.copyWith(
                             fontSize: 17,
                             height: 1.2,
@@ -9561,8 +9571,13 @@ Widget debugRoomHeader({
       onOpenInfo: () {},
     );
 
+/// The lock that follows an end-to-end encrypted chat's name in either header.
+/// Text, so the native glass title pill carries it with no native change.
+const kE2eeLockSuffix = ' \u{1F512}';
+
 class _LiquidHeader extends StatelessWidget {
   const _LiquidHeader({
+    this.e2ee = false,
     required this.room,
     required this.api,
     required this.onOpenInfo,
@@ -9570,6 +9585,7 @@ class _LiquidHeader extends StatelessWidget {
     this.dmUser,
     this.typists = const [],
   });
+  final bool e2ee;
   final ChatRoom room;
   final ChatApi api;
   final VoidCallback onOpenInfo;
@@ -9748,9 +9764,10 @@ class _LiquidHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = room.isSavedMessages
-        ? AppLocalizations.of(context).savedMessagesTitle
-        : (dmUser?.displayName ?? room.name);
+    final title = (room.isSavedMessages
+            ? AppLocalizations.of(context).savedMessagesTitle
+            : (dmUser?.displayName ?? room.name)) +
+        (e2ee ? kE2eeLockSuffix : '');
     // The header floats over the transcript. Its controls are native glass
     // most of the time, but their Flutter stand-ins (under the page bar's
     // cut, mid-transition, covered) only take taps, so a drag that started

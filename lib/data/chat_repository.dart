@@ -9,6 +9,13 @@ import 'package:flutter/widgets.dart'
 import '../backend/chat_api.dart';
 import '../backend/convex_client.dart';
 import '../diagnostics/diag_log.dart';
+import '../e2ee/e2ee.dart' show E2ee;
+import '../e2ee/e2ee_plain_cache.dart';
+import '../e2ee/e2ee_rows.dart';
+import '../e2ee/e2ee_service.dart';
+import '../e2ee/e2ee_wire.dart';
+import '../l10n/app_labels.dart' show appLabels;
+import '../push/device_identity.dart';
 import '../privacy/capture_protection.dart';
 import '../privacy/vanish_rules.dart';
 import 'vanish_controller.dart';
@@ -158,7 +165,8 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  ChatRepository({required this.api, required this.cv}) {
+  ChatRepository({required this.api, required this.cv, E2eeService? e2ee})
+      : _e2eeOverride = e2ee {
     // What a voice note's sender writes is the best evidence of what they
     // speak — see [VoiceLanguageHints]. Text the reader already has loaded;
     // nothing is fetched for it.
@@ -171,6 +179,129 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   final ChatApi api;
+
+  // ───────────── end-to-end encryption (docs/design/e2ee.html) ─────────────
+  //
+  // Everything below is inert while `SettingsStore.encryptedDms` is off: no
+  // service is built, no Convex call is made, and the only code that runs is
+  // the check `raw['e2ee'] == 1`, which no plaintext row satisfies.
+
+  /// A test's own service; wins over the lazily built one.
+  final E2eeService? _e2eeOverride;
+  E2eeService? _e2eeBuilt;
+
+  /// The service while the setting is on, else null.
+  E2eeService? get _e2ee {
+    final o = _e2eeOverride;
+    if (o != null) return o;
+    if (!SettingsStore.instance.encryptedDms || !E2ee.isSupported) return null;
+    return _e2eeBuilt ??= E2eeService(
+      e2ee: E2ee.instance,
+      api: api,
+      plain: FilePlainCache(_userId ?? ''),
+      userId: () => _userId,
+      deviceId: DeviceIdentity.ensure,
+      peerOf: (roomId) {
+        final me = _userId;
+        return me == null ? null : roomById(roomId)?.otherParticipantId(me);
+      },
+      enabled: () => SettingsStore.instance.encryptedDms,
+      platform: defaultTargetPlatform.name,
+    );
+  }
+
+  late final E2eeRows _e2eeRows = E2eeRows(
+    service: () => _e2ee,
+    couldntDecrypt: () => appLabels().e2eeCouldntDecrypt,
+  );
+
+  /// Rooms a row told us are encrypted (works with the setting off too, so a
+  /// room whose newest rows are ciphertext never gets a plaintext send).
+  final Set<String> _e2eeSeen = {};
+
+  /// Whether [roomId] is end-to-end encrypted, as far as this device knows:
+  /// the room list's `e2ee` flag (rooms.listUserRooms), a ciphertext row seen,
+  /// or the service having upgraded it this session.
+  bool isE2eeRoom(String roomId) =>
+      (roomById(roomId)?.e2ee ?? false) ||
+      _e2eeSeen.contains(roomId) ||
+      (_e2ee?.isE2eeRoom(roomId) ?? false);
+
+  /// Per room: re-runs the live window's last delivery, so rows decrypted a
+  /// moment after they arrived replace their placeholders in ONE notify.
+  final Map<String, void Function()> _e2eeRedeliver = {};
+
+  /// Decrypts [need] off the delivery path, then redelivers once.
+  void _e2eeDecryptLater(String roomId, List<Map<String, dynamic>> need) {
+    final svc = _e2ee;
+    if (svc == null || need.isEmpty) return;
+    unawaited(svc.openRows(need).then((_) {
+      if (_activeRoomId == roomId) _e2eeRedeliver[roomId]?.call();
+    }));
+  }
+
+  /// On open of a DM with the feature on: decide encrypted/plain, upgrade when
+  /// eligible, catch up commits. Never blocks the open.
+  void _e2eeOnOpen(String roomId) {
+    final svc = _e2ee;
+    if (svc == null) return;
+    final room = roomById(roomId);
+    if (room != null && !room.isDm) return;
+    unawaited(svc.prepareRoom(roomId).then((state) {
+      if (state == E2eeRoomState.encrypted) {
+        final first = _e2eeSeen.add(roomId);
+        if (first) notifyListeners();
+      }
+    }));
+  }
+
+  /// Gate for [_postMessageAttempt]: true when this room's messages must be
+  /// encrypted. Waits (bounded) for a DM's first upgrade check so the first
+  /// message after opening cannot race it.
+  Future<bool> _e2eeGate(String roomId) async {
+    if (_e2eeSeen.contains(roomId)) return true;
+    final svc = _e2ee;
+    if (svc == null) return false;
+    if (svc.isE2eeRoom(roomId)) return true;
+    final room = roomById(roomId);
+    if (room != null && !room.isDm) return false;
+    try {
+      final state = await svc
+          .prepareRoom(roomId)
+          .timeout(const Duration(seconds: 4), onTimeout: () => E2eeRoomState.plain);
+      if (state == E2eeRoomState.encrypted) {
+        _e2eeSeen.add(roomId);
+        return true;
+      }
+    } catch (_) {}
+    return svc.isE2eeRoom(roomId);
+  }
+
+  /// The encrypted twin of `api.sendMessage`. Text only in this slice; a
+  /// type it cannot carry fails the bubble instead of leaking anything.
+  Future<String> _sendEncrypted(String roomId, ChatMessage m) {
+    final svc = _e2ee;
+    if (svc == null) throw const E2eeSendException('disabled');
+    final textual = m.type == MessageType.text &&
+        m.mediaStorageId == null &&
+        !m.viewOnce &&
+        m.liveShareDurationMs == null;
+    if (!textual) throw const E2eeSendException('unsupportedType');
+    return svc.sendText(
+      roomId: roomId,
+      payload: E2eePayload(
+        text: m.content,
+        formatting: [for (final f in m.formatting) f.toJson()],
+        mentions: [for (final x in m.mentions) x.toJson()],
+        mentionsEveryone: m.mentionsEveryone,
+        reply: m.replyToPreview?.toJson(),
+      ),
+      clientId: m.id,
+      replyToId: m.replyToId,
+      mentionedUserIds: [for (final x in m.mentions) x.userId],
+      hasLink: UrlDetector.extract(m.content).isNotEmpty,
+    );
+  }
   final ConvexBackend cv;
 
   String? _userId;
@@ -1323,6 +1454,13 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     // Names and avatars by id: load this account's disk cache. Fire-and-forget;
     // reads never block and a miss just shows the stamped copy meanwhile.
     unawaited(ProfileCache.instance.attach(userId));
+    // Encrypted rows on the paged paths (before, after, around, threads).
+    ChatApi.rowOpener = _e2eeRows;
+    // Post-frame and coalesced: first run (keys, registration, refill). Does
+    // nothing at all while the setting is off.
+    if (_e2ee != null) {
+      Timer(const Duration(milliseconds: 1500), () => unawaited(_e2ee?.ensureReady()));
+    }
     // Fire-and-forget: nothing below depends on it, and [attach] re-runs on
     // every reconnect, so a sample lost to a dead socket is retaken by the
     // reconnect that revives it.
@@ -1949,6 +2087,14 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> _detach() async {
+    // The E2EE service is bound to one account (its plaintext cache path is
+    // the user id it was built with). Drop it so the next account builds its
+    // own; the cache files themselves go with CacheStore's per-user folder.
+    final e2ee = _e2eeBuilt;
+    _e2eeBuilt = null;
+    _e2eeSeen.clear();
+    _e2eeRedeliver.clear();
+    if (e2ee != null) unawaited(e2ee.reset().catchError((_) {}));
     // Presence is the departing account's friends; forget it all.
     PresenceStore.instance.clear();
     // Profiles are viewer-dependent (avatars), so they leave with the account.
@@ -2598,6 +2744,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     final gen = ++_openGen;
     DiagLog.roomOpen('open', roomId);
     _activeRoomId = roomId;
+    _e2eeOnOpen(roomId);
     unawaited(_syncGlobalTyping());
     _messagesSub?.cancel();
     _activeTypingSub?.cancel();
@@ -2741,6 +2888,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     // resource-constrained backend, a redundant query per room-open that
     // competes with the one that actually matters. The subscription's first
     // fire below IS the initial load.
+    late void Function(dynamic) deliver;
     final messagesSub = await cv.subscribe(
       'messages:list',
       // `viewerUserId` widens the subscription's read set by this viewer's OWN
@@ -2748,7 +2896,8 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
       // photo on another device refires this query here (so the bubble greys
       // out live) without refiring it for anybody else in the room.
       {'roomId': roomId, 'limit': kLiveWindow, 'viewerUserId': ?me},
-      onData: (data) {
+      onData: deliver = (data) {
+        _e2eeRedeliver[roomId] = () => deliver(data);
         // Re-read rather than the `me` captured above: this closure outlives
         // the open that made it, and on a cold start from a notification tap
         // that open ran before `attach` published an id. The re-open at the end
@@ -4409,7 +4558,8 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     // out of order; a send with no link and no gate pays nothing.
     final earlier = _previewGate;
     Completer<void>? mine;
-    if (type == MessageType.text && viewOnce == false) {
+    // Not in an encrypted room: the preview picture is a plaintext upload.
+    if (type == MessageType.text && viewOnce == false && !isE2eeRoom(roomId)) {
       mine = Completer<void>();
       _previewGate = mine.future;
     }
@@ -4661,7 +4811,12 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     final id = _userId;
     if (id == null) return false;
     try {
-      final serverId = await api.sendMessage(
+      // Off and nothing seen: no await, so the plaintext path is unchanged.
+      final encrypted =
+          (_e2eeSeen.isEmpty && _e2ee == null) ? false : await _e2eeGate(roomId);
+      final serverId = encrypted
+          ? await _sendEncrypted(roomId, optimistic)
+          : await api.sendMessage(
         roomId: roomId,
         userId: id,
         content: optimistic.content,
@@ -5312,14 +5467,22 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     );
     if (undo.isNotEmpty) notifyListeners();
 
-    final err = await api.editMessage(
-      messageId: message.id,
-      userId: id,
-      content: content,
-      mentionedUserIds: [for (final m in mentions) m.userId],
-      mentionsEveryone: mentionsEveryone,
-      formatting: formatting,
-    );
+    final String? err;
+    if (isE2eeRoom(roomId)) {
+      // Encrypted: a new ct on the same row. Never the plaintext edit path
+      // (the server refuses it for an encrypted room anyway).
+      err = await _editEncrypted(roomId, message, content, mentions,
+          mentionsEveryone, formatting);
+    } else {
+      err = await api.editMessage(
+        messageId: message.id,
+        userId: id,
+        content: content,
+        mentionedUserIds: [for (final m in mentions) m.userId],
+        mentionsEveryone: mentionsEveryone,
+        formatting: formatting,
+      );
+    }
     if (err != null && undo.isNotEmpty) {
       // Refused: put the originals back. [_revertMessagePatches] skips any list
       // the subscription has already replaced under us, for the reason the old
@@ -5329,6 +5492,36 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
     }
     return err;
+  }
+
+  Future<String?> _editEncrypted(
+    String roomId,
+    ChatMessage message,
+    String content,
+    List<MessageMention> mentions,
+    bool mentionsEveryone,
+    List<FormattingEntity> formatting,
+  ) async {
+    final svc = _e2ee;
+    if (svc == null) return 'EDIT_FAILED';
+    try {
+      final res = await svc.editText(
+        roomId: roomId,
+        messageId: message.id,
+        payload: E2eePayload(
+          text: content,
+          formatting: [for (final f in formatting) f.toJson()],
+          mentions: [for (final x in mentions) x.toJson()],
+          mentionsEveryone: mentionsEveryone,
+          reply: message.replyToPreview?.toJson(),
+          // The client edit counter (design 9): a clock is monotonic enough.
+          edit: DateTime.now().millisecondsSinceEpoch,
+        ),
+      );
+      return res == 'OK' ? null : res;
+    } catch (_) {
+      return 'EDIT_FAILED';
+    }
   }
 
   // ───────────── pins ─────────────
@@ -6253,9 +6446,18 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     // tombstone cleanup at the end.
     final sent = <String>{};
     final out = <ChatMessage>[];
+    List<Map<String, dynamic>>? e2eeNeed;
     for (final e in rows) {
       if (e is! Map) continue;
-      final raw = e.cast<String, dynamic>();
+      var raw = e.cast<String, dynamic>();
+      if (raw['e2ee'] == 1) {
+        // Ciphertext: the plaintext comes from the decrypted cache, or a
+        // neutral line while it is decrypted off this path (see
+        // [_e2eeDecryptLater]); never the raw bytes.
+        _e2eeSeen.add(roomId);
+        if (_e2eeRows.needsDecrypt(raw)) (e2eeNeed ??= []).add(raw);
+        raw = _e2eeRows.shape(raw);
+      }
       final id = (raw['_id'] ?? raw['id']).toString();
       // Recorded before the tombstone check, not after: this is "what the
       // server sent", which is exactly the question the cleanup below asks. A
@@ -6303,6 +6505,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
       if (tombstones.isEmpty) _deletedLocally.remove(roomId);
     }
     _lastLiveRaw[roomId] = nextRaw;
+    if (e2eeNeed != null) _e2eeDecryptLater(roomId, e2eeNeed);
     return out;
   }
 

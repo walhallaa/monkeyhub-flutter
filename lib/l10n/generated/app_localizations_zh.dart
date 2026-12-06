@@ -16758,4 +16758,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get linkedAccountsProofSubtitle => '请用你在这里使用的账号重新登录，以免他人为它添加登录方式。';
+
+  @override
+  String get privacyEncryptionHeader => '加密（测试版）';
+
+  @override
+  String get privacyEncryptedDmsTitle => '端到端加密私信';
+
+  @override
+  String get privacyEncryptedDmsDesc =>
+      '将新的一对一聊天变为只有你和好友能阅读的私密聊天。双方都需要此更新，两台设备准备就绪后会按聊天逐个生效。';
+
+  @override
+  String get e2eeCouldntDecrypt => '无法解密此消息';
+
+  @override
+  String get e2eeLockLabel => '端到端加密';
 }

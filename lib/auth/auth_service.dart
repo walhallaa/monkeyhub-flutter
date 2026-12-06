@@ -10,6 +10,7 @@ import '../diagnostics/diag_log.dart';
 import '../models/account_merge.dart';
 import '../models/family.dart';
 import '../push/device_identity.dart';
+import '../e2ee/e2ee.dart';
 import '../push/push_key.dart';
 import '../push/push_manager.dart';
 import 'age_gate.dart' show BirthMonth;
@@ -237,6 +238,7 @@ class AuthService extends ChangeNotifier {
       }
       unawaited(PushManager.instance.clearPushInbox());
       unawaited(PushKey.clear());
+      unawaited(E2ee.instance.wipe().catchError((_) {}));
       _session = null;
       _needsPhraseRotation = false;
       _pendingRotationPassword = null;
@@ -566,6 +568,7 @@ class AuthService extends ChangeNotifier {
     // message text behind as a chosen sign-out does.
     unawaited(PushManager.instance.clearPushInbox());
     unawaited(PushKey.clear());
+    unawaited(E2ee.instance.wipe().catchError((_) {}));
     notifyListeners();
   }
 
@@ -585,6 +588,9 @@ class AuthService extends ChangeNotifier {
     // when it did, and ending that session is exactly what runs this.
     await PushManager.instance.clearPushInbox();
     await PushKey.clear();
+    // The session that just ended revoked this device's E2EE keys on the
+    // server (dbHooks); the keystore is dead weight and must not outlive it.
+    await E2ee.instance.wipe().catchError((_) {});
     try {
       await _api.logout(userId: userId);
     } catch (e, st) {
@@ -884,6 +890,7 @@ class AuthService extends ChangeNotifier {
     unawaited(SocialSignIn.forgetProviders());
     unawaited(PushManager.instance.clearPushInbox());
     unawaited(PushKey.clear());
+    unawaited(E2ee.instance.wipe().catchError((_) {}));
     SessionGuard.instance.reset();
     _session = null;
     notifyListeners();

@@ -4819,5 +4819,10 @@
   "authErrorSocialProofMismatch": "Det är inte Apple- eller Google-kontot som det här kontot loggar in med.",
   "authErrorMergeRefused": "De här två kontona kan inte slås ihop.",
   "linkedAccountsProofTitle": "Bekräfta att det är du",
-  "linkedAccountsProofSubtitle": "Logga in igen med kontot du använder här, så att ingen annan kan lägga till en inloggning."
+  "linkedAccountsProofSubtitle": "Logga in igen med kontot du använder här, så att ingen annan kan lägga till en inloggning.",
+  "privacyEncryptionHeader": "Kryptering (beta)",
+  "privacyEncryptedDmsTitle": "End-to-end-krypterade DM",
+  "privacyEncryptedDmsDesc": "Gör nya en-till-en-chattar privata så att bara du och din vän kan läsa dem. Ni behöver båda den här uppdateringen, och den börjar gälla per chatt när båda enheterna är redo.",
+  "e2eeCouldntDecrypt": "Det gick inte att dekryptera meddelandet",
+  "e2eeLockLabel": "End-to-end-krypterad"
 }

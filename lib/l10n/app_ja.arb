@@ -4819,5 +4819,10 @@
   "authErrorSocialProofMismatch": "このアカウントのサインインに使っているAppleまたはGoogleアカウントではありません。",
   "authErrorMergeRefused": "この2つのアカウントは統合できません。",
   "linkedAccountsProofTitle": "本人確認",
-  "linkedAccountsProofSubtitle": "ほかの人がサインイン方法を追加できないよう、ここで使っているアカウントでもう一度サインインしてください。"
+  "linkedAccountsProofSubtitle": "ほかの人がサインイン方法を追加できないよう、ここで使っているアカウントでもう一度サインインしてください。",
+  "privacyEncryptionHeader": "暗号化 (ベータ)",
+  "privacyEncryptedDmsTitle": "エンドツーエンド暗号化DM",
+  "privacyEncryptedDmsDesc": "新しい1対1のチャットを、あなたと友だちだけが読めるプライベートなものにします。2人ともこのアップデートが必要で、両方の端末の準備ができたチャットから有効になります。",
+  "e2eeCouldntDecrypt": "このメッセージを復号できませんでした",
+  "e2eeLockLabel": "エンドツーエンド暗号化"
 }

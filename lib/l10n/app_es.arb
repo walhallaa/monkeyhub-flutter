@@ -4819,5 +4819,10 @@
   "authErrorSocialProofMismatch": "Esa no es la cuenta de Apple o Google con la que inicia sesión esta cuenta.",
   "authErrorMergeRefused": "Estas dos cuentas no se pueden unir.",
   "linkedAccountsProofTitle": "Confirma que eres tú",
-  "linkedAccountsProofSubtitle": "Vuelve a iniciar sesión con la cuenta que usas aquí, para que nadie más pueda añadirle un inicio de sesión."
+  "linkedAccountsProofSubtitle": "Vuelve a iniciar sesión con la cuenta que usas aquí, para que nadie más pueda añadirle un inicio de sesión.",
+  "privacyEncryptionHeader": "Cifrado (beta)",
+  "privacyEncryptedDmsTitle": "MD cifrados de extremo a extremo",
+  "privacyEncryptedDmsDesc": "Convierte los chats nuevos de uno a uno en chats privados que solo tú y tu amigo podéis leer. Ambos necesitáis esta actualización y se activa en cada chat cuando los dos dispositivos estén listos.",
+  "e2eeCouldntDecrypt": "No se pudo descifrar este mensaje",
+  "e2eeLockLabel": "Cifrado de extremo a extremo"
 }

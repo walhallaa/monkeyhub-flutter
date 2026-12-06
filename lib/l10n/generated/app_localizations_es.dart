@@ -17820,4 +17820,20 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get linkedAccountsProofSubtitle =>
       'Vuelve a iniciar sesión con la cuenta que usas aquí, para que nadie más pueda añadirle un inicio de sesión.';
+
+  @override
+  String get privacyEncryptionHeader => 'Cifrado (beta)';
+
+  @override
+  String get privacyEncryptedDmsTitle => 'MD cifrados de extremo a extremo';
+
+  @override
+  String get privacyEncryptedDmsDesc =>
+      'Convierte los chats nuevos de uno a uno en chats privados que solo tú y tu amigo podéis leer. Ambos necesitáis esta actualización y se activa en cada chat cuando los dos dispositivos estén listos.';
+
+  @override
+  String get e2eeCouldntDecrypt => 'No se pudo descifrar este mensaje';
+
+  @override
+  String get e2eeLockLabel => 'Cifrado de extremo a extremo';
 }

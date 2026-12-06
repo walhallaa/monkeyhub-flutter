@@ -79,6 +79,24 @@ void main() {
 
   const title = 'Share my reads in vanishing chats';
 
+  /// The switch on the same row as [title]: the nearest ancestor of the title
+  /// that holds a Switch, then that Switch. Not `find.byType(Switch).last`:
+  /// the page gains switches below this one (the "On this device" group).
+  Finder titleSwitch() {
+    final ancestors = find.ancestor(
+      of: find.text(title),
+      matching: find.byWidgetPredicate((_) => true),
+    );
+    for (final e in ancestors.evaluate()) {
+      final sw = find.descendant(
+        of: find.byWidget(e.widget),
+        matching: find.byType(Switch),
+      );
+      if (sw.evaluate().isNotEmpty) return sw.first;
+    }
+    throw StateError('no Switch near "$title"');
+  }
+
   testWidgets('shown, off, with its footnote when seen is nobody', (t) async {
     await open(t, {'seen': 'nobody'});
     expect(find.text(title), findsOneWidget);
@@ -88,7 +106,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('You can change this anytime.'), findsOneWidget);
-    final sw = t.widget<Switch>(find.byType(Switch).last);
+    final sw = t.widget<Switch>(titleSwitch());
     expect(sw.value, isFalse);
   });
 
@@ -99,7 +117,7 @@ void main() {
 
   testWidgets('already opted in reads as on', (t) async {
     await open(t, {'seen': 'nobody', 'vanishShareReads': true});
-    final sw = t.widget<Switch>(find.byType(Switch).last);
+    final sw = t.widget<Switch>(titleSwitch());
     expect(sw.value, isTrue);
   });
 
@@ -109,6 +127,6 @@ void main() {
     await settle(t);
     expect(api.saved, hasLength(1));
     expect(api.saved.single, {'seen': null, 'vanishShareReads': true});
-    expect(t.widget<Switch>(find.byType(Switch).last).value, isTrue);
+    expect(t.widget<Switch>(titleSwitch()).value, isTrue);
   });
 }

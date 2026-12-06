@@ -17894,4 +17894,21 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get linkedAccountsProofSubtitle =>
       'Reconnectez-vous avec le compte que vous utilisez ici, pour que personne d\'autre ne puisse y ajouter une connexion.';
+
+  @override
+  String get privacyEncryptionHeader => 'Chiffrement (bêta)';
+
+  @override
+  String get privacyEncryptedDmsTitle =>
+      'Messages privés chiffrés de bout en bout';
+
+  @override
+  String get privacyEncryptedDmsDesc =>
+      'Rends les nouvelles conversations en tête à tête privées : seuls toi et ton ami pouvez les lire. Vous avez tous les deux besoin de cette mise à jour, et elle s\'active conversation par conversation quand les deux appareils sont prêts.';
+
+  @override
+  String get e2eeCouldntDecrypt => 'Impossible de déchiffrer ce message';
+
+  @override
+  String get e2eeLockLabel => 'Chiffré de bout en bout';
 }

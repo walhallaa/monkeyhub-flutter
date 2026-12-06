@@ -4819,5 +4819,10 @@
   "authErrorSocialProofMismatch": "Bu hesabın giriş yaptığı Apple veya Google hesabı bu değil.",
   "authErrorMergeRefused": "Bu iki hesap birleştirilemez.",
   "linkedAccountsProofTitle": "Sen olduğunu doğrula",
-  "linkedAccountsProofSubtitle": "Başkası bu hesaba giriş yöntemi ekleyemesin diye burada kullandığın hesapla yeniden giriş yap."
+  "linkedAccountsProofSubtitle": "Başkası bu hesaba giriş yöntemi ekleyemesin diye burada kullandığın hesapla yeniden giriş yap.",
+  "privacyEncryptionHeader": "Şifreleme (beta)",
+  "privacyEncryptedDmsTitle": "Uçtan uca şifreli DM'ler",
+  "privacyEncryptedDmsDesc": "Yeni birebir sohbetleri yalnızca senin ve arkadaşının okuyabileceği özel sohbetlere çevir. İkinizin de bu güncellemeye ihtiyacı var ve iki cihaz hazır olunca sohbet başına devreye girer.",
+  "e2eeCouldntDecrypt": "Bu mesajın şifresi çözülemedi",
+  "e2eeLockLabel": "Uçtan uca şifreli"
 }

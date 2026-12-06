@@ -16940,4 +16940,20 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get linkedAccountsProofSubtitle =>
       '다른 사람이 로그인 방법을 추가하지 못하도록, 여기서 쓰는 계정으로 다시 로그인해 주세요.';
+
+  @override
+  String get privacyEncryptionHeader => '암호화 (베타)';
+
+  @override
+  String get privacyEncryptedDmsTitle => '종단 간 암호화 DM';
+
+  @override
+  String get privacyEncryptedDmsDesc =>
+      '새 1:1 채팅을 나와 친구만 읽을 수 있는 비공개 채팅으로 바꿉니다. 두 사람 모두 이 업데이트가 필요하며, 두 기기가 준비되면 채팅별로 적용됩니다.';
+
+  @override
+  String get e2eeCouldntDecrypt => '이 메시지를 복호화할 수 없습니다';
+
+  @override
+  String get e2eeLockLabel => '종단 간 암호화됨';
 }

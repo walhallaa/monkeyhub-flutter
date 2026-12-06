@@ -4819,5 +4819,10 @@
   "authErrorSocialProofMismatch": "这不是此账号用来登录的 Apple 或 Google 账号。",
   "authErrorMergeRefused": "这两个账号无法合并。",
   "linkedAccountsProofTitle": "确认是你本人",
-  "linkedAccountsProofSubtitle": "请用你在这里使用的账号重新登录，以免他人为它添加登录方式。"
+  "linkedAccountsProofSubtitle": "请用你在这里使用的账号重新登录，以免他人为它添加登录方式。",
+  "privacyEncryptionHeader": "加密（测试版）",
+  "privacyEncryptedDmsTitle": "端到端加密私信",
+  "privacyEncryptedDmsDesc": "将新的一对一聊天变为只有你和好友能阅读的私密聊天。双方都需要此更新，两台设备准备就绪后会按聊天逐个生效。",
+  "e2eeCouldntDecrypt": "无法解密此消息",
+  "e2eeLockLabel": "端到端加密"
 }

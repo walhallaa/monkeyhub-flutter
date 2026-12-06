@@ -4819,5 +4819,10 @@
   "authErrorSocialProofMismatch": "Ce n'est pas le compte Apple ou Google utilisé pour se connecter à ce compte.",
   "authErrorMergeRefused": "Ces deux comptes ne peuvent pas être fusionnés.",
   "linkedAccountsProofTitle": "Confirmez votre identité",
-  "linkedAccountsProofSubtitle": "Reconnectez-vous avec le compte que vous utilisez ici, pour que personne d'autre ne puisse y ajouter une connexion."
+  "linkedAccountsProofSubtitle": "Reconnectez-vous avec le compte que vous utilisez ici, pour que personne d'autre ne puisse y ajouter une connexion.",
+  "privacyEncryptionHeader": "Chiffrement (bêta)",
+  "privacyEncryptedDmsTitle": "Messages privés chiffrés de bout en bout",
+  "privacyEncryptedDmsDesc": "Rends les nouvelles conversations en tête à tête privées : seuls toi et ton ami pouvez les lire. Vous avez tous les deux besoin de cette mise à jour, et elle s'active conversation par conversation quand les deux appareils sont prêts.",
+  "e2eeCouldntDecrypt": "Impossible de déchiffrer ce message",
+  "e2eeLockLabel": "Chiffré de bout en bout"
 }

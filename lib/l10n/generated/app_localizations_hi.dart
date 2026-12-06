@@ -17631,4 +17631,20 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get linkedAccountsProofSubtitle =>
       'यहां इस्तेमाल होने वाले खाते से फिर से साइन इन करें, ताकि कोई और इसमें साइन-इन न जोड़ सके।';
+
+  @override
+  String get privacyEncryptionHeader => 'एन्क्रिप्शन (बीटा)';
+
+  @override
+  String get privacyEncryptedDmsTitle => 'एंड-टू-एंड एन्क्रिप्टेड DM';
+
+  @override
+  String get privacyEncryptedDmsDesc =>
+      'नई एक-से-एक चैट को निजी बनाएँ, जिन्हें सिर्फ़ आप और आपका दोस्त पढ़ सकें। दोनों को यह अपडेट चाहिए, और दोनों डिवाइस तैयार होने पर यह हर चैट में लागू होता है।';
+
+  @override
+  String get e2eeCouldntDecrypt => 'इस संदेश को डिक्रिप्ट नहीं किया जा सका';
+
+  @override
+  String get e2eeLockLabel => 'एंड-टू-एंड एन्क्रिप्टेड';
 }

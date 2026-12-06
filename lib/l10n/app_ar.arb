@@ -4819,5 +4819,10 @@
   "authErrorSocialProofMismatch": "هذا ليس حساب Apple أو Google الذي يُستخدم لتسجيل الدخول إلى هذا الحساب.",
   "authErrorMergeRefused": "لا يمكن دمج هذين الحسابين.",
   "linkedAccountsProofTitle": "أكّد أنك أنت",
-  "linkedAccountsProofSubtitle": "سجّل الدخول مرة أخرى بالحساب الذي تستخدمه هنا، حتى لا يتمكن أحد غيرك من إضافة طريقة دخول إليه."
+  "linkedAccountsProofSubtitle": "سجّل الدخول مرة أخرى بالحساب الذي تستخدمه هنا، حتى لا يتمكن أحد غيرك من إضافة طريقة دخول إليه.",
+  "privacyEncryptionHeader": "التشفير (تجريبي)",
+  "privacyEncryptedDmsTitle": "رسائل مباشرة مشفرة من طرف إلى طرف",
+  "privacyEncryptedDmsDesc": "حوّل المحادثات الفردية الجديدة إلى محادثات خاصة لا يقرؤها سواك أنت وصديقك. يحتاج كلاكما إلى هذا التحديث، ويبدأ مفعوله في كل محادثة عندما يصبح الجهازان جاهزين.",
+  "e2eeCouldntDecrypt": "تعذّر فك تشفير هذه الرسالة",
+  "e2eeLockLabel": "مشفّرة من طرف إلى طرف"
 }

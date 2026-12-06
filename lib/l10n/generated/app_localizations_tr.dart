@@ -17582,4 +17582,20 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get linkedAccountsProofSubtitle =>
       'Başkası bu hesaba giriş yöntemi ekleyemesin diye burada kullandığın hesapla yeniden giriş yap.';
+
+  @override
+  String get privacyEncryptionHeader => 'Şifreleme (beta)';
+
+  @override
+  String get privacyEncryptedDmsTitle => 'Uçtan uca şifreli DM\'ler';
+
+  @override
+  String get privacyEncryptedDmsDesc =>
+      'Yeni birebir sohbetleri yalnızca senin ve arkadaşının okuyabileceği özel sohbetlere çevir. İkinizin de bu güncellemeye ihtiyacı var ve iki cihaz hazır olunca sohbet başına devreye girer.';
+
+  @override
+  String get e2eeCouldntDecrypt => 'Bu mesajın şifresi çözülemedi';
+
+  @override
+  String get e2eeLockLabel => 'Uçtan uca şifreli';
 }

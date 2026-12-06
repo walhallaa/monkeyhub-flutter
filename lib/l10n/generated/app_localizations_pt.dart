@@ -17828,6 +17828,23 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get linkedAccountsProofSubtitle =>
       'Inicie sessão outra vez com a conta que usa aqui, para que mais ninguém lhe possa adicionar um início de sessão.';
+
+  @override
+  String get privacyEncryptionHeader => 'Encriptação (beta)';
+
+  @override
+  String get privacyEncryptedDmsTitle => 'MDs encriptadas de ponta a ponta';
+
+  @override
+  String get privacyEncryptedDmsDesc =>
+      'Torna as novas conversas a dois privadas, só tu e o teu amigo as podem ler. Ambos precisam desta atualização e passa a valer em cada conversa quando os dois dispositivos estiverem prontos.';
+
+  @override
+  String get e2eeCouldntDecrypt =>
+      'Não foi possível desencriptar esta mensagem';
+
+  @override
+  String get e2eeLockLabel => 'Encriptado de ponta a ponta';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -35634,4 +35651,22 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get linkedAccountsProofSubtitle =>
       'Entre de novo com a conta que você usa aqui, para que ninguém mais possa adicionar um login a ela.';
+
+  @override
+  String get privacyEncryptionHeader => 'Criptografia (beta)';
+
+  @override
+  String get privacyEncryptedDmsTitle =>
+      'DMs com criptografia de ponta a ponta';
+
+  @override
+  String get privacyEncryptedDmsDesc =>
+      'Transforme novas conversas individuais em conversas privadas que só você e seu amigo podem ler. Vocês dois precisam desta atualização, e ela passa a valer em cada conversa quando os dois aparelhos estiverem prontos.';
+
+  @override
+  String get e2eeCouldntDecrypt =>
+      'Não foi possível descriptografar esta mensagem';
+
+  @override
+  String get e2eeLockLabel => 'Criptografado de ponta a ponta';
 }

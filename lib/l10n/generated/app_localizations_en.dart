@@ -17655,4 +17655,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get linkedAccountsProofSubtitle =>
       'Sign in again with the account you use here, so nobody else can add a sign-in to it.';
+
+  @override
+  String get privacyEncryptionHeader => 'Encryption (beta)';
+
+  @override
+  String get privacyEncryptedDmsTitle => 'End-to-end encrypted DMs';
+
+  @override
+  String get privacyEncryptedDmsDesc =>
+      'Turn new one-to-one chats into private ones only you and your friend can read. Both of you need this update, and it takes effect per chat once both devices are ready.';
+
+  @override
+  String get e2eeCouldntDecrypt => 'Couldn\'t decrypt this message';
+
+  @override
+  String get e2eeLockLabel => 'End-to-end encrypted';
 }

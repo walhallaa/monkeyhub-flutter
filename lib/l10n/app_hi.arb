@@ -4819,5 +4819,10 @@
   "authErrorSocialProofMismatch": "यह वह Apple या Google खाता नहीं है जिससे यह खाता साइन इन करता है।",
   "authErrorMergeRefused": "इन दोनों खातों को मिलाया नहीं जा सकता।",
   "linkedAccountsProofTitle": "पुष्टि करें कि यह आप हैं",
-  "linkedAccountsProofSubtitle": "यहां इस्तेमाल होने वाले खाते से फिर से साइन इन करें, ताकि कोई और इसमें साइन-इन न जोड़ सके।"
+  "linkedAccountsProofSubtitle": "यहां इस्तेमाल होने वाले खाते से फिर से साइन इन करें, ताकि कोई और इसमें साइन-इन न जोड़ सके।",
+  "privacyEncryptionHeader": "एन्क्रिप्शन (बीटा)",
+  "privacyEncryptedDmsTitle": "एंड-टू-एंड एन्क्रिप्टेड DM",
+  "privacyEncryptedDmsDesc": "नई एक-से-एक चैट को निजी बनाएँ, जिन्हें सिर्फ़ आप और आपका दोस्त पढ़ सकें। दोनों को यह अपडेट चाहिए, और दोनों डिवाइस तैयार होने पर यह हर चैट में लागू होता है।",
+  "e2eeCouldntDecrypt": "इस संदेश को डिक्रिप्ट नहीं किया जा सका",
+  "e2eeLockLabel": "एंड-टू-एंड एन्क्रिप्टेड"
 }

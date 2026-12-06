@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../backend/chat_api.dart';
 import '../data/chat_repository.dart';
 import '../data/settings_store.dart';
+import '../e2ee/e2ee.dart' show E2ee;
 import '../l10n/generated/app_localizations.dart';
 import '../models/chat_user.dart';
 import '../theme/app_theme.dart';
@@ -333,6 +334,22 @@ class _ProfileVisibilityScreenState extends State<ProfileVisibilityScreen> {
                   ),
                 ],
               ),
+              // Beta, off until chosen: see `lib/e2ee/e2ee_service.dart`. Only
+              // where the native crypto exists.
+              if (E2ee.isSupported)
+                InsetGroup(
+                  header: l10n.privacyEncryptionHeader,
+                  children: [
+                    GroupedRow.toggle(
+                      title: l10n.privacyEncryptedDmsTitle,
+                      subtitle: l10n.privacyEncryptedDmsDesc,
+                      value: SettingsStore.instance.encryptedDms,
+                      onChanged: (v) {
+                        SettingsStore.instance.setEncryptedDms(v);
+                      },
+                    ),
+                  ],
+                ),
               if (_error != null) FormErrorBanner(_error!),
             ]),
     );

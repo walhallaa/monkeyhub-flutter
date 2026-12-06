@@ -17914,4 +17914,20 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get linkedAccountsProofSubtitle =>
       'سجّل الدخول مرة أخرى بالحساب الذي تستخدمه هنا، حتى لا يتمكن أحد غيرك من إضافة طريقة دخول إليه.';
+
+  @override
+  String get privacyEncryptionHeader => 'التشفير (تجريبي)';
+
+  @override
+  String get privacyEncryptedDmsTitle => 'رسائل مباشرة مشفرة من طرف إلى طرف';
+
+  @override
+  String get privacyEncryptedDmsDesc =>
+      'حوّل المحادثات الفردية الجديدة إلى محادثات خاصة لا يقرؤها سواك أنت وصديقك. يحتاج كلاكما إلى هذا التحديث، ويبدأ مفعوله في كل محادثة عندما يصبح الجهازان جاهزين.';
+
+  @override
+  String get e2eeCouldntDecrypt => 'تعذّر فك تشفير هذه الرسالة';
+
+  @override
+  String get e2eeLockLabel => 'مشفّرة من طرف إلى طرف';
 }
