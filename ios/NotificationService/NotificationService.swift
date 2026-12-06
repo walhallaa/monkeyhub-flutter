@@ -246,16 +246,24 @@ class NotificationService: UNNotificationServiceExtension {
   /// did not fit). Decrypts through `E2eeNse`, which also parks the plaintext
   /// for the app, and swaps the generic body for the text; `composed` then adds
   /// the sender for a group exactly as for a plaintext message. Any failure
-  /// (no key yet, group not on this device, epoch gap, `fetch`, a bare
+  /// (no key yet, group not on this device, epoch gap, a failed `fetch`, a bare
   /// attachment) returns [content] untouched: the generic banner. The text is
   /// never written into `userInfo`, so it is not staged raw by `stagePush`.
   static func decrypted(_ content: UNNotificationContent) -> UNNotificationContent {
     let info = content.userInfo
-    guard (info["e2ee"] as? String) == "1",
-          (info["fetch"] as? String) != "1",
-          let ct = info["ct"] as? String,
-          let gid = info["mlsGroupId"] as? String,
-          let message = E2eeNse.decrypt(mlsGroupId: gid, ct: ct),
+    guard (info["e2ee"] as? String) == "1" else { return content }
+    // Inline ciphertext, or the row fetched through the sealed proof when it
+    // did not fit the envelope (`fetch: "1"`). Same decrypt either way.
+    let row: (ct: String, mlsGroupId: String)?
+    if (info["fetch"] as? String) == "1" {
+      row = E2eeNse.fetchRow(info)
+    } else if let ct = info["ct"] as? String, let gid = info["mlsGroupId"] as? String {
+      row = (ct, gid)
+    } else {
+      row = nil
+    }
+    guard let row,
+          let message = E2eeNse.decrypt(mlsGroupId: row.mlsGroupId, ct: row.ct),
           let text = E2eeNse.text(of: message.plaintext),
           let mutable = content.mutableCopy() as? UNMutableNotificationContent
     else { return content }

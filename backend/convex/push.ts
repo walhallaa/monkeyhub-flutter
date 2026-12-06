@@ -19,7 +19,7 @@ import { liveSessionDeviceIds } from "./sessionCore";
 import { buildPushDevices } from "./userDerivedCore";
 import { resolveMute } from "./mute";
 import { stateOf } from "./roomState";
-import { DELIVERY_MEMBER_LIMIT, receiptFields } from "./receiptToken";
+import { DELIVERY_MEMBER_LIMIT, e2eeFetchFields, receiptFields } from "./receiptToken";
 import { engagedDeviceId } from "./engagement";
 import { SERVER_BURST_PLATFORMS } from "./alertBurst";
 
@@ -690,6 +690,13 @@ export const sendAlert = internalAction({
             spec.data.createdAt,
           );
           if (proof) Object.assign(spec.data, proof);
+        }
+        // An E2EE message may lose its inline `ct` to the sealed envelope's
+        // size cap (`pushSeal.fitInner`), so every recipient's sealed part
+        // carries a proof for `/e2ee/fetch`. Sealed-only: never in `spec.data`.
+        if (spec.e2ee && a.kind === "message" && spec.data.messageId) {
+          const fp = await e2eeFetchFields(spec.data.messageId, t.userId.toString());
+          if (fp) spec.e2ee = { data: { ...spec.e2ee.data, ...fp } };
         }
         // Per device rather than per recipient: someone with a phone and a
         // laptop gets both, each with its own transport and its own failure.

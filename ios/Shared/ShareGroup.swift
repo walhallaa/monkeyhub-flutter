@@ -581,6 +581,47 @@ enum E2eeNse {
     return Message(senderUserId: sender, plaintext: Data(buf[(4 + slen)...]))
   }
 
+  /// The ciphertext row behind a push that carried `fetch: "1"`: posts the
+  /// sealed proof (`fetchUrl`/`fetchUser`/`fetchSig`, receiptToken.ts) with the
+  /// push's `messageId` to `/e2ee/fetch` and returns the base64 `ct` and the
+  /// `mlsGroupId`. Blocks the calling thread for at most [timeout] seconds (the
+  /// extension is already on a background queue); nil on any failure, and the
+  /// banner then keeps the generic text.
+  static func fetchRow(_ info: [AnyHashable: Any], timeout: TimeInterval = 6) -> (ct: String, mlsGroupId: String)? {
+    guard let raw = info["fetchUrl"] as? String, let url = URL(string: raw),
+          url.scheme == "https",
+          let messageId = info["messageId"] as? String,
+          let userId = info["fetchUser"] as? String,
+          let sig = info["fetchSig"] as? String,
+          let body = try? JSONSerialization.data(withJSONObject: [
+            "messageId": messageId, "userId": userId, "sig": sig,
+          ])
+    else { return nil }
+    var request = URLRequest(url: url)
+    request.httpMethod = "POST"
+    request.timeoutInterval = timeout
+    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+    request.httpBody = body
+    let done = DispatchSemaphore(value: 0)
+    var result: (String, String)?
+    let task = URLSession.shared.dataTask(with: request) { data, response, _ in
+      defer { done.signal() }
+      guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+            let data,
+            let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let ct = json["ct"] as? String, !ct.isEmpty,
+            let gid = json["mlsGroupId"] as? String, !gid.isEmpty
+      else { return }
+      result = (ct, gid)
+    }
+    task.resume()
+    if done.wait(timeout: .now() + timeout + 1) == .timedOut {
+      task.cancel()
+      return nil
+    }
+    return result
+  }
+
   /// The text of a decrypted payload (`{"v":1,"t":text,...}`), or nil when it
   /// has none worth showing (a bare attachment): the banner then keeps the
   /// generic line rather than an empty one.

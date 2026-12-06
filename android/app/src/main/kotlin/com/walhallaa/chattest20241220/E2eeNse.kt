@@ -7,6 +7,8 @@ import android.util.Base64
 import android.util.Log
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -37,6 +39,7 @@ object E2eeNse {
     private const val TRANSFORM = "AES/GCM/NoPadding"
     private const val NONCE_BYTES = 12
     private const val TAG_BITS = 128
+    private const val FETCH_TIMEOUT_MS = 5000
 
     @Volatile private var loaded = false
 
@@ -108,13 +111,61 @@ object E2eeNse {
         null
     }
 
+    /// The ciphertext row behind `fetch` = "1": (base64 ct, mlsGroupId) or null.
+    /// Blocking, short timeouts; `onMessageReceived` runs on a worker thread.
+    private fun fetchRow(data: Map<String, String>): Pair<String, String>? {
+        val url = data["fetchUrl"] ?: return null
+        if (!url.startsWith("https://")) return null
+        val body = try {
+            JSONObject()
+                .put("messageId", data["messageId"] ?: return null)
+                .put("userId", data["fetchUser"] ?: return null)
+                .put("sig", data["fetchSig"] ?: return null)
+                .toString().toByteArray(Charsets.UTF_8)
+        } catch (t: Throwable) {
+            return null
+        }
+        return try {
+            val conn = URL(url).openConnection() as HttpURLConnection
+            try {
+                conn.requestMethod = "POST"
+                conn.connectTimeout = FETCH_TIMEOUT_MS
+                conn.readTimeout = FETCH_TIMEOUT_MS
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.setFixedLengthStreamingMode(body.size)
+                conn.outputStream.use { it.write(body) }
+                if (conn.responseCode != 200) return null
+                val json = JSONObject(conn.inputStream.use { String(it.readBytes(), Charsets.UTF_8) })
+                val ct = json.optString("ct", "")
+                val gid = json.optString("mlsGroupId", "")
+                if (ct.isEmpty() || gid.isEmpty()) null else ct to gid
+            } finally {
+                conn.disconnect()
+            }
+        } catch (t: Throwable) {
+            Log.d(TAG, "ciphertext fetch failed: ${t.message}")
+            null
+        }
+    }
+
     /// The message text for an unsealed E2EE push (`e2ee` = "1", `ct`, `mlsGroupId`),
-    /// or null: no key yet, group not on this device, epoch gap, `fetch` = "1",
-    /// or a bare attachment with no caption.
+    /// or null: no key yet, group not on this device, epoch gap, a failed
+    /// `fetch` = "1" row fetch, or a bare attachment with no caption.
     fun decryptBody(ctx: Context, data: Map<String, String>): String? {
-        if (data["e2ee"] != "1" || data["fetch"] == "1") return null
-        val ct = data["ct"] ?: return null
-        val group = data["mlsGroupId"] ?: return null
+        if (data["e2ee"] != "1") return null
+        val ct: String
+        val group: String
+        if (data["fetch"] == "1") {
+            // The ciphertext did not fit the envelope: read the row through the
+            // sealed proof (`fetchUrl`/`fetchUser`/`fetchSig`, receiptToken.ts).
+            val row = fetchRow(data) ?: return null
+            ct = row.first
+            group = row.second
+        } else {
+            ct = data["ct"] ?: return null
+            group = data["mlsGroupId"] ?: return null
+        }
         return try {
             val file = File(ctx.applicationContext.filesDir, "e2ee/keystore.sqlite")
             if (!file.exists() || !ensureLib()) return null

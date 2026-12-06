@@ -255,3 +255,66 @@ export async function verifyRing(
     enc.encode(ringMessage(callId, userId)),
   );
 }
+
+// ───────────────────── ciphertext fetch (E2EE push) ─────────────────────
+//
+// A ciphertext row too big for the sealed push envelope rides as `fetch: "1"`
+// (docs/design/e2ee.html 10.2). The notification extension has no Convex
+// session, so, as with the delivery and ring proofs above, the push carries
+// its own proof: an HMAC over (message, recipient) that `/e2ee/fetch`
+// (http.ts) checks before it returns one row. Own domain prefix: it never
+// verifies as a delivery or ring proof, nor the reverse. The proof sits in the
+// SEALED part of the push only, so the push vendor never sees it.
+
+function fetchMessage(messageId: string, userId: string): string {
+  return `e2eefetch|${messageId}|${userId}`;
+}
+
+/** Where the extension posts a fetch: the receipts endpoint's sibling. */
+export function fetchEndpoint(): string | null {
+  const receipts = receiptEndpoint();
+  if (!receipts || !receipts.endsWith("/receipts/delivered")) return null;
+  return receipts.slice(0, -"/receipts/delivered".length) + "/e2ee/fetch";
+}
+
+/**
+ * The sealed-only fetch fields for one recipient of one E2EE message, or null
+ * when the feature is off (no `RECEIPT_SECRET`). Keys are a cross-language
+ * contract with ios/Shared/ShareGroup.swift (E2eeNse.fetchRow) and
+ * E2eeNse.kt, pinned by test/push_payload_contract_test.dart.
+ */
+export async function e2eeFetchFields(
+  messageId: string,
+  userId: string,
+): Promise<Record<string, string> | null> {
+  const s = secret();
+  const url = fetchEndpoint();
+  if (!s || !url) return null;
+  const sig = await crypto.subtle.sign(
+    "HMAC",
+    await key(s, "sign"),
+    enc.encode(fetchMessage(messageId, userId)),
+  );
+  return {
+    fetchUrl: url,
+    fetchUser: userId,
+    fetchSig: toBase64Url(new Uint8Array(sig)),
+  };
+}
+
+/** Whether [sig] is this deployment's fetch proof for [messageId] and [userId]. */
+export async function verifyE2eeFetch(
+  messageId: string,
+  userId: string,
+  sig: string,
+): Promise<boolean> {
+  const s = secret();
+  const bytes = fromBase64Url(sig);
+  if (!s || !bytes) return false;
+  return await crypto.subtle.verify(
+    "HMAC",
+    await key(s, "verify"),
+    bytes,
+    enc.encode(fetchMessage(messageId, userId)),
+  );
+}

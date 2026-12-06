@@ -24,6 +24,8 @@ void main() {
       'chattest20241220/CallFcmService.kt';
   const androidActivity = 'android/app/src/main/kotlin/com/walhallaa/'
       'chattest20241220/MainActivity.kt';
+  const androidE2ee = 'android/app/src/main/kotlin/com/walhallaa/'
+      'chattest20241220/E2eeNse.kt';
   const web = 'web/mh-push-sw.js';
   const nudge = 'backend/convex/dailyNudge.ts';
   // Friend activity — the two kinds another PERSON causes. Same shape as the
@@ -136,6 +138,12 @@ void main() {
     'rcptUrl': [receipt, iosNse, androidRoute, web],
     'rcptUser': [receipt, iosNse, androidRoute, web],
     'rcptSig': [receipt, iosNse, androidRoute, web],
+    // The E2EE fetch proof (sealed part of the push only): a ciphertext too big
+    // for the envelope is read back through /e2ee/fetch by the extension. A
+    // platform that misses one keeps the generic "New message" for big rows.
+    'fetchUrl': [receipt, iosShared, androidE2ee],
+    'fetchUser': [receipt, iosShared, androidE2ee],
+    'fetchSig': [receipt, iosShared, androidE2ee],
     // The RING proof — the same idea for an incoming call. The callee's
     // native ringer posts it back once the card is up, which is what moves
     // the caller from "calling" to "ringing" and starts their ringback. A

@@ -7,6 +7,7 @@ import { E2EE_NO_CONTENT, E2EE_ROOM_PREVIEW, updateToReadFor } from "./e2eeRead"
 import { MAX_CT_BYTES, PUSH_CT_MAX_BYTES } from "./e2eeSend";
 import { all, bytes, enroll, get, ins, makeGroup, signUp, type Person } from "./e2eeTestUtils";
 import { ERR_E2EE_PLAINTEXT, E2EE_PLAINTEXT_TYPES } from "./messages";
+import { e2eeFetchFields, verifyE2eeFetch } from "./receiptToken";
 import { e2eeAlertData, e2eeSpecFor, apnsWireFor, fcmWireFor, type AlertSpec } from "./push";
 import { SEAL_AAD } from "./pushSeal";
 import { startRoomDeletion, startUserDeletion } from "./deletionCore";
@@ -580,6 +581,40 @@ describe("push shapes", () => {
   test("a plaintext message spec is untouched by the e2ee step", () => {
     const s = { ...base(), e2ee: undefined } as AlertSpec;
     expect(e2eeSpecFor(s, {} as any)).toBe(s);
+  });
+});
+
+describe("fetch path for oversized ciphertext", () => {
+  test("a member reads the row; a stranger and a plaintext row get null", async () => {
+    const w = await encryptedDm();
+    const id = await send(w, w.alice, { clientId: "f1" });
+    const row = await w.t.query(api.e2eeSend.fetchCiphertext, { sessionToken: w.bob.token, messageId: id });
+    expect(row).toMatchObject({ mlsGroupId: w.groupId, epoch: 1, senderId: w.alice.userId, roomId: w.roomId });
+    expect(new Uint8Array(row.ct)).toEqual(new Uint8Array(bytes(120, 7)));
+    const carol = await signUp(w.t, "carol");
+    expect(await w.t.query(api.e2eeSend.fetchCiphertext, { sessionToken: carol.token, messageId: id })).toBeNull();
+    const plain = await ins(w.t, "messages", { roomId: w.roomId, userId: w.alice.userId, content: "hi", type: "text", createdAt: 1 });
+    expect(await w.t.query(api.e2eeSend.fetchCiphertext, { sessionToken: w.bob.token, messageId: plain })).toBeNull();
+  });
+
+  test("the proof route: base64 ct for the proven member only", async () => {
+    vi.stubEnv("RECEIPT_SECRET", "s3cret");
+    vi.stubEnv("RECEIPT_URL", "https://x.test/http/receipts/delivered");
+    try {
+      const w = await encryptedDm();
+      const id = await send(w, w.alice, { clientId: "f2" });
+      const f = (await e2eeFetchFields(id, w.bob.userId))!;
+      expect(f.fetchUrl).toBe("https://x.test/http/e2ee/fetch");
+      expect(await verifyE2eeFetch(id, w.bob.userId, f.fetchSig)).toBe(true);
+      expect(await verifyE2eeFetch(id, w.alice.userId, f.fetchSig)).toBe(false);
+      const got = await w.t.query(internal.e2eeSend.fetchCiphertextInternal, { messageId: id, userId: w.bob.userId });
+      expect(got).toMatchObject({ epoch: 1, mlsGroupId: w.groupId });
+      expect(got!.ct).toBe(btoa(String.fromCharCode(...new Uint8Array(bytes(120, 7)))));
+      const carol = await signUp(w.t, "carol");
+      expect(await w.t.query(internal.e2eeSend.fetchCiphertextInternal, { messageId: id, userId: carol.userId })).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

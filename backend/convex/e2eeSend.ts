@@ -4,7 +4,8 @@ import { internal } from "./_generated/api";
 import { alertBurstStep } from "./alertBurst";
 import { E2EE_ERR } from "./e2ee";
 import { E2EE_ROOM_PREVIEW } from "./e2eeRead";
-import { mutation } from "./functions";
+import { internalQuery } from "./_generated/server";
+import { mutation, query } from "./functions";
 import { noteEngaged } from "./engagement";
 import { attachFile, claimUpload } from "./files";
 import { getLiveRoom } from "./deletionCore";
@@ -355,3 +356,43 @@ export const editEncrypted = mutation({
   },
 });
 
+
+/**
+ * One ciphertext row for a device that got `fetch: "1"` in a push or is
+ * catching up (docs/design/e2ee.html 10.2). Shared by the authenticated query
+ * and the proof-checked HTTP route. Null for anything the caller may not read
+ * (no row, a plaintext row, not a member), so a probe learns nothing.
+ *
+ * Cost: 3 reads (message, membership, none else), 0 writes, idle 0.
+ */
+async function ciphertextFor(ctx: any, messageId: Id<"messages">, userId: Id<"users">) {
+  const m = await ctx.db.get(messageId);
+  if (!m || m.e2ee !== 1 || !m.ct || !m.mlsGroupId || m.epoch === undefined) return null;
+  const member = await ctx.db
+    .query("roomMembers")
+    .withIndex("by_room_user", (q: any) => q.eq("roomId", m.roomId).eq("userId", userId))
+    .first();
+  if (!member) return null;
+  return {
+    ct: m.ct as ArrayBuffer,
+    mlsGroupId: m.mlsGroupId as Id<"mlsGroups">,
+    epoch: m.epoch as number,
+    senderId: m.userId as Id<"users">,
+    roomId: m.roomId as Id<"rooms">,
+  };
+}
+
+/** Authenticated path (the Dart push handler has a session). */
+export const fetchCiphertext = query({
+  args: { messageId: v.id("messages") },
+  handler: async (ctx, { userId, messageId }) => ciphertextFor(ctx, messageId, userId),
+});
+
+/** Proof path (`/e2ee/fetch`, http.ts): the extension has no session. */
+export const fetchCiphertextInternal = internalQuery({
+  args: { messageId: v.id("messages"), userId: v.id("users") },
+  handler: async (ctx, { messageId, userId }) => {
+    const r = await ciphertextFor(ctx, messageId, userId);
+    return r ? { ...r, ct: b64(new Uint8Array(r.ct)) } : null;
+  },
+});

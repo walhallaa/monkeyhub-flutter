@@ -18,7 +18,7 @@
 import { httpRouter } from "convex/server";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { verifyReceipt, verifyRing, verifyRingDevice } from "./receiptToken";
+import { verifyE2eeFetch, verifyReceipt, verifyRing, verifyRingDevice } from "./receiptToken";
 import { allowedAdUnits, parseSsv, verifySsv } from "./adSsv";
 import { webhookAuthOk } from "./store";
 
@@ -196,6 +196,58 @@ http.route({
       console.warn(`receipts/delivered: ${(e as Error).message}`);
     }
     return new Response(null, { status: 204, headers: receiptCors });
+  }),
+});
+
+/**
+ * One ciphertext row for the notification extension (docs/design/e2ee.html
+ * 10.2): the push's `fetch: "1"` path. The extension has no session, so the
+ * sealed push carries a proof over (message, recipient) (receiptToken.ts
+ * `e2eeFetchFields`). 403 for a bad proof; 404 for no readable row (gone, not a
+ * member, or not ciphertext); else `{ct (base64), mlsGroupId, epoch, senderId}`.
+ */
+http.route({
+  path: "/e2ee/fetch",
+  method: "OPTIONS",
+  handler: httpAction(async () => new Response(null, { status: 204, headers: receiptCors })),
+});
+
+http.route({
+  path: "/e2ee/fetch",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    let body: any;
+    try {
+      body = await request.json();
+    } catch {
+      return new Response("forbidden", { status: 403, headers: receiptCors });
+    }
+    const { messageId, userId, sig } = body ?? {};
+    if (typeof messageId !== "string" || typeof userId !== "string" || typeof sig !== "string") {
+      return new Response("forbidden", { status: 403, headers: receiptCors });
+    }
+    if (!(await verifyE2eeFetch(messageId, userId, sig))) {
+      return new Response("forbidden", { status: 403, headers: receiptCors });
+    }
+    try {
+      const row = await ctx.runQuery(internal.e2eeSend.fetchCiphertextInternal, {
+        messageId: messageId as any,
+        userId: userId as any,
+      });
+      if (!row) return new Response("not found", { status: 404, headers: receiptCors });
+      return new Response(
+        JSON.stringify({
+          ct: row.ct,
+          mlsGroupId: row.mlsGroupId,
+          epoch: row.epoch,
+          senderId: row.senderId,
+        }),
+        { status: 200, headers: { ...receiptCors, "Content-Type": "application/json" } },
+      );
+    } catch (e) {
+      console.warn(`e2ee/fetch: ${(e as Error).message}`);
+      return new Response("not found", { status: 404, headers: receiptCors });
+    }
   }),
 });
 
