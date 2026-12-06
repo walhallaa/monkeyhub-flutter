@@ -1,4 +1,4 @@
-import 'dart:convert' show base64Url;
+import 'dart:convert' show base64, base64Url;
 import 'dart:io' show Directory, File, Platform;
 import 'dart:math';
 
@@ -29,8 +29,11 @@ import 'package:convex_flutter/convex_flutter.dart'
         e2EeMediaLayout,
         ensureRustLibInitialized;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show MethodChannel;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
+
+import 'e2ee_nse_stage.dart';
 // Transitive today (via path_provider); the only way to ask iOS/macOS for an
 // App Group container from Dart. Declared here rather than in pubspec.yaml so
 // the lockfile does not move; promote it if a pub upgrade ever drops it.
@@ -171,7 +174,8 @@ class E2ee {
         _keyring = E2eeKeyring(const SecureE2eeKeyStore()),
         _directory = _defaultDirectory,
         _opener = E2EeEngine.open,
-        _init = ensureRustLibInitialized;
+        _init = ensureRustLibInitialized,
+        _nativeKey = _handKeyToNative;
 
   /// Tests: every collaborator injected.
   @visibleForTesting
@@ -185,11 +189,13 @@ class E2ee {
     }) opener,
     Future<void> Function()? init,
     Random? random,
+    Future<void> Function(Uint8List? key)? nativeKey,
   })  : _supported = supported,
         _keyring = E2eeKeyring(keyStore, random: random),
         _directory = directory,
         _opener = opener,
-        _init = init ?? (() async {});
+        _init = init ?? (() async {}),
+        _nativeKey = nativeKey;
 
   static final E2ee instance = E2ee._();
 
@@ -213,6 +219,39 @@ class E2ee {
     required List<int> dbKey,
   }) _opener;
   final Future<void> Function() _init;
+
+  /// Hands the keystore key to native code (null = forget it), so the
+  /// notification extensions can open the keystore while the app is dead.
+  /// Null in tests.
+  final Future<void> Function(Uint8List? key)? _nativeKey;
+
+  /// Plaintexts a notification extension already decrypted (e2ee_nse_stage.dart).
+  late final E2eeNseStage _stage = E2eeNseStage(
+    get: (n) async => (await _open()).metaGet(name: n),
+    put: (n, v) async => (await _open()).metaPut(name: n, value: v),
+  );
+
+  static const _keyChannel = MethodChannel('monkeyhub/e2eeKey');
+
+  /// iOS, macOS, Android only. Every launch (like `PushKey`), so a keychain or
+  /// Keystore item that went missing is restored. Never throws.
+  static Future<void> _handKeyToNative(Uint8List? key) async {
+    if (kIsWeb ||
+        !(defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.macOS)) {
+      return;
+    }
+    try {
+      if (key == null) {
+        await _keyChannel.invokeMethod<void>('clear');
+      } else {
+        await _keyChannel.invokeMethod<void>('setKey', base64.encode(key));
+      }
+    } catch (e) {
+      debugPrint('E2ee: native keystore key hand-off failed: $e');
+    }
+  }
 
   Future<E2EeEngine>? _engine;
 
@@ -259,7 +298,9 @@ class E2ee {
     await _init();
     final key = await _keyring.loadOrCreate();
     final dir = await _directory();
-    return _opener(path: _join(dir.path, fileName), dbKey: key);
+    final engine = await _opener(path: _join(dir.path, fileName), dbKey: key);
+    await _nativeKey?.call(key);
+    return engine;
   }
 
   /// Opens the keystore now (idempotent); everything else calls this lazily.
@@ -285,6 +326,8 @@ class E2ee {
     } catch (e) {
       debugPrint('E2ee: wiping the keystore files failed: $e');
     }
+    _stage.clear();
+    await _nativeKey?.call(null);
     await _keyring.clear();
   }
 
@@ -472,7 +515,12 @@ class E2ee {
   Future<E2eeDecrypted> decrypt({
     required Uint8List groupId,
     required Uint8List ciphertext,
-  }) async => (await _open()).decrypt(groupId: groupId, ciphertext: ciphertext);
+  }) async {
+    final engine = await _open();
+    await _stage.refresh();
+    return _stage.lookup(ciphertext) ??
+        await engine.decrypt(groupId: groupId, ciphertext: ciphertext);
+  }
 
   /// Many messages in one keystore transaction (~40 us each vs ~90 single).
   Future<List<E2eeEncrypted>> encryptBatch({
@@ -485,10 +533,34 @@ class E2ee {
   Future<List<E2eeDecryptResult>> decryptBatch({
     required Uint8List groupId,
     required List<Uint8List> ciphertexts,
-  }) async => (await _open()).decryptBatch(
-    groupId: groupId,
-    ciphertexts: ciphertexts,
-  );
+  }) async {
+    final engine = await _open();
+    await _stage.refresh();
+    // Messages the notification extension already decrypted come from its
+    // staged copy (their keys are spent); the rest go to the engine in order.
+    final out = List<E2eeDecryptResult?>.filled(ciphertexts.length, null);
+    final rest = <int>[];
+    for (var i = 0; i < ciphertexts.length; i++) {
+      final hit = _stage.lookup(ciphertexts[i]);
+      if (hit != null) {
+        out[i] = E2eeDecryptResult(ok: hit);
+      } else {
+        rest.add(i);
+      }
+    }
+    if (rest.isNotEmpty) {
+      final res = await engine.decryptBatch(
+        groupId: groupId,
+        ciphertexts: [for (final i in rest) ciphertexts[i]],
+      );
+      for (var k = 0; k < rest.length; k++) {
+        out[rest[k]] = k < res.length
+            ? res[k]
+            : const E2eeDecryptResult(error: 'missing result');
+      }
+    }
+    return [for (final r in out) r!];
+  }
 
   Future<E2eeHistoryKey> exportHistoryKey(Uint8List groupId) async =>
       (await _open()).exportHistoryKey(groupId: groupId);

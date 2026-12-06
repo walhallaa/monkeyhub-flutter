@@ -2185,6 +2185,34 @@ import WebRTC
       }
     }
 
+    // monkeyhub/e2eeKey: the E2EE keystore key, copied into the shared keychain
+    // group so the Notification Service Extension can decrypt a message push
+    // (docs/design/e2ee.html 10.2). Same shape as monkeyhub/pushKey.
+    if let registrar = engine.registrar(forPlugin: "MonkeyHubE2eeKeyPlugin") {
+      let e2eeKeyChannel = FlutterMethodChannel(
+        name: "monkeyhub/e2eeKey",
+        binaryMessenger: registrar.messenger()
+      )
+      e2eeKeyChannel.setMethodCallHandler { call, result in
+        switch call.method {
+        case "setKey":
+          guard let b64 = call.arguments as? String,
+                let key = Data(base64Encoded: b64),
+                E2eeKey.store(key)
+          else {
+            result(FlutterError(code: "e2eekey", message: "could not store key", details: nil))
+            return
+          }
+          result(nil)
+        case "clear":
+          E2eeKey.clear()
+          result(nil)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
+
     // monkeyhub/badge — set or clear the app icon badge count.
     // Register the channel via a plugin registrar so we get a binaryMessenger
     // without depending on the rootViewController being a FlutterViewController.

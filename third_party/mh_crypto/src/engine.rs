@@ -786,6 +786,47 @@ impl MlsEngine {
         })
     }
 
+    /// Notification-extension decrypt (docs/design/e2ee.html 10.2, 24). An MLS message key is
+    /// deleted the moment it is used, so the extension's decrypt is THE decryption: in the SAME
+    /// transaction the plaintext is parked in the encrypted store as staged entry `nse/e/<n>`
+    /// (`n` = previous `nse/seq` + 1), keyed inside the record by sha256(ct). The app imports
+    /// entries after its own `nse/cursor` (it alone writes the cursor; the extension alone
+    /// appends), so the two processes never write the same key and nothing needs a lock beyond
+    /// the transaction. A crash can therefore never leave a consumed key without its plaintext.
+    /// Refuses (state untouched) when `max_backlog` entries are already waiting, so a phone that
+    /// never opens the app cannot grow the store without bound: the app decrypts those itself.
+    ///
+    /// Record: sha256(ct)[32] ‖ epoch u64 BE ‖ leaf u32 BE ‖ sender_len u32 BE ‖ sender ‖ plaintext.
+    pub fn decrypt_staged(&self, group_id: Vec<u8>, ciphertext: Vec<u8>, max_backlog: u64) -> Res<Decrypted> {
+        self.tx_with(true, |p| {
+            let seq = self.stage_counter("nse/seq")?;
+            let cursor = self.stage_counter("nse/cursor")?;
+            if seq.saturating_sub(cursor) >= max_backlog {
+                return Err("staged backlog full".into());
+            }
+            let mut g = self.take_group(p, &group_id)?;
+            let out = Self::decrypt_one(p, &mut g, &ciphertext)?;
+            let mut rec = Vec::with_capacity(48 + out.sender_user_id.len() + out.plaintext.len());
+            rec.extend_from_slice(&sha256(&ciphertext));
+            rec.extend_from_slice(&out.epoch.to_be_bytes());
+            rec.extend_from_slice(&out.sender_leaf_index.to_be_bytes());
+            rec.extend_from_slice(&(out.sender_user_id.len() as u32).to_be_bytes());
+            rec.extend_from_slice(out.sender_user_id.as_bytes());
+            rec.extend_from_slice(&out.plaintext);
+            self.meta_put_tx(&format!("nse/e/{}", seq + 1), &rec)?;
+            self.meta_put_tx("nse/seq", &(seq + 1).to_be_bytes())?;
+            self.put_group(&group_id, g);
+            Ok(out)
+        })
+    }
+
+    fn stage_counter(&self, name: &str) -> Res<u64> {
+        Ok(match self.meta_get_raw(name)? {
+            Some(b) if b.len() == 8 => u64::from_be_bytes(b[..8].try_into().unwrap()),
+            _ => 0,
+        })
+    }
+
     /// Decrypts a backlog in ONE transaction. Each message gets its own result (a replayed or
     /// corrupt message does not affect the others); the group is reloaded from the store after a
     /// failure so a half-applied message can never leak into the next one. Storage errors still

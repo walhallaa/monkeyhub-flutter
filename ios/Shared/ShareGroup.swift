@@ -316,7 +316,7 @@ enum PushKey {
   /// ask the keychain: an item added with no group lands in the process's
   /// default group (the first `keychain-access-groups` entry, which is the
   /// target's own `TEAMID.bundleid`), and its prefix is the team id.
-  private static let resolvedGroup: String? = {
+  fileprivate static let resolvedGroup: String? = {
     var base: [String: Any] = [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: "mh.pushKey.probe",
@@ -426,5 +426,169 @@ enum PushKey {
   static func identifiers(for ids: [String]) -> [String] {
     guard !ids.isEmpty, let key = load() else { return ids }
     return ids + ids.map { String(hmacHex(key, "collapse:" + $0).prefix(32)) }
+  }
+}
+
+
+// MARK: - E2EE keystore key and notification decrypt
+
+/// The 32-byte key of the E2EE keystore (`<App Group>/e2ee/keystore.sqlite`),
+/// kept where the notification extension can read it while the app is dead.
+///
+/// Dart (`lib/e2ee/e2ee.dart`) owns the key in flutter_secure_storage under the
+/// app's OWN keychain access group, which an extension cannot read, so it hands
+/// a copy over the `monkeyhub/e2eeKey` channel on every open, exactly like
+/// `PushKey`: generic password, service `mh.e2eeKey`, account `v1`, the SAME
+/// shared access group as PushKey, AfterFirstUnlockThisDeviceOnly. Nothing about
+/// the Dart storage changes, so there is no migration; the copy appears on the
+/// next launch after this build is installed (until then pushes keep the
+/// generic text).
+enum E2eeKey {
+  static let service = "mh.e2eeKey"
+  static let account = "v1"
+
+  private static func query(_ group: String) -> [String: Any] {
+    var q: [String: Any] = [
+      kSecClass as String: kSecClassGenericPassword,
+      kSecAttrService as String: service,
+      kSecAttrAccount as String: account,
+      kSecAttrAccessGroup as String: group,
+    ]
+    #if os(macOS)
+    q[kSecUseDataProtectionKeychain as String] = true
+    #endif
+    return q
+  }
+
+  @discardableResult
+  static func store(_ key: Data) -> Bool {
+    guard key.count == 32, let group = PushKey.resolvedGroup else { return false }
+    SecItemDelete(query(group) as CFDictionary)
+    var add = query(group)
+    add[kSecValueData as String] = key
+    add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+    return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
+  }
+
+  static func clear() {
+    guard let group = PushKey.resolvedGroup else { return }
+    SecItemDelete(query(group) as CFDictionary)
+  }
+
+  static func load() -> Data? {
+    guard let group = PushKey.resolvedGroup else { return nil }
+    var q = query(group)
+    q[kSecReturnData as String] = true
+    q[kSecMatchLimit as String] = kSecMatchLimitOne
+    var result: CFTypeRef?
+    guard SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess,
+          let data = result as? Data, data.count == 32
+    else { return nil }
+    return data
+  }
+}
+
+/// Decrypts ONE E2EE message in the notification extension through the Rust
+/// C ABI in `third_party/convex_flutter/rust/src/nse_ffi.rs`.
+///
+/// The decrypt consumes the MLS message key, so the Rust side parks the
+/// plaintext in the encrypted keystore in the same transaction and the app
+/// imports it (`lib/e2ee/e2ee_nse_stage.dart`); the app never decrypts this
+/// message again. Any failure returns nil and the caller keeps the generic
+/// banner: nothing here may cost the notification.
+///
+/// Linking: the symbols are looked up at RUN time (`dlsym`), never linked by
+/// name. This file is compiled into the app, the share extension and the
+/// notification extension, and only the last needs the Rust library; a direct
+/// reference would fail to link every target that lacks it. Where the symbols
+/// are absent [decrypt] returns nil and the banner stays generic. To enable it
+/// in the NSE, link `libconvex_flutter.a` into that target and keep the two
+/// symbols with `-Wl,-u,_mh_nse_decrypt -Wl,-u,_mh_nse_free` (dead stripping
+/// would otherwise drop them, since nothing references them by name).
+enum E2eeNse {
+  private typealias DecryptFn = @convention(c) (
+    UnsafePointer<CChar>?,
+    UnsafePointer<UInt8>?, Int,
+    UnsafePointer<UInt8>?, Int,
+    UnsafePointer<UInt8>?, Int,
+    UnsafeMutablePointer<UnsafeMutablePointer<UInt8>?>?,
+    UnsafeMutablePointer<Int>?
+  ) -> Int32
+  private typealias FreeFn = @convention(c) (UnsafeMutablePointer<UInt8>?, Int) -> Void
+
+  // RTLD_DEFAULT is ((void *)-2) on Apple platforms.
+  private static let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
+
+  private static let decryptFn: DecryptFn? = {
+    guard let sym = dlsym(rtldDefault, "mh_nse_decrypt") else { return nil }
+    return unsafeBitCast(sym, to: DecryptFn.self)
+  }()
+
+  private static let freeFn: FreeFn? = {
+    guard let sym = dlsym(rtldDefault, "mh_nse_free") else { return nil }
+    return unsafeBitCast(sym, to: FreeFn.self)
+  }()
+
+  /// Whether this process carries the Rust decryptor at all.
+  static var isAvailable: Bool { decryptFn != nil && freeFn != nil }
+
+  /// Where the keystore lives: the App Group container, same as Dart.
+  static var keystoreURL: URL? {
+    ShareGroup.containerURL?
+      .appendingPathComponent("e2ee", isDirectory: true)
+      .appendingPathComponent("keystore.sqlite")
+  }
+
+  struct Message {
+    let senderUserId: String
+    let plaintext: Data
+  }
+
+  /// `mlsGroupId` is the Convex `mlsGroups` id the push carries; Rust maps it to
+  /// the MLS group via the keystore's `app.group.<id>` entry. `ct` is base64.
+  static func decrypt(mlsGroupId: String, ct: String) -> Message? {
+    guard let decryptFn, let freeFn,
+          let url = keystoreURL,
+          FileManager.default.fileExists(atPath: url.path),
+          let key = E2eeKey.load(),
+          let gid = Optional(Data(mlsGroupId.utf8)), !gid.isEmpty,
+          let ctData = Data(base64Encoded: ct), !ctData.isEmpty
+    else { return nil }
+    var out: UnsafeMutablePointer<UInt8>?
+    var outLen = 0
+    let rc: Int32 = url.path.withCString { path in
+      key.withUnsafeBytes { k in
+        gid.withUnsafeBytes { g in
+          ctData.withUnsafeBytes { c in
+            decryptFn(
+              path,
+              k.bindMemory(to: UInt8.self).baseAddress, key.count,
+              g.bindMemory(to: UInt8.self).baseAddress, gid.count,
+              c.bindMemory(to: UInt8.self).baseAddress, ctData.count,
+              &out, &outLen
+            )
+          }
+        }
+      }
+    }
+    guard rc == 0, let out, outLen >= 4 else { return nil }
+    defer { freeFn(out, outLen) }
+    let buf = UnsafeBufferPointer(start: out, count: outLen)
+    let slen = Int(buf[0]) << 24 | Int(buf[1]) << 16 | Int(buf[2]) << 8 | Int(buf[3])
+    guard 4 + slen <= outLen,
+          let sender = String(bytes: buf[4..<(4 + slen)], encoding: .utf8)
+    else { return nil }
+    return Message(senderUserId: sender, plaintext: Data(buf[(4 + slen)...]))
+  }
+
+  /// The text of a decrypted payload (`{"v":1,"t":text,...}`), or nil when it
+  /// has none worth showing (a bare attachment): the banner then keeps the
+  /// generic line rather than an empty one.
+  static func text(of plaintext: Data) -> String? {
+    guard let json = try? JSONSerialization.jsonObject(with: plaintext) as? [String: Any],
+          let t = json["t"] as? String
+    else { return nil }
+    let trimmed = t.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.isEmpty ? nil : trimmed
   }
 }

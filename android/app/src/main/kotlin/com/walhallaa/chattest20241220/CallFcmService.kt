@@ -135,6 +135,11 @@ class CallFcmService : FirebaseMessagingService() {
                 return
             }
             data = opened
+            // E2EE message (docs/design/e2ee.html 10.2): swap the generic body
+            // for the decrypted text. Falls through unchanged on any failure.
+            if (data["kind"] == "message" && data["e2ee"] == "1") {
+                E2eeNse.decryptBody(this, data)?.let { data = data + ("body" to it) }
+            }
         }
         when (data["kind"]) {
             "invite" -> handleInvite(data, message.sentTime)

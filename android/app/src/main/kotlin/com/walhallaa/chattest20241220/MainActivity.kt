@@ -369,6 +369,29 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
                 }
             }
 
+        // monkeyhub/e2eeKey: the E2EE keystore key, so CallFcmService can decrypt a
+        // message push with no Flutter running (docs/design/e2ee.html 10.2).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "monkeyhub/e2eeKey")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "setKey" -> {
+                        val bytes = (call.arguments as? String)?.let {
+                            runCatching { android.util.Base64.decode(it, android.util.Base64.DEFAULT) }.getOrNull()
+                        }
+                        if (bytes != null && E2eeNse.store(applicationContext, bytes)) {
+                            result.success(null)
+                        } else {
+                            result.error("e2eekey", "could not store key", null)
+                        }
+                    }
+                    "clear" -> {
+                        E2eeNse.clear(applicationContext)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
         // monkeyhub/fcm — mirrors the iOS monkeyhub/voip channel (PushKit).
         // Dart calls `getToken` after login; backend uses it to send FCM
         // data-only pushes that wake the app for incoming calls.

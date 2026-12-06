@@ -94,7 +94,7 @@ class NotificationService: UNNotificationServiceExtension {
     // logic below reads them. If it cannot be opened (no key, tamper, bad
     // data) the fallback alert stays exactly as delivered and, because the
     // data keys never appear, nothing below stages or reports it.
-    let original = Self.unsealed(request.content)
+    let original = Self.decrypted(Self.unsealed(request.content))
     pending = original
 
     let info = original.userInfo
@@ -239,6 +239,28 @@ class NotificationService: UNNotificationServiceExtension {
       return room
     }
     return (info["senderAvatarUrl"] as? String) ?? ""
+  }
+
+  /// An E2EE message's real text (docs/design/e2ee.html 10.2). The sealed
+  /// payload carries `ct` + `mlsGroupId` (or `fetch: "1"` when the ciphertext
+  /// did not fit). Decrypts through `E2eeNse`, which also parks the plaintext
+  /// for the app, and swaps the generic body for the text; `composed` then adds
+  /// the sender for a group exactly as for a plaintext message. Any failure
+  /// (no key yet, group not on this device, epoch gap, `fetch`, a bare
+  /// attachment) returns [content] untouched: the generic banner. The text is
+  /// never written into `userInfo`, so it is not staged raw by `stagePush`.
+  static func decrypted(_ content: UNNotificationContent) -> UNNotificationContent {
+    let info = content.userInfo
+    guard (info["e2ee"] as? String) == "1",
+          (info["fetch"] as? String) != "1",
+          let ct = info["ct"] as? String,
+          let gid = info["mlsGroupId"] as? String,
+          let message = E2eeNse.decrypt(mlsGroupId: gid, ct: ct),
+          let text = E2eeNse.text(of: message.plaintext),
+          let mutable = content.mutableCopy() as? UNMutableNotificationContent
+    else { return content }
+    mutable.body = text
+    return mutable
   }
 
   /// Opens a sealed push envelope (`e`) in place. See `didReceive`.

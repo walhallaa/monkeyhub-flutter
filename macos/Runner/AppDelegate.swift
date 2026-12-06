@@ -90,6 +90,29 @@ class AppDelegate: FlutterAppDelegate {
       name: "monkeyhub/pushKey",
       binaryMessenger: controller.engine.binaryMessenger
     )
+    // monkeyhub/e2eeKey: the E2EE keystore key for the Mac's NSE (same file as iOS).
+    let e2eeKeyChannel = FlutterMethodChannel(
+      name: "monkeyhub/e2eeKey",
+      binaryMessenger: controller.engine.binaryMessenger
+    )
+    e2eeKeyChannel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "setKey":
+        guard let b64 = call.arguments as? String,
+              let key = Data(base64Encoded: b64),
+              E2eeKey.store(key)
+        else {
+          result(FlutterError(code: "e2eekey", message: "could not store key", details: nil))
+          return
+        }
+        result(nil)
+      case "clear":
+        E2eeKey.clear()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
     pushKeyChannel.setMethodCallHandler { call, result in
       switch call.method {
       case "setKey":

@@ -27,6 +27,10 @@ base64 = { version = "0.21" }
 # media, SQLite keystore) is linked into this one native library so there is a
 # single cdylib/staticlib per platform. See api_e2ee.rs and PATCHES.md.
 mh_crypto = { path = "../../mh_crypto" }
+# monkeyhub patch: JNI shim for CallFcmService (src/nse_ffi.rs), Android only.
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+
 # monkeyhub patch: size. Cargo's default release profile links with no LTO,
 # 16 codegen units and every symbol kept, which made this the fourth-largest
 # framework in the iOS app. Same opt-level, so no speed is traded; unwinding
@@ -41,3 +45,4 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 
 [dev-dependencies]
 maplit = { version = "1" }
+tempfile = "3"

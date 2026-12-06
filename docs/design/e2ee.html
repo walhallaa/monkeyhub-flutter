@@ -948,6 +948,21 @@ Device revoke cleanup shares a per-mutation inline write budget and spills to a 
 (5) GIF: URL, preview, ref and size inside <code>ct</code>; the reader applies the <code>isKlipyUrl</code> rule (https, klipy.com or a subdomain). Pack stickers stay public references (<code>stickerId</code>); personal stickers are refused in encrypted rooms for now.
 (6) Gallery and shared-content tabs: the server buckets by the row's <code>type</code> hint (<code>galleryBucketFor</code>), which the sender declares and the server cannot verify; the tabs therefore keep working with no client-side index, at the cost the design already accepts in 6.2 (the coarse kind is metadata). Readers trust the type inside <code>ct</code> for drawing. A fully client-side gallery from decrypted rows is a phase-2 option.
 (7) Refused in encrypted rooms, as a failed bubble (never plaintext): view-once, a plaintext blob forwarded in or restored from the outbox without its key (the ids are dropped so a retry re-uploads sealed), polls, live location. Not done: streaming decrypt and range requests (video plays from the decrypted cache file; a file over the video cache cap would fall back to a streaming URL that cannot work), a streaming encryptor for very large files, waveform in <code>ct</code> (the voice bubble still derives it from the decrypted file), quote previews of media, forwarding an encrypted blob with its key, push and notification thumbnails.</li>
+<li><b>2026-12-06</b> Notification decryption (iOS/macOS NSE, Android <code>CallFcmService</code>). The NSE decrypt is
+THE decryption: an MLS message key dies on use, so <code>MlsEngine::decrypt_staged</code> parks the plaintext in the
+encrypted keystore in the same transaction (meta <code>nse/e/&lt;n&gt;</code>, <code>nse/seq</code>; the extension alone
+appends, the app alone writes <code>nse/cursor</code>). The app imports entries in the Dart facade
+(<code>e2ee_nse_stage.dart</code>) and answers <code>decrypt</code>/<code>decryptBatch</code> from them by sha256(ct), so
+<code>E2eeService</code> and its plain cache are untouched. No separate notification key. Backlog cap 200 (extension then
+falls back to the generic text and the app decrypts itself); the app keeps the last 64 entries so a crash before the
+plain-cache flush loses nothing. The push carries the Convex <code>mlsGroups</code> id; Rust maps it through the
+keystore's <code>app.group.&lt;id&gt;</code> entry. C ABI: <code>mh_nse_decrypt</code>/<code>mh_nse_free</code> in
+<code>convex_flutter/rust/src/nse_ffi.rs</code> (same library the app already builds; JNI shim for Android, <code>jni</code> crate
+Android-only), not part of the frb surface. The keystore key is copied (not moved) to native by channel
+<code>monkeyhub/e2eeKey</code> on every open: iOS/macOS shared keychain item <code>mh.e2eeKey</code>, Android Keystore-wrapped
+prefs. No migration of the Dart item. Link steps: NSE targets link <code>libconvex_flutter.a</code> with <code>-dead_strip</code> (no
+force_load). Open: <code>fetch: "1"</code> rows (needs an authenticated fetch endpoint), media captions/thumbnails, Android
+notification lines stored plaintext in prefs (existing gap), NSE memory/time to be measured on a device.</li>
 </ul>
 
 </div>

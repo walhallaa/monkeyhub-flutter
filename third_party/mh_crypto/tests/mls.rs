@@ -479,3 +479,50 @@ fn change_members_removes_and_adds_in_one_commit_with_predictable_leaves() {
     let rm = a.change_members(g.clone(), vec![3], vec![], all).unwrap();
     assert!(rm.welcome.is_none());
 }
+
+#[test]
+fn decrypt_staged_parks_plaintext_in_the_same_transaction_and_honours_the_backlog_cap() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("k.sqlite");
+    let (alice, bob) = (User::new("alice"), User::new("bob"));
+    let a = first_device(&alice, None);
+    let b = first_device(&bob, Some(path.clone()));
+    let all = pins(&[&alice, &bob]);
+    let g = b"g".to_vec();
+    a.create_group(g.clone(), SUITE_CLASSIC).unwrap();
+    let out = a.add_members(g.clone(), vec![kp(&b, SUITE_CLASSIC)], all.clone()).unwrap();
+    a.merge_pending_commit(g.clone()).unwrap();
+    b.process_welcome(out.welcome.unwrap(), all).unwrap();
+
+    let m1 = a.encrypt(g.clone(), b"hello".to_vec(), None).unwrap().ciphertext;
+    let m2 = a.encrypt(g.clone(), b"second".to_vec(), None).unwrap().ciphertext;
+    let m3 = a.encrypt(g.clone(), b"third".to_vec(), None).unwrap().ciphertext;
+
+    // The "extension" is a second engine on the same file.
+    let nse = MlsEngine::open(path.to_string_lossy().into(), KEY.to_vec()).unwrap();
+    let d = nse.decrypt_staged(g.clone(), m1.clone(), 2).unwrap();
+    assert_eq!((d.plaintext.as_slice(), d.sender_user_id.as_str()), (&b"hello"[..], "alice"));
+    // the key is consumed: the app cannot decrypt it again ...
+    assert!(b.decrypt(g.clone(), m1.clone()).is_err());
+    // ... but the plaintext is staged under entry 1 and seq says so
+    assert_eq!(b.meta_get("nse/seq".into()).unwrap().unwrap(), 1u64.to_be_bytes());
+    let rec = b.meta_get("nse/e/1".into()).unwrap().unwrap();
+    assert_eq!(&rec[..32], &mh_crypto::util::sha256(&m1)[..]);
+    let slen = u32::from_be_bytes(rec[44..48].try_into().unwrap()) as usize;
+    assert_eq!(&rec[48..48 + slen], b"alice");
+    assert_eq!(&rec[48 + slen..], b"hello");
+
+    // a failing decrypt stages nothing and consumes nothing
+    assert!(nse.decrypt_staged(g.clone(), vec![1, 2, 3], 2).is_err());
+    assert_eq!(b.meta_get("nse/seq".into()).unwrap().unwrap(), 1u64.to_be_bytes());
+
+    // cap: second fits (backlog 1 < 2), third is refused with state untouched, the app reads it
+    nse.decrypt_staged(g.clone(), m2, 2).unwrap();
+    assert!(nse.decrypt_staged(g.clone(), m3.clone(), 2).is_err());
+    assert_eq!(b.decrypt(g.clone(), m3).unwrap().plaintext, b"third");
+    // once the app advances its cursor the extension can stage again
+    b.meta_put("nse/cursor".into(), 2u64.to_be_bytes().to_vec()).unwrap();
+    let m4 = a.encrypt(g.clone(), b"fourth".to_vec(), None).unwrap().ciphertext;
+    nse.decrypt_staged(g.clone(), m4, 2).unwrap();
+    assert!(nse.meta_get("nse/e/3".into()).unwrap().is_some());
+}
