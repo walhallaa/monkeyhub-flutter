@@ -441,7 +441,7 @@ class E2eeService extends ChangeNotifier {
 
   /// Creates the DM's MLS group with every live device of both people.
   /// Returns false (nothing left behind locally) when it cannot be done now.
-  Future<bool> _createDmGroup(String roomId, String peer) async {
+  Future<bool> _createDmGroup(String roomId, String peer, {String? replaces}) async {
     final me = userId();
     final mine = _deviceKeyId;
     if (me == null || mine == null) return false;
@@ -505,6 +505,7 @@ class E2eeService extends ChangeNotifier {
           for (final d in targets)
             (targetDeviceKeyId: d.deviceKeyId, welcome: welcome),
         ],
+        replaces: replaces,
       );
       posted = true;
       await e2ee.mergePendingCommit(mlsId);
@@ -535,6 +536,19 @@ class E2eeService extends ChangeNotifier {
 
   /// Room -> when the live-device check last ran (throttle).
   final Map<String, int> _membershipCheckedAt = {};
+
+  /// Room -> the self-heal run in flight (e2ee_maintenance.dart).
+  final Map<String, Future<bool>> _healing = {};
+
+  /// Room -> when self-heal last ran (success or not): a group that stays
+  /// broken is retried at most once per [healEveryMs], never in a loop.
+  final Map<String, int> _healedAt = {};
+  static const healEveryMs = 10 * 60 * 1000;
+
+  /// Room -> when a check last found devices it could not add (their key
+  /// packages ran out). The server's `needsAdds` stays true meanwhile, so this
+  /// throttles only that case; a fresh signal is otherwise always followed.
+  final Map<String, int> _addsStuckAt = {};
 
   /// How often, at most, a room's devices are compared with its group leaves
   /// outside of a flagged removal (one `getAccountKeys` read per check).
@@ -665,11 +679,20 @@ class E2eeService extends ChangeNotifier {
           gap = true;
           break;
         }
-        final applied = await e2ee.processCommit(
-          groupId: mls,
-          commit: c.commit,
-          pins: pins,
-        );
+        final E2eeCommitApplied applied;
+        try {
+          applied = await e2ee.processCommit(
+            groupId: mls,
+            commit: c.commit,
+            pins: pins,
+          );
+        } catch (e) {
+          // Our state cannot take the server's commit (corrupt or forked):
+          // rejoin by external commit, else reset the group (design 8.9).
+          debugPrint('E2ee commit not applied, self-healing: $e');
+          await _healRoom(roomId, convexId);
+          return;
+        }
         local = applied.newEpoch;
         _failed.clear();
         if (applied.selfRemoved) {
@@ -722,7 +745,7 @@ class E2eeService extends ChangeNotifier {
     // removal this is best effort and throttled, so it never blocks a send.
     final membershipDue = _nowMs() - (_membershipCheckedAt[roomId] ?? -membershipCheckEveryMs) >=
         membershipCheckEveryMs;
-    if (ref.pendingRemovals > 0 || membershipDue) {
+    if (ref.pendingRemovals > 0 || ref.needsAdds == true || membershipDue) {
       try {
         await _maintainRoom(roomId, freshRef: fetched);
       } catch (e) {
@@ -940,6 +963,7 @@ class E2eeService extends ChangeNotifier {
         fp: fp,
         ct: ct,
         at: (r['createdAt'] as num?)?.toInt() ?? 0,
+        epoch: (r['epoch'] as num?)?.toInt(),
       ));
     }
     for (final entry in byGroup.entries) {
@@ -977,6 +1001,27 @@ class E2eeService extends ChangeNotifier {
       for (final i in todo) {
         _failed.add(_failKey(i.id, i.fp));
       }
+      if (todo.isNotEmpty) await _suspectBroken(entry.key, todo);
+    }
+  }
+
+  /// Rows that still fail after a catch-up and were sent at or after the epoch
+  /// this device holds cannot be explained by "sent before I joined": the
+  /// group state is broken. Heals in the background (the rows stay failed; the
+  /// next ones decrypt) and nudges the UI when it worked.
+  Future<void> _suspectBroken(String convexId, List<_Item> failed) async {
+    try {
+      final mls = await _mlsId(convexId);
+      if (mls == null) return;
+      final local = await e2ee.groupEpoch(mls);
+      final bad = failed.where((i) => i.epoch != null && i.epoch! >= local);
+      if (bad.isEmpty) return;
+      final roomId = bad.first.roomId;
+      unawaited(_healRoom(roomId, convexId).then((ok) {
+        if (ok) notifyListeners();
+      }));
+    } catch (e) {
+      debugPrint('E2ee broken-group check failed: $e');
     }
   }
 
@@ -1013,6 +1058,9 @@ class E2eeService extends ChangeNotifier {
     _welcomesLoaded = false;
     _maintaining.clear();
     _membershipCheckedAt.clear();
+    _healing.clear();
+    _healedAt.clear();
+    _addsStuckAt.clear();
     _deviceKeyId = null;
     _starting = null;
     _status = E2eeStatus.idle;
@@ -1036,7 +1084,9 @@ class _Item {
     required this.fp,
     required this.ct,
     required this.at,
+    this.epoch,
   });
+  final int? epoch;
   final String id;
   final String roomId;
   final String fp;

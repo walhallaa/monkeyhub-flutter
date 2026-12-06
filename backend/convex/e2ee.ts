@@ -586,10 +586,14 @@ export const createGroup = mutation({
     commit: v.optional(v.bytes()),
     leaves: v.array(leafArg),
     welcomes: v.array(welcomeArg),
+    // Group reset (design 8.9): the room's current active group, which this call retires
+    // in the same transaction. Must name the active group exactly; rooms only.
+    replaces: v.optional(v.id("mlsGroups")),
   },
   handler: async (ctx, a) => {
     const { userId, roomId, requestId } = a;
     if ((roomId === undefined) === (requestId === undefined)) throw new Error(E2EE_ERR.badRequest);
+    if (a.replaces !== undefined && !roomId) throw new Error(E2EE_ERR.badRequest);
     cap(a.groupInfo, MAX_GROUP_INFO);
     if (a.commit) cap(a.commit, MAX_COMMIT);
     if (a.leaves.length === 0) throw new Error(E2EE_ERR.badRequest);
@@ -604,7 +608,14 @@ export const createGroup = mutation({
         .query("mlsGroups")
         .withIndex("by_room_status", (q) => q.eq("roomId", roomId).eq("status", "active"))
         .first();
-      if (existing) throw new Error(E2EE_ERR.groupExists);
+      if (existing) {
+        if (a.replaces === undefined || existing._id !== a.replaces) throw new Error(E2EE_ERR.groupExists);
+        // The roster check below rolls this back if the caller is not on the room's roster.
+        if (!(await onRoster(ctx, existing, userId))) throw new Error(E2EE_ERR.forbidden);
+        await ctx.db.patch(existing._id, { status: "retired" });
+      } else if (a.replaces !== undefined) {
+        throw new Error(E2EE_ERR.badRequest);
+      }
     } else {
       const f = await ctx.db.get(requestId!);
       if (!f) throw new Error(E2EE_ERR.notFound);
@@ -644,6 +655,48 @@ export const createGroup = mutation({
   },
 });
 
+const MAX_NEEDS_ADDS_ROSTER = 8;
+
+/**
+ * True when a live (keyed) device of someone on the roster holds no leaf in the group, so a
+ * member should commit an add. Undefined when the roster is bigger than
+ * MAX_NEEDS_ADDS_ROSTER. Cost: 1 roster range (<= 9 rows), then per person 1 device range
+ * and 1 leaf range (each <= 40/80 rows, typically 1 to 5). No writes, no subscription:
+ * callers must use it one-shot (design 8.9 cost table).
+ */
+async function groupNeedsAdds(ctx: QueryCtx, group: Doc<"mlsGroups">): Promise<boolean | undefined> {
+  let people: Id<"users">[];
+  if (group.roomId) {
+    const roomId = group.roomId;
+    const rows = await ctx.db
+      .query("roomMembers")
+      .withIndex("by_room_user", (q) => q.eq("roomId", roomId))
+      .take(MAX_NEEDS_ADDS_ROSTER + 1);
+    if (rows.length > MAX_NEEDS_ADDS_ROSTER) return undefined;
+    people = rows.map((r) => r.userId);
+  } else if (group.requestId) {
+    const f = await ctx.db.get(group.requestId);
+    if (!f) return false;
+    people = [f.userId, f.friendId];
+  } else {
+    return undefined;
+  }
+  for (const person of people) {
+    const devices = await ctx.db
+      .query("e2eeDevices")
+      .withIndex("by_user_live", (q) => q.eq("userId", person).eq("revokedAt", undefined))
+      .take(MAX_DEVICES_PER_USER);
+    if (devices.length === 0) continue;
+    const leaves = await ctx.db
+      .query("mlsLeaves")
+      .withIndex("by_user", (q) => q.eq("userId", person).eq("groupId", group._id))
+      .take(MAX_DEVICES_PER_USER * 2);
+    const held = new Set(leaves.map((l) => l.deviceKeyId));
+    if (devices.some((d) => !held.has(d._id))) return true;
+  }
+  return false;
+}
+
 /** The active group of a room (or the group of a request), for a member of it. */
 export const groupFor = query({
   args: { roomId: v.optional(v.id("rooms")), requestId: v.optional(v.id("friendships")) },
@@ -660,11 +713,15 @@ export const groupFor = query({
           .first();
     if (!group) return null;
     if (!(await onRoster(ctx, group, userId))) throw new Error(E2EE_ERR.forbidden);
+    const needsAdds = await groupNeedsAdds(ctx, group);
     return {
       groupId: group._id,
       epoch: group.epoch,
       suite: group.suite,
       pendingRemovals: group.pendingRemovals,
+      // Additive. Absent when the roster is too big to answer cheaply (clients fall back
+      // to their own throttled check).
+      ...(needsAdds === undefined ? {} : { needsAdds }),
     };
   },
 });
@@ -772,6 +829,9 @@ export const externalJoin = mutation({
     groupInfo: v.bytes(),
     leafIndex: v.number(),
     removeLeafIndex: v.optional(v.number()),
+    // Self-heal (design 8.9): the device lost its local group and cannot name its old leaf.
+    // Replaces the device's single live leaf. Ignored when removeLeafIndex is given.
+    resync: v.optional(v.boolean()),
   },
   handler: async (ctx, a) => {
     const { userId, groupId } = a;
@@ -790,7 +850,10 @@ export const externalJoin = mutation({
       .take(MAX_DEVICES_PER_USER * 2);
     const own = mine.filter((l) => l.deviceKeyId === a.deviceKeyId);
     if (own.length > 0) {
-      const old = own.find((l) => l.leafIndex === a.removeLeafIndex);
+      const old =
+        a.removeLeafIndex === undefined && a.resync === true && own.length === 1
+          ? own[0]
+          : own.find((l) => l.leafIndex === a.removeLeafIndex);
       // Only a resync (the old leaf named) may replace it; one live leaf per device.
       if (!old || own.some((l) => l._id !== old._id && !l.removalPending)) throw new Error(E2EE_ERR.badRequest);
       await ctx.db.delete(old._id);

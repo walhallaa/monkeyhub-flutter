@@ -201,6 +201,50 @@ describe("groups, commits and the roster", () => {
     await fails(makeGroup(t, alice, aDev, room2, []), E2EE_ERR.forbidden);
   });
 
+  test("groupFor reports needsAdds when a keyed device holds no leaf", async () => {
+    const { t, alice, bob, aDev, bDev, room } = await world();
+    await makeGroup(t, alice, aDev, room, [bDev]);
+    const q = () => t.query(api.e2ee.groupFor, { sessionToken: alice.token, roomId: room });
+    expect((await q())?.needsAdds).toBe(false);
+    // Bob links a second device: live, keyed, not in the group.
+    await ins(t, "e2eeDevices", {
+      userId: bob.userId,
+      deviceId: "bob-second",
+      sigPublic: bytes(32, 9),
+      hpkePublic: bytes(32, 8),
+      credential: bytes(64, 7),
+      platform: "ios",
+      createdAt: 1,
+    });
+    expect((await q())?.needsAdds).toBe(true);
+  });
+
+  test("createGroup replaces: retires exactly the active group, roster-gated", async () => {
+    const { t, alice, bob, carol, aDev, bDev, room } = await world();
+    const first = await makeGroup(t, alice, aDev, room, [bDev]);
+    const reset = (p: any, dev: any, replaces: any) =>
+      t.mutation(api.e2ee.createGroup, {
+        sessionToken: p.token,
+        roomId: room,
+        suite: 1,
+        senderDeviceKeyId: dev,
+        groupInfo: bytes(100, 3),
+        commit: bytes(50, 4),
+        leaves: [aDev, bDev].map((deviceKeyId, i) => ({ deviceKeyId, leafIndex: i })),
+        welcomes: [{ targetDeviceKeyId: bDev, welcome: bytes(40, 5) }],
+        replaces,
+      });
+    const cDev = await enroll(t, carol);
+    await fails(reset(carol, cDev, first.groupId), E2EE_ERR.forbidden);
+    expect((await get(t, first.groupId)).status).toBe("active");
+    await fails(reset(alice, aDev, undefined), E2EE_ERR.groupExists);
+    const next = await reset(alice, aDev, first.groupId);
+    expect((await get(t, first.groupId)).status).toBe("retired");
+    expect((await get(t, next.groupId)).status).toBe("active");
+    const ref = await t.query(api.e2ee.groupFor, { sessionToken: bob.token, roomId: room });
+    expect(ref?.groupId).toBe(next.groupId);
+  });
+
   test("takeWelcomes returns and deletes the device's welcomes", async () => {
     const { t, alice, bob, aDev, bDev, room } = await world();
     await makeGroup(t, alice, aDev, room, [bDev]);
@@ -348,6 +392,11 @@ describe("groups, commits and the roster", () => {
     expect(leaves.map((l) => l.leafIndex)).toEqual([2]);
     const info = await t.query(api.e2ee.getGroupInfo, { sessionToken: bob.token, groupId });
     expect(info?.epoch).toBe(3);
+    // Self-heal without the old leaf index: resync replaces the device's single leaf.
+    await fails(join(bob, bDev, { epoch: 3, leafIndex: 3 }), E2EE_ERR.badRequest);
+    expect((await join(bob, bDev, { epoch: 3, leafIndex: 3, resync: true })).epoch).toBe(4);
+    const after = (await all(t, "mlsLeaves")).filter((l) => l.userId === bob.userId);
+    expect(after.map((l) => l.leafIndex)).toEqual([3]);
   });
 
   test("fetchCommits is bounded and access-gated; history keys round trip", async () => {

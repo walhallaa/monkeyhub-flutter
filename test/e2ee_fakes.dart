@@ -28,6 +28,12 @@ class FakeE2ee extends Fake implements E2ee {
   /// Every `processCommit` the fake applied, as the epoch it produced.
   final applied = <int>[];
 
+  /// Epochs whose commit `processCommit` cannot apply (corrupt or forked state).
+  final brokenAt = <int>{};
+
+  /// Throws from `externalJoin` (a GroupInfo that cannot be joined).
+  Object? externalJoinError;
+
   /// Epochs for which `processCommit` reports `selfRemoved`.
   final selfRemovedAt = <int>{};
 
@@ -174,6 +180,32 @@ class FakeE2ee extends Fake implements E2ee {
 
   ({List<int> removes, int adds})? lastChange;
 
+  /// The MLS id every external join of this fake lands in.
+  static final externalGroupId = Uint8List.fromList([9, 9]);
+
+  @override
+  Future<E2eeExternalJoin> externalJoin({
+    required Uint8List groupInfo,
+    required List<E2eePinnedAsk> pins,
+  }) async {
+    _hit('externalJoin');
+    final err = externalJoinError;
+    if (err != null) throw err;
+    final key = hexOf(externalGroupId);
+    // Joined at the epoch of the GroupInfo; merged to the next one.
+    groups[key] = (epoch: groupInfo[0], sigs: <List<int>?>[self, [2]]);
+    pending[key] = (removes: const [], adds: const [], welcome: false);
+    return E2eeExternalJoin(
+      groupId: externalGroupId,
+      commit: E2eeCommit(
+        commit: Uint8List.fromList([7]),
+        welcome: null,
+        epochBefore: groupInfo[0],
+        groupInfo: Uint8List.fromList([groupInfo[0] + 1]),
+      ),
+    );
+  }
+
   @override
   Future<void> discardPendingCommit(Uint8List groupId) async {
     _hit('discardPendingCommit');
@@ -190,6 +222,7 @@ class FakeE2ee extends Fake implements E2ee {
     // commit = [0xC0, newEpoch, selfRemoved]
     final g = groups[hexOf(groupId)]!;
     final next = commit[1];
+    if (brokenAt.contains(next)) throw Exception('process commit: bad state');
     if (next != g.epoch + 1) throw Exception('commit out of order');
     groups[hexOf(groupId)] = (epoch: next, sigs: g.sigs);
     applied.add(next);
@@ -512,8 +545,10 @@ class FakeE2eeApi extends Fake implements ChatApi {
     required Uint8List commit,
     required List<({String deviceKeyId, int leafIndex})> leaves,
     required List<({String targetDeviceKeyId, Uint8List welcome})> welcomes,
+    String? replaces,
   }) async {
     calls.add('createGroup');
+    if (replaces != null) sent.add({'replaces': replaces});
     final err = createGroupError;
     if (err != null) throw err;
     sent.add({'createGroupLeaves': leaves.length, 'welcomes': welcomes.length});
@@ -531,7 +566,50 @@ class FakeE2eeApi extends Fake implements ChatApi {
             groupId: r.groupId,
             epoch: groupEpoch,
             pendingRemovals: pendingRemovals,
+            needsAdds: needsAdds,
           );
+  }
+
+  /// What `groupFor` reports as `needsAdds` (null: the server did not say).
+  bool? needsAdds;
+
+  /// Posted external joins; `groupInfoFor` serves the stored GroupInfo.
+  final externalJoins = <Map<String, Object?>>[];
+  Object? externalJoinError;
+  bool noGroupInfo = false;
+
+  @override
+  Future<({int epoch, Uint8List groupInfo})?> e2eeGetGroupInfo(
+    String groupId,
+  ) async {
+    calls.add('getGroupInfo');
+    if (noGroupInfo) return null;
+    return (epoch: groupEpoch, groupInfo: Uint8List.fromList([groupEpoch]));
+  }
+
+  @override
+  Future<int> e2eeExternalJoin({
+    required String groupId,
+    required int epoch,
+    required String deviceKeyId,
+    required Uint8List commit,
+    required Uint8List groupInfo,
+    required int leafIndex,
+    int? removeLeafIndex,
+    bool resync = false,
+  }) async {
+    calls.add('externalJoin');
+    final err = externalJoinError;
+    if (err != null) throw err;
+    if (epoch != groupEpoch) throw Exception('E2EE_EPOCH_STALE');
+    externalJoins.add({
+      'epoch': epoch,
+      'leaf': leafIndex,
+      'remove': removeLeafIndex,
+      'resync': resync,
+    });
+    groupEpoch++;
+    return groupEpoch;
   }
 
   @override

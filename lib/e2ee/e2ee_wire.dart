@@ -116,10 +116,16 @@ class E2eeGroupRef {
     required this.groupId,
     required this.epoch,
     this.pendingRemovals = 0,
+    this.needsAdds,
   });
   final String groupId;
   final int epoch;
   final int pendingRemovals;
+
+  /// The server's answer to "does some keyed device of the roster hold no
+  /// leaf yet". Null: the server did not say (older backend, or a roster too
+  /// big to answer cheaply), so the client checks on its own throttle.
+  final bool? needsAdds;
 }
 
 class E2eeCommitRow {

@@ -506,6 +506,40 @@ loser's encrypted history will not appear on new devices.</li>
 <p>A device that cannot process a commit (corrupt state, fork) rejoins by external commit. If a whole group is wedged,
 any member creates a new group for the room; the old one becomes <code>retired</code> and its history stays readable.
 The same mechanism handles the X25519 → X-Wing suite upgrade.</p>
+<p><b>As built (2026-12-06).</b> Triggers: <code>processCommit</code> throws while catching up, or a message sent at or after
+the epoch this device holds still fails to decrypt after a catch-up (rows sent before the device joined are older than its
+epoch and never count). Steps, per room, at most once per 10 minutes (<code>healEveryMs</code>), coalesced, never throws:</p>
+<ol>
+<li><b>External commit.</b> Fetch <code>getGroupInfo</code>, drop the broken local state (the rejoined group has the same MLS id),
+<code>externalJoin</code>, merge locally, read our new leaf, then post <code>e2ee.externalJoin</code> with the old leaf
+(<code>removeLeafIndex</code>, or the additive <code>resync: true</code> when the old state was unreadable). The merge comes
+before the post because the server wants the new leaf index; a rejected post deletes the half-made group and retries once on
+a lost epoch race. Messages from epochs before the rejoin stay unreadable on this device (cache and history keys only).</li>
+<li><b>Group reset.</b> If the join fails, check whether the other side already reset (new active group: take its welcome).
+Otherwise create a new group with every live keyed device, passing <code>replaces</code> (additive optional arg of
+<code>createGroup</code>): the server retires exactly that active group and creates the new one in one transaction, roster
+gated. A caller racing someone else gets <code>E2EE_GROUP_EXISTS</code> and picks the winner's group up on the next open.</li>
+</ol>
+<p>A pin mismatch (a changed account key) fails both steps by design: it is the key-change notice's case, not self-heal's.</p>
+
+<h4>8.9a needsAdds and cost table (R17)</h4>
+<p><code>e2ee:groupFor</code> now also returns <code>needsAdds</code> (additive; absent for a roster over 8 people): true when a live keyed
+device of anyone on the roster holds no leaf in the group. A keyed member then commits the adds (claim key packages, one
+<code>changeMembers</code> commit with welcomes). With the signal the client skips the account-keys read entirely when it is
+false and acts at once when it is true; without it (older backend, big roster) the 5 minute throttle applies. When the signal
+is true but nobody can be added (key packages ran out), the client backs off 5 minutes. <code>groupFor</code> is one-shot
+only: it reads <code>e2eeDevices</code> and <code>mlsLeaves</code>, so it must never become a subscription (R1).</p>
+<div class="tbl"><table>
+<tr><th>Action</th><th>Reads</th><th>Writes</th><th>Re-runs per recipient</th><th>Idle cost</th></tr>
+<tr><td><code>groupFor</code> (room open, send; DM)</td><td>1 group, 2 roster rows, then per person 1 device range + 1 leaf range: about 6 to 15 docs, hard cap 1 + 9 + 8 x 120</td><td>0</td><td>0 (one-shot, not subscribed)</td><td>0 (no table, no job, no index added)</td></tr>
+<tr><td>Before: periodic <code>getAccountKeys</code> (same check)</td><td>about the same, every 5 min per open room</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>After: <code>getAccountKeys</code> when <code>needsAdds</code> is false</td><td>0</td><td>0</td><td>0</td><td>saves one read per room per 5 min</td></tr>
+<tr><td>Self-heal, external commit</td><td>1 <code>getGroupInfo</code> (group row, GroupInfo bytes), 1 account keys</td><td>1 mutation: 1 leaf delete + 1 insert, 1 commit row, 1 group patch</td><td>0 (members catch up on their next open or send, as for any commit)</td><td>0; at most 1 attempt per room per 10 min per device</td></tr>
+<tr><td>Self-heal, group reset</td><td>account keys, claims (per device: 1 device + up to 2 package reads)</td><td>1 mutation: old group patch, new group, commit, leaves, welcomes per device</td><td>0</td><td>0; same cap</td></tr>
+</table></div>
+<p>Compatibility: <code>needsAdds</code>, <code>replaces</code> and <code>resync</code> are optional additions; a store build that
+ignores them behaves as before. Tests: <code>backend/convex/e2ee.test.ts</code> (needsAdds, replaces, resync),
+<code>test/e2ee_selfheal_test.dart</code>.</p>
 
 <h2 id="features">9. Feature-by-feature</h2>
 <div class="tbl"><table>
@@ -602,11 +636,32 @@ cannot, it reports a generic "Incoming call" and ends it at once (iOS requires e
 </ul>
 <h3>10.2 Content under MLS (phase 1)</h3>
 <p>Inside the envelope the message part is the MLS <code>ct</code> (if the envelope stays ≤ 3.5 KB; otherwise
-<code>fetch:1</code>, and the extension fetches the row through an authenticated endpoint using the existing
-<code>rcptSig</code> pattern). The extension decrypts with <code>mh_crypto</code> from the App Group keystore. It may
+<code>fetch:1</code>, and the extension fetches the row through <code>POST /e2ee/fetch</code>, see 10.2a). The extension decrypts with <code>mh_crypto</code> from the App Group keystore. It may
 process commits but never authors them. The app re-reads group state on resume. The mention prefix and the reaction quote
 come from the device's local cache. The NSE memory budget (24 MB) must be re-measured: the avatar decode there is
 already unbounded today (downscale before decode).</p>
+<h3>10.2a The fetch path (<code>fetch: "1"</code>)</h3>
+<p>Decision (2026-12-06): the extension has no Convex session and none is given to it (a long-lived credential in a process that runs
+for every push). So the delivery-proof pattern is reused with its own domain prefix. For every E2EE message push, each recipient's
+<b>sealed</b> part (never <code>spec.data</code>, so the vendor never sees it) carries <code>fetchUrl</code>, <code>fetchUser</code> and
+<code>fetchSig = HMAC(RECEIPT_SECRET, "e2eefetch|messageId|userId")</code> (<code>receiptToken.ts e2eeFetchFields</code>). It is minted
+for every ciphertext push, not only when <code>ct</code> was left out, because <code>pushSeal.fitInner</code> may drop <code>ct</code> after
+the fact. The extension posts <code>{messageId, userId, sig}</code> to <code>/e2ee/fetch</code> (<code>http.ts</code>); the route checks the
+proof, then <code>e2eeSend.fetchCiphertextInternal</code> returns <code>{ct (base64), mlsGroupId, epoch, senderId}</code> only if the row is
+ciphertext and the user is <b>currently</b> in <code>roomMembers</code> (403 bad proof, 404 anything else, so a probe learns nothing). The
+extension then decrypts exactly like an inline <code>ct</code>: iOS/macOS <code>E2eeNse.fetchRow</code> then <code>E2eeNse.decrypt</code> (6 s
+cap, blocking on the extension's own queue); Android <code>E2eeNse.fetchRow</code> in <code>decryptBody</code> (5 s timeouts). Any failure keeps
+the generic "New message". The proof is bound to the user, not the device, which is safe: the row is ciphertext and useless without a leaf.
+It is off when <code>RECEIPT_SECRET</code> is unset (same switch as delivery proofs); the push then keeps the generic text.</p>
+<p>An authenticated twin, <code>e2eeSend.fetchCiphertext({messageId})</code>, returns the same row to a signed-in device (the session
+supplies <code>userId</code>). The Dart app does not need it for pushes: it never reads <code>ct</code> from a push (the transcript query
+delivers the row, and <code>_stubFromPush</code> seeds only <code>plain</code> pushes, which E2EE pushes never are), so no Dart change was made.</p>
+<div class="tbl"><table>
+<tr><th>Action</th><th>Reads</th><th>Writes</th><th>Re-runs / idle</th></tr>
+<tr><td>Mint proof, per recipient per E2EE push</td><td>0 (one HMAC, in the existing <code>sendAlert</code> loop)</td><td>0</td><td>none / 0</td></tr>
+<tr><td><code>/e2ee/fetch</code> or <code>fetchCiphertext</code>, per large-ct message per recipient device</td><td>2 (message by id, <code>roomMembers.by_room_user</code> <code>first</code>)</td><td>0</td><td>one-shot, not a subscription: no re-runs / 0</td></tr>
+</table></div>
+<p>Budget: far inside the handbook's per-action read budget; the row is at most 32 KB (<code>MAX_CT_BYTES</code>), only rows over 1800 bytes are ever fetched, and a room is capped at one fetch per recipient device per message. Additive only: new functions, new sealed keys older extensions ignore.</p>
 <h3>10.3 Platforms</h3>
 <div class="tbl"><table>
 <tr><th>Platform</th><th>Opens in</th><th>Note</th></tr>
@@ -948,7 +1003,8 @@ Device revoke cleanup shares a per-mutation inline write budget and spills to a 
 (4) Receive without touching ~20 widgets: a row is shaped to synthetic storage ids <code>e2ee-&lt;real id&gt;</code>. <code>ChatApi.getFileUrl</code> answers them locally with <code>e2ee-media:&lt;real id&gt;</code>, and <code>mediaClient()</code> (video, audio and document caches, the image cache's file service, the viewers' downloads) fetches the ciphertext, decrypts it segment by segment and checks the length, every tag, the last-segment flag and the SHA-256, so a truncated or altered blob fails and the consumer deletes its partial file. The plaintext lands in those caches, which are now under <code>FileProtection</code> and are wiped on sign-out as before. Nothing decrypted is kept elsewhere. The key registry is in memory and refilled whenever a row is shaped from the plain cache.
 (5) GIF: URL, preview, ref and size inside <code>ct</code>; the reader applies the <code>isKlipyUrl</code> rule (https, klipy.com or a subdomain). Pack stickers stay public references (<code>stickerId</code>); personal stickers are refused in encrypted rooms for now.
 (6) Gallery and shared-content tabs: the server buckets by the row's <code>type</code> hint (<code>galleryBucketFor</code>), which the sender declares and the server cannot verify; the tabs therefore keep working with no client-side index, at the cost the design already accepts in 6.2 (the coarse kind is metadata). Readers trust the type inside <code>ct</code> for drawing. A fully client-side gallery from decrypted rows is a phase-2 option.
-(7) Refused in encrypted rooms, as a failed bubble (never plaintext): view-once, a plaintext blob forwarded in or restored from the outbox without its key (the ids are dropped so a retry re-uploads sealed), polls, live location. Not done: streaming decrypt and range requests (video plays from the decrypted cache file; a file over the video cache cap would fall back to a streaming URL that cannot work), a streaming encryptor for very large files, waveform in <code>ct</code> (the voice bubble still derives it from the decrypted file), quote previews of media, forwarding an encrypted blob with its key, push and notification thumbnails.</li>
+(7) Refused in encrypted rooms, as a failed bubble (never plaintext): view-once, a plaintext blob forwarded in or restored from the outbox without its key (the ids are dropped so a retry re-uploads sealed), polls, live location. Not done: streaming decrypt and range requests (video plays from the decrypted cache file; a file over the video cache cap would fall back to a streaming URL that cannot work), a streaming encryptor for very large files, waveform in <code>ct</code> (the voice bubble still derives it from the decrypted file), quote previews of media, reusing an encrypted blob with its key on a forward (see item 8), push and notification thumbnails.</li>
+<li><b>2026-12-06</b> (8) Forwarding in and out of encrypted rooms is done on the client (<code>forwardMessages</code> in <code>room_content_actions.dart</code>). Plaintext to plaintext keeps <code>messages.forwardToRoom</code> untouched, so old builds are unaffected. If either end is encrypted, the client re-sends through the ordinary send path: text, formatting, GIFs and pack stickers are re-sent (sealed into an encrypted target, plaintext into a plain one); media is fetched (and decrypted when the source is encrypted) and goes up again through <code>sendMediaLocal</code>, which seals for an encrypted target and uploads plaintext otherwise. View-once, live location, polls, games, personal stickers and ephemeral sources are refused, never downgraded. Decision: <b>re-upload, not blob reuse</b>. Reuse is not possible without a backend change, because <code>sendEncrypted</code> calls <code>claimUpload</code> (a blob received from someone else fails <code>NOT_YOUR_FILE</code>) and <code>attachFile</code> (a second holder fails <code>FILE_IN_USE</code> once refs are enforced); only <code>forwardToRoom</code> uses <code>attachShared</code>. Not done: blob reuse. It needs an additive <code>sendEncrypted</code> arg <code>forwardOf: messageId</code> that checks the caller is a member of the source room and the source row holds the blob, then <code>attachShared</code> instead of claim and attach. Cost per forwarded media: reads 3 (source message, source membership, uploads ledger row), writes 1 (the new fileRefs row, plus the message itself, as today), re-runs 0, idle 0; it saves one upload of up to 48 MB per forward and a fresh seal. The client must fall back to re-upload when the old backend rejects the arg.</li>
 <li><b>2026-12-06</b> Notification decryption (iOS/macOS NSE, Android <code>CallFcmService</code>). The NSE decrypt is
 THE decryption: an MLS message key dies on use, so <code>MlsEngine::decrypt_staged</code> parks the plaintext in the
 encrypted keystore in the same transaction (meta <code>nse/e/&lt;n&gt;</code>, <code>nse/seq</code>; the extension alone
@@ -962,7 +1018,7 @@ keystore's <code>app.group.&lt;id&gt;</code> entry. C ABI: <code>mh_nse_decrypt<
 Android-only), not part of the frb surface. The keystore key is copied (not moved) to native by channel
 <code>monkeyhub/e2eeKey</code> on every open: iOS/macOS shared keychain item <code>mh.e2eeKey</code>, Android Keystore-wrapped
 prefs. No migration of the Dart item. Link steps: NSE targets link <code>libconvex_flutter.a</code> with <code>-dead_strip</code> (no
-force_load). Open: <code>fetch: "1"</code> rows (needs an authenticated fetch endpoint), media captions/thumbnails, Android
+force_load). Open: media captions/thumbnails, Android
 notification lines stored plaintext in prefs (existing gap), NSE memory/time to be measured on a device.</li>
 </ul>
 

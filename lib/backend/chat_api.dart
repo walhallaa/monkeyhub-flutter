@@ -3696,8 +3696,10 @@ class ChatApi {
     required Uint8List commit,
     required List<({String deviceKeyId, int leafIndex})> leaves,
     required List<({String targetDeviceKeyId, Uint8List welcome})> welcomes,
+    String? replaces,
   }) async {
     final res = await _cv.mutation('e2ee:createGroup', {
+      if (replaces != null) 'replaces': replaces,
       'roomId': roomId,
       'suite': suite,
       'senderDeviceKeyId': senderDeviceKeyId,
@@ -3728,7 +3730,44 @@ class ChatApi {
       groupId: res['groupId'].toString(),
       epoch: E2eeWire.readInt(res['epoch']),
       pendingRemovals: E2eeWire.readInt(res['pendingRemovals']),
+      needsAdds: res['needsAdds'] is bool ? res['needsAdds'] as bool : null,
     );
+  }
+
+  /// The stored GroupInfo of an active group, for an external join (self-heal).
+  Future<({int epoch, Uint8List groupInfo})?> e2eeGetGroupInfo(
+    String groupId,
+  ) async {
+    final res = await _cv.query('e2ee:getGroupInfo', {'groupId': groupId});
+    if (res is! Map) return null;
+    final info = E2eeWire.readBytes(res['groupInfo']);
+    if (info == null) return null;
+    return (epoch: E2eeWire.readInt(res['epoch']), groupInfo: info);
+  }
+
+  /// Posts an external commit (a device rejoining its own group). Returns the
+  /// group's new epoch. A stale epoch throws `E2EE_EPOCH_STALE`.
+  Future<int> e2eeExternalJoin({
+    required String groupId,
+    required int epoch,
+    required String deviceKeyId,
+    required Uint8List commit,
+    required Uint8List groupInfo,
+    required int leafIndex,
+    int? removeLeafIndex,
+    bool resync = false,
+  }) async {
+    final res = await _cv.mutation('e2ee:externalJoin', {
+      'groupId': groupId,
+      'epoch': epoch,
+      'deviceKeyId': deviceKeyId,
+      'commit': E2eeWire.bytes(commit),
+      'groupInfo': E2eeWire.bytes(groupInfo),
+      'leafIndex': leafIndex,
+      if (removeLeafIndex != null) 'removeLeafIndex': removeLeafIndex,
+      if (resync && removeLeafIndex == null) 'resync': true,
+    }) as Map;
+    return E2eeWire.readInt(res['epoch']);
   }
 
   Future<E2eeCommitPage?> e2eeFetchCommits(String groupId, int fromEpoch) async {

@@ -93,12 +93,22 @@ extension _E2eeMaintenance on E2eeService {
       }
 
       final now = _nowMs();
+      // The server's `needsAdds` says whether a keyed device holds no leaf:
+      // false means the account-keys read is skipped outright. Without the
+      // signal (older backend, big roster) the 5 minute throttle applies.
+      final signal = ref.needsAdds;
+      bool elapsed(Map<String, int> at) =>
+          now - (at[roomId] ?? -E2eeService.membershipCheckEveryMs) >=
+          E2eeService.membershipCheckEveryMs;
       final due = force ||
           attempt > 0 ||
           ref.pendingRemovals > 0 ||
-          now - (_membershipCheckedAt[roomId] ?? -E2eeService.membershipCheckEveryMs) >=
-              E2eeService.membershipCheckEveryMs;
-      if (!due) return false;
+          (signal == true ? elapsed(_addsStuckAt) : signal == null && elapsed(_membershipCheckedAt));
+      if (!due) {
+        // The server said nothing is missing: that is a completed check.
+        if (signal == false) _membershipCheckedAt[roomId] = now;
+        return false;
+      }
 
       final localEpoch = await e2ee.groupEpoch(mls);
       final members = await e2ee.groupMembers(mls);
@@ -137,7 +147,11 @@ extension _E2eeMaintenance on E2eeService {
         }
       }
       final adds = [for (final d in missing) if (claimed.containsKey(d.deviceKeyId)) d];
-      if (adds.isEmpty && removes.isEmpty) return false;
+      if (adds.isEmpty && removes.isEmpty) {
+        if (missing.isNotEmpty) _addsStuckAt[roomId] = now;
+        return false;
+      }
+      _addsStuckAt.remove(roomId);
 
       final commit = await e2ee.changeMembers(
         groupId: mls,
@@ -209,5 +223,131 @@ extension _E2eeMaintenance on E2eeService {
     } catch (e) {
       debugPrint('E2ee leaf check failed: $e');
     }
+  }
+
+  // ---- self-heal (design 8.9) -------------------------------------------
+
+  /// A device that cannot process the group's state rejoins by external
+  /// commit with the current GroupInfo; if that fails, any member resets the
+  /// room's group (a new group, the old one retired, its history still
+  /// readable where keys exist). Throttled per room ([E2eeService.healEveryMs]),
+  /// coalesced, never throws. True when this device is back in a working group.
+  Future<bool> _healRoom(String roomId, String convexId) {
+    final running = _healing[roomId];
+    if (running != null) return running;
+    final last = _healedAt[roomId];
+    if (last != null && _nowMs() - last < E2eeService.healEveryMs) {
+      return Future.value(false);
+    }
+    _healedAt[roomId] = _nowMs();
+    final run = _healRun(roomId, convexId).then((ok) => ok, onError: (Object e) {
+      debugPrint('E2ee self-heal failed: $e');
+      return false;
+    }).whenComplete(() {
+      _healing.remove(roomId);
+    });
+    return _healing[roomId] = run;
+  }
+
+  Future<bool> _healRun(String roomId, String convexId) async {
+    if (!active) return false;
+    final me = userId();
+    final peer = peerOf(roomId);
+    final mine = _deviceKeyId;
+    if (me == null || peer == null || mine == null) return false;
+    final keys = await api.e2eeAccountKeys([me, peer], roomId: roomId);
+    if (keys.length < 2 || keys.any((k) => k.forbidden || k.askPublic == null)) {
+      return false;
+    }
+    if (await _externalRejoin(roomId, convexId, mine, _pins(keys))) {
+      _healedOk(roomId);
+      return true;
+    }
+    debugPrint('E2ee external rejoin failed, resetting the group');
+    // The room may have been reset by the other side already: pick that up
+    // before making yet another group.
+    final ref = await api.e2eeGroupFor(roomId);
+    if (ref != null && ref.groupId != convexId) {
+      await _ensureLocalGroup(roomId);
+      if (await _mlsId(ref.groupId) != null) {
+        _healedOk(roomId);
+        return true;
+      }
+    }
+    if (await _createDmGroup(roomId, peer, replaces: ref?.groupId ?? convexId)) {
+      _healedOk(roomId);
+      return true;
+    }
+    return false;
+  }
+
+  void _healedOk(String roomId) {
+    _refs.remove(roomId);
+    _failed.clear();
+    _membershipCheckedAt.remove(roomId);
+  }
+
+  /// Joins [convexId] again from its stored GroupInfo. Our old local state is
+  /// dropped first (it is the broken part, and the rejoined group has the same
+  /// MLS id). The commit is merged locally BEFORE posting because the server
+  /// wants our new leaf index, which only exists after the merge; a rejected
+  /// post deletes the half-made group again. One retry on a lost epoch race.
+  Future<bool> _externalRejoin(
+    String roomId,
+    String convexId,
+    String mine,
+    List<E2eePinnedAsk> pins,
+  ) async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final info = await api.e2eeGetGroupInfo(convexId);
+      if (info == null) return false;
+      int? oldLeaf;
+      final old = await _mlsId(convexId);
+      if (old != null) {
+        try {
+          for (final m in await e2ee.groupMembers(old)) {
+            if (m.isSelf) oldLeaf = m.leafIndex;
+          }
+        } catch (_) {}
+        try {
+          await e2ee.deleteGroup(old);
+        } catch (e) {
+          debugPrint('E2ee dropping the broken group failed: $e');
+        }
+        _groupIds.remove(convexId);
+      }
+      Uint8List? joined;
+      try {
+        final join = await e2ee.externalJoin(groupInfo: info.groupInfo, pins: pins);
+        joined = join.groupId;
+        final newInfo = join.commit.groupInfo;
+        if (newInfo == null) throw StateError('external commit carries no GroupInfo');
+        await e2ee.mergePendingCommit(joined);
+        final self = (await e2ee.groupMembers(joined)).where((m) => m.isSelf);
+        if (self.isEmpty) throw StateError('external join left no own leaf');
+        await api.e2eeExternalJoin(
+          groupId: convexId,
+          epoch: info.epoch,
+          deviceKeyId: mine,
+          commit: join.commit.commit,
+          groupInfo: newInfo,
+          leafIndex: self.first.leafIndex,
+          removeLeafIndex: oldLeaf,
+          resync: oldLeaf == null,
+        );
+        await _mapGroup(convexId, joined);
+        return true;
+      } catch (e) {
+        debugPrint('E2ee external join failed: $e');
+        if (joined != null) {
+          try {
+            await e2ee.deleteGroup(joined);
+          } catch (_) {}
+        }
+        if (attempt == 0 && E2eeService._isStale(e)) continue;
+        return false;
+      }
+    }
+    return false;
   }
 }
