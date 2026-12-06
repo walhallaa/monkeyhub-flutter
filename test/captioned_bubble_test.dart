@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:monkeyhub/backend/chat_api.dart';
 import 'package:monkeyhub/backend/convex_client.dart';
 import 'package:monkeyhub/l10n/generated/app_localizations.dart';
@@ -109,6 +110,11 @@ void main() {
     testWidgets('puts the document and the words in the same frame',
         (tester) async {
       await tester.pumpWidget(host(bubble(doc(content: 'here you go'))));
+      await tester.pump();
+      // First test in the file: the theme's bundled GoogleFonts are still
+      // loading, and their "fonts changed" message would land after teardown
+      // and fail the test on a stray frame callback. Let them finish here.
+      await tester.runAsync(() => GoogleFonts.pendingFonts());
       await tester.pump();
 
       final onDoc = frameOf(tester, find.byType(FileMessage));
