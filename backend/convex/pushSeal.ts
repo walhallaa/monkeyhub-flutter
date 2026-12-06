@@ -22,7 +22,7 @@ const enc = new TextEncoder();
 
 // ───────────── base64 helpers ─────────────
 
-function b64(bytes: Uint8Array): string {
+export function b64(bytes: Uint8Array): string {
   let s = "";
   for (let i = 0; i < bytes.length; i += 0x8000) {
     s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -117,6 +117,14 @@ export function fitInner(inner: SealInner, maxE = SEAL_MAX_E): SealInner {
   const size = () => enc.encode(JSON.stringify(cur)).length;
   const fits = () => sealedLength(size()) <= maxE;
   if (fits()) return cur;
+  // An E2EE message's ciphertext (`d.ct`) never gets truncated: half an MLS
+  // message is useless. If it does not fit it is dropped whole and `d.fetch`
+  // tells the extension to fetch the row instead (docs/design/e2ee.html 10.2).
+  if (typeof cur.d.ct === "string") {
+    delete cur.d.ct;
+    cur.d.fetch = "1";
+    if (fits()) return cur;
+  }
   const maxBytes = (Math.floor(maxE / 4) * 3) - 28;
   const b = typeof cur.b === "string" ? cur.b : undefined;
   const c = typeof cur.d.content === "string" ? (cur.d.content as string) : undefined;

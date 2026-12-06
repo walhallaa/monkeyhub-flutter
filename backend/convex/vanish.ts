@@ -96,6 +96,9 @@ export const setVanishMode = mutation({
     if (isSecretRoom(room) || room.messageLifetime) {
       throw new Error("VANISH_NOT_ALLOWED_IN_SECRET_ROOM");
     }
+    // Timed deletion of ciphertext is phase 2 (docs/design/e2ee.html 9); an
+    // encrypted room that turned it on could not send at all.
+    if (on && room.e2ee === 1) throw new Error("VANISH_NOT_ALLOWED_IN_E2EE_ROOM");
     if (afterSeen !== undefined && !AFTER_SEEN_OPTIONS.includes(afterSeen)) {
       throw new Error("BAD_VANISH_TIMER");
     }

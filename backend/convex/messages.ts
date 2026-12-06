@@ -43,6 +43,7 @@ import { ERR_FILTER_BLOCKED, hasHit } from "./contentFilter";
 import { FilterBlockedError, screenAndReport } from "./moderationCore";
 import { MOD_NOTICE_PREFIX, isSystemAccount, isSystemRoom } from "./systemAccount";
 import { canReadRoom } from "./roomAccess";
+import { E2EE_ROOM_PREVIEW, isE2eeRow, plainContentOf, readerFor, shapeForReader } from "./e2eeRead";
 import { noteEngaged } from "./engagement";
 import { receiptOf, receiptRoster, stateOf } from "./roomState";
 import { ERR_RATE_LIMITED, consume } from "./rateLimit";
@@ -76,10 +77,35 @@ import {
 /** Longest message, in UTF-16 units. Generous: Telegram stops at 4096. */
 export const MAX_CONTENT_CHARS = 8000;
 export const ERR_TOO_LONG = "MESSAGE_TOO_LONG";
+
+/**
+ * Thrown when a PLAINTEXT write targets an end-to-end encrypted room. An old
+ * build that sends text into such a room gets this as an ordinary failed send
+ * (every build treats a non-transient server error as a failed bubble, never a
+ * crash and never a retry loop). Decision 2026-12-06, docs/design/e2ee.html 24.
+ */
+export const ERR_E2EE_PLAINTEXT = "E2EE_PLAINTEXT_REFUSED";
+
+/**
+ * What a plaintext writer may still post into an E2EE room: game, poll and
+ * challenge rows, which the design labels "not encrypted" until phase 3
+ * (docs/design/e2ee.html 9). Everything else a person can type or attach
+ * (text, media, voice, location, GIF, sticker, system) must arrive as `ct`
+ * through `e2eeSend.sendEncrypted`. Server-authored rows (calls, huddle, vanish,
+ * moderator notice) insert directly and never come through `sendCore`.
+ */
+export const E2EE_PLAINTEXT_TYPES: ReadonlySet<string> = new Set([
+  "gameMove",
+  "game",
+  "challenge",
+  "poll",
+  "checklist",
+  "event",
+]);
 /** Per user: a burst a person can type, and an hour a person can sustain. */
 export const MAX_SENDS_PER_10S = 30;
 export const MAX_SENDS_PER_HOUR = 1500;
-const MAX_EDITS_PER_MINUTE = 30;
+export const MAX_EDITS_PER_MINUTE = 30;
 /** Rooms up to this size let any member use @everyone. */
 const EVERYONE_OPEN_MAX_MEMBERS = 20;
 /** Read-cursor moves per user per minute, across every room. */
@@ -771,6 +797,7 @@ export function viewOnceKeepsDuration(type: string): boolean {
  * where there is one — it is already the thing the sender chose to say.
  */
 export function roomPreviewFor(msg: {
+  e2ee?: number;
   type?: string;
   content?: string;
   fileName?: string;
@@ -780,6 +807,8 @@ export function roomPreviewFor(msg: {
   // secret room's does: the chat list is visible on a lock screen.
   vanishUntil?: number;
 }): string {
+  // An encrypted row has no text the server could preview.
+  if (isE2eeRow(msg)) return E2EE_ROOM_PREVIEW;
   if (msg.vanishUntil !== undefined) return VANISH_PREVIEW;
   const type = msg.type ?? "text";
   // Masked BEFORE the slice: span offsets index the whole `content`.
@@ -1444,6 +1473,13 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
     );
   const guardedKind = postKindOf(msgType);
 
+  // An end-to-end encrypted room takes no plaintext from a person. Before the
+  // filter below, which may file a moderator card: a refused write leaves no
+  // trace. See ERR_E2EE_PLAINTEXT.
+  if (room?.e2ee === 1 && !E2EE_PLAINTEXT_TYPES.has(msgType)) {
+    throw new Error(ERR_E2EE_PLAINTEXT);
+  }
+
   // The objectionable-text filter: masks, refuses, or files a moderator card.
   // After the guard (so a message that could never be sent is never scanned)
   // and before anything is written. Game moves are machine text.
@@ -1482,7 +1518,7 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
   if (replyToId) {
     const parent = await ctx.db.get(replyToId);
     if (parent && parent.roomId.toString() === roomId.toString()) {
-      const parentContent = parent.content ?? "";
+      const parentContent = plainContentOf(parent);
       // Quoting a view-once photo must not re-publish it. The preview is a
       // permanent, un-burnable copy of the parent, so carrying the parent's
       // `mediaStorageId` here would hand every reader the storage id the
@@ -2455,7 +2491,7 @@ export const deleteMessage = mutation({
  * hides its Edit row from the same window (via `messages.now`, skew-corrected)
  * but that is presentation — a device whose clock runs fast could otherwise
  * offer an edit this mutation must then be trusted to refuse. */
-const EDIT_WINDOW_MS = 15 * 60 * 1000;
+export const EDIT_WINDOW_MS = 15 * 60 * 1000;
 
 export const editMessage = mutation({
   args: {
@@ -2499,6 +2535,9 @@ export const editMessage = mutation({
     const msgType = msg.type ?? "text";
     if (msgType !== "text" && msgType !== "url") throw new Error("NOT_AUTHORIZED");
     if (msg.viewOnce === true) throw new Error("NOT_AUTHORIZED");
+    // Ciphertext rows are edited with `e2eeSend.editEncrypted`; this path
+    // carries plaintext, which an encrypted room no longer accepts.
+    if (isE2eeRow(msg)) throw new Error(ERR_E2EE_PLAINTEXT);
 
     // The composer refuses an empty send, so an empty edit can only be a bug
     // or a forged call. "Edit to nothing" is deleteMessage with extra steps,
@@ -2512,6 +2551,7 @@ export const editMessage = mutation({
     // A room being deleted takes no rewrites (tombstoned counts as gone).
     const room = await getLiveRoom(ctx, msg.roomId);
     if (!room) throw new Error("ROOM_NOT_FOUND");
+    if (room.e2ee === 1) throw new Error(ERR_E2EE_PLAINTEXT);
     // An edit is a post of text, and a room that no longer takes text (a room
     // made read-only after the message was sent) takes no rewrites either.
     await assertRoomAllows(ctx, room, userId, { kinds: ["text"] });
@@ -2778,6 +2818,10 @@ export const forwardToRoom = mutation({
       userId,
       { ...batchNeeds, actions: ["forwardIn"] }
     );
+    // A forward writes plaintext copies. An encrypted target takes only what the
+    // client decrypted and re-encrypted itself (`e2eeSend.sendEncrypted`, the
+    // blob and its key reused).
+    if (targetRoom?.e2ee === 1) throw new Error(ERR_E2EE_PLAINTEXT);
 
     let forwarded = 0;
     let refused = 0;
@@ -2804,6 +2848,11 @@ export const forwardToRoom = mutation({
         continue;
       }
       if (msg.viewOnce === true) {
+        refused++;
+        continue;
+      }
+      // Nothing to copy: the server holds no plaintext of an encrypted row.
+      if (isE2eeRow(msg)) {
         refused++;
         continue;
       }
@@ -3115,10 +3164,14 @@ export const list = query({
     // very nearly the app's receive latency. It used to be one indexed read
     // per message returned; it is now one range scan plus a read per message
     // somebody actually reacted to.
+    const reader = readerFor(ctx);
     const enriched = await Promise.all(
       msgs.map(async (msg) => {
         const reactions = await reactionsFor(ctx, msg);
-        const safe = await sanitizeViewOnce(ctx, msg, viewerUserId);
+        const safe = await shapeForReader(
+          await sanitizeViewOnce(ctx, msg, viewerUserId),
+          reader,
+        );
         return { ...safe, reactions };
       })
     );
@@ -3147,10 +3200,14 @@ export const listBefore = query({
 
     // Mirrors the no-user-doc-read pattern from `list` above — see comment
     // there for why we never enrich with users in a reactive query.
+    const reader = readerFor(ctx);
     const enriched = await Promise.all(
       msgs.map(async (msg) => {
         const reactions = await reactionsFor(ctx, msg);
-        const safe = await sanitizeViewOnce(ctx, msg, viewerUserId);
+        const safe = await shapeForReader(
+          await sanitizeViewOnce(ctx, msg, viewerUserId),
+          reader,
+        );
         return { ...safe, reactions };
       })
     );
@@ -3181,10 +3238,14 @@ export const listAfter = query({
     );
 
     // Mirrors the no-user-doc-read pattern from `list` above.
+    const reader = readerFor(ctx);
     return await Promise.all(
       msgs.map(async (msg) => {
         const reactions = await reactionsFor(ctx, msg);
-        const safe = await sanitizeViewOnce(ctx, msg, viewerUserId);
+        const safe = await shapeForReader(
+          await sanitizeViewOnce(ctx, msg, viewerUserId),
+          reader,
+        );
         return { ...safe, reactions };
       })
     );
@@ -3254,10 +3315,14 @@ export const listAround = query({
     );
 
     // Reactions only. Do NOT read `users` here — same reason as `list`.
+    const reader = readerFor(ctx);
     const enriched = await Promise.all(
       collected.map(async (msg) => {
         const reactions = await reactionsFor(ctx, msg);
-        const safe = await sanitizeViewOnce(ctx, msg, viewerUserId);
+        const safe = await shapeForReader(
+          await sanitizeViewOnce(ctx, msg, viewerUserId),
+          reader,
+        );
         return { ...safe, reactions };
       })
     );
@@ -3353,10 +3418,14 @@ export const getThreadPage = query({
     }
 
     // Reactions only. Do NOT read `users` here — same reason as `list`.
+    const reader = readerFor(ctx);
     const enriched = await Promise.all(
       collected.map(async (msg) => {
         const reactions = await reactionsFor(ctx, msg);
-        const safe = await sanitizeViewOnce(ctx, msg, viewerUserId);
+        const safe = await shapeForReader(
+          await sanitizeViewOnce(ctx, msg, viewerUserId),
+          reader,
+        );
         return { ...safe, reactions };
       })
     );

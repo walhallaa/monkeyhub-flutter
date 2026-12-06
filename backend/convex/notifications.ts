@@ -5,6 +5,7 @@ import { lensFor } from "./visibility";
 import { challengePushBody } from "./challengeCopy";
 import { displayName } from "./profileCopyGate";
 import { VANISH_PREVIEW } from "./vanishCore";
+import { e2eeAlertData } from "./push";
 
 // What each kind of event says on a lock screen.
 //
@@ -200,6 +201,18 @@ export const sendMessagePush = internalAction({
      * thumbnail, no seed. A lock-screen banner is a screenshot nobody can block.
      */
     vanishing: v.optional(v.boolean()),
+    /**
+     * The message is ciphertext (`e2eeSend.sendEncrypted`). `ct` is its base64,
+     * present only when it is small enough for a sealed envelope. The body is
+     * the generic "New message"; see `push.e2eeSpecFor`.
+     */
+    e2ee: v.optional(
+      v.object({
+        mlsGroupId: v.id("mlsGroups"),
+        epoch: v.number(),
+        ct: v.optional(v.string()),
+      }),
+    ),
   },
   handler: async (
     ctx,
@@ -214,6 +227,7 @@ export const sendMessagePush = internalAction({
       mentionsEveryone,
       burstSince,
       vanishing,
+      e2ee,
     },
   ) => {
     // Cheapest possible guard against the "typed it, sent it, deleted it"
@@ -301,7 +315,10 @@ export const sendMessagePush = internalAction({
     }
 
     const body =
-      vanishing === true
+      e2ee
+        ? // No plaintext exists; `push.e2eeSpecFor` localizes this per device.
+          "New message"
+        : vanishing === true
         ? VANISH_PREVIEW
         : type === "text"
         ? content
@@ -497,6 +514,9 @@ export const sendMessagePush = internalAction({
       perUser,
       burstSince,
       ...(vanishing === true ? { privatePreview: true } : {}),
+      ...(e2ee
+        ? { e2ee: e2eeAlertData({ ...e2ee, mlsGroupId: e2ee.mlsGroupId.toString() }) }
+        : {}),
     });
 
     await syncBadgeOnly();
@@ -681,7 +701,9 @@ export const _reactionPushPlan = internalQuery({
  * the banner is a lock screen.
  */
 function reactionQuote(msg: any): { text: string; kind: string | null } {
-  const text = typeof msg.content === "string" ? msg.content.trim() : "";
+  // An encrypted row has no text to quote; the push falls back to the bare
+  // "reacted to your message" line (or the kind, for media).
+  const text = msg.e2ee !== 1 && typeof msg.content === "string" ? msg.content.trim() : "";
   switch (msg.type) {
     case "text":
     case "url":

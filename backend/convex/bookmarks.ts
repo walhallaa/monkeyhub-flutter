@@ -1,6 +1,7 @@
 import { mutation, query } from "./functions";
 import { v } from "convex/values";
 import { sanitizeViewOnce } from "./messages";
+import { readerFor, shapeForReader } from "./e2eeRead";
 
 /**
  * Per-reader message bookmarks — "SAVE" in the bubble menu, "Saved messages" in
@@ -161,6 +162,7 @@ export const listForRoom = query({
       )
       .take(MAX_BOOKMARKS_PER_ROOM);
 
+    const reader = readerFor(ctx);
     const resolved = await Promise.all(
       rows.map(async (row) => {
         const msg = await ctx.db.get(row.messageId);
@@ -172,7 +174,7 @@ export const listForRoom = query({
         // without it this becomes a read path that hands out a view-once
         // mediaStorageId. A burned view-once message keeps its row and its
         // ghost bubble, so this is a live case rather than a theoretical one.
-        const safe = await sanitizeViewOnce(ctx, msg, userId);
+        const safe = await shapeForReader(await sanitizeViewOnce(ctx, msg, userId), reader);
         return { savedAt: row.savedAt, message: safe };
       })
     );

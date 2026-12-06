@@ -1,4 +1,5 @@
 import { internalMutation } from "./dbHooks";
+import { E2EE_NO_CONTENT } from "./e2eeRead";
 import { internal } from "./_generated/api";
 import { mutation, query } from "./functions";
 import { internalQuery } from "./_generated/server";
@@ -621,10 +622,10 @@ export const roomTail = internalQuery({
         handles.set(key, (await ctx.db.get(m.userId))?.username ?? "?");
       }
       const at = new Date(m.createdAt).toISOString().slice(0, 16).replace("T", " ");
-      const media = m.mediaStorageId ? await ctx.storage.getUrl(m.mediaStorageId) : null;
+      const media = m.mediaStorageId && m.e2ee !== 1 ? await ctx.storage.getUrl(m.mediaStorageId) : null;
       const parts = [
         `${at} @${handles.get(key)} [${m.type ?? "text"}]`,
-        m.content,
+        m.e2ee === 1 ? E2EE_NO_CONTENT : m.content,
         m.fileName ? `(${m.fileName})` : "",
         media ?? "",
       ];
@@ -773,10 +774,11 @@ export const caseFile = internalQuery({
           at: m.createdAt,
           by: await handleOf(m.userId),
           type: m.type ?? "text",
-          content: m.content,
+          content: m.e2ee === 1 ? E2EE_NO_CONTENT : m.content,
           fileName: m.fileName ?? null,
           mimeType: m.mimeType ?? null,
-          url: await url(m.mediaStorageId),
+          // An encrypted blob is useless to a reviewer; do not hand out its URL.
+          url: m.e2ee === 1 ? null : await url(m.mediaStorageId),
         });
       }
       const isDm = typeof room.name === "string" && room.name.startsWith("dm:");

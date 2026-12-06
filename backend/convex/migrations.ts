@@ -182,6 +182,9 @@ export const backfillRoomContent = internalMutation({
 
     for (const msg of page.page) {
       totalScanned++;
+      // Encrypted rows carry client-declared `hasLink` and an empty `content`:
+      // re-deriving from `content` would clear the flag. Leave them as sent.
+      if (msg.e2ee === 1) continue;
 
       const bucket = galleryBucketFor(
         msg.type ?? "text",

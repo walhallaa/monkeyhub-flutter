@@ -1,4 +1,5 @@
 import { internal } from "./_generated/api";
+import { E2EE_NO_CONTENT } from "./e2eeRead";
 import { attachShared } from "./fileShare";
 import {
   ERR_SYSTEM_ACCOUNT,
@@ -149,6 +150,8 @@ function describeRoom(room: any): string {
 function describeMessage(m: any, max = EXCERPT_CHARS): string {
   const type = m.type ?? "text";
   if (m.viewOnce === true) return "[view-once media, not included]";
+  // Ciphertext: the server holds no words to quote (docs/design/e2ee.html 15).
+  if (m.e2ee === 1) return E2EE_NO_CONTENT;
   const caption = excerpt(m.content, max);
   const tag: Record<string, string> = {
     image: "[photo]",
@@ -583,11 +586,14 @@ export async function fileContentReport(
   if (targetType === "message" && message) {
     snap = await snapshotContent(ctx, "message", {
       authorId: message.userId,
-      text: message.content,
+      // An encrypted row has no text to freeze; the snapshot says so rather
+      // than holding an empty string a moderator might read as "blank".
+      text: message.e2ee === 1 ? E2EE_NO_CONTENT : message.content,
       type: message.type ?? "text",
       at: message.createdAt,
       media:
         message.viewOnce !== true &&
+        message.e2ee !== 1 &&
         message.mediaStorageId &&
         EVIDENCE_MEDIA_TYPES.has(message.type ?? "text")
           ? message

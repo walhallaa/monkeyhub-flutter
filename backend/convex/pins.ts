@@ -1,6 +1,7 @@
 import { mutation, query } from "./functions";
 import { v } from "convex/values";
 import { sanitizeViewOnce } from "./messages";
+import { readerFor, shapeForReader } from "./e2eeRead";
 import { assertRoomAllowsById } from "./roomPolicy";
 import { canReadRoom } from "./roomAccess";
 
@@ -142,6 +143,7 @@ export const listForRoom = query({
       .withIndex("by_room_message", (q) => q.eq("roomId", roomId))
       .take(MAX_PINS_PER_ROOM);
 
+    const reader = readerFor(ctx);
     const resolved = await Promise.all(
       rows.map(async (row) => {
         const msg = await ctx.db.get(row.messageId);
@@ -151,7 +153,10 @@ export const listForRoom = query({
         if (!msg) return null;
         // Mandatory, not optional. Without it this becomes the one read path
         // that hands out a view-once mediaStorageId.
-        const safe = await sanitizeViewOnce(ctx, msg, viewerUserId);
+        const safe = await shapeForReader(
+          await sanitizeViewOnce(ctx, msg, viewerUserId),
+          reader,
+        );
         return {
           pinnedAt: row.pinnedAt,
           pinnedBy: row.userId,

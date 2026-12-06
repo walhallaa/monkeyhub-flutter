@@ -122,6 +122,16 @@ export type AlertSpec = {
    * ChatNotifications.kt): a line read elsewhere is not a line left unheard.
    */
   quiet?: boolean;
+  /**
+   * The push announces a message of an end-to-end encrypted room: the server
+   * has no text, so every device gets a generic localized "New message"
+   * (never content, never the `plain` seed). `data` is merged into the
+   * envelope's inner payload ONLY for a device that has a push key, so the
+   * extension can MLS-decrypt (`ct`, `mlsGroupId`, `epoch`, `e2ee`, or `fetch`
+   * when the ct did not fit). Devices without a key never see it. See
+   * `e2eeSpecFor`, `apnsWireFor`, `fcmWireFor`.
+   */
+  e2ee?: { data: Record<string, string> };
 };
 
 /**
@@ -168,6 +178,41 @@ const SEALED_FALLBACK: Record<string, { message: string; other: string }> = {
   ko: { message: "새 메시지", other: "새 알림" },
   zh: { message: "新消息", other: "新通知" },
 };
+
+/**
+ * [spec] as one device may see it. For an E2EE message the body is the
+ * generic "New message" in the DEVICE's language and `content`/`plain` are
+ * gone, whatever the sender's plaintext path put there; every other spec is
+ * returned as is. Idempotent (a retry runs it again), and applied in
+ * `alertToDevice` so no transport can skip it.
+ */
+export function e2eeSpecFor(spec: AlertSpec, d: Pick<AlertDevice, "locale">): AlertSpec {
+  if (!spec.e2ee) return spec;
+  const generic = sealedFallbackFor(d.locale, "message");
+  const { content: _c, plain: _p, ...data } = spec.data;
+  return { ...spec, body: generic, data: { ...data, content: generic } };
+}
+
+/**
+ * The sealed-only keys of an E2EE message push: what the extension needs to
+ * MLS-decrypt (`ct`, base64) or, when the ciphertext did not fit an envelope,
+ * `fetch: "1"` to read the row instead. Built here so `sendMessagePush` and the
+ * tests share one definition of the wire keys.
+ */
+export function e2eeAlertData(e2ee: {
+  mlsGroupId: string;
+  epoch: number;
+  ct?: string;
+}): NonNullable<AlertSpec["e2ee"]> {
+  return {
+    data: {
+      e2ee: "1",
+      mlsGroupId: e2ee.mlsGroupId,
+      epoch: String(e2ee.epoch),
+      ...(e2ee.ct !== undefined ? { ct: e2ee.ct } : { fetch: "1" }),
+    },
+  };
+}
 
 export function sealedFallbackFor(
   tag: string | undefined,
@@ -570,6 +615,8 @@ export const sendAlert = internalAction({
     privatePreview: v.optional(v.boolean()),
     /** Android notification channel; see `AlertSpec.channelId`. */
     channelId: v.optional(v.string()),
+    /** An E2EE message: see `AlertSpec.e2ee`. */
+    e2ee: v.optional(v.object({ data: v.record(v.string(), v.string()) })),
   },
   returns: v.null(),
   handler: async (ctx, a) => {
@@ -622,6 +669,7 @@ export const sendAlert = internalAction({
           collapseId: a.collapseId,
           ...(t.secretRoom || a.privatePreview ? { secretRoom: true } : {}),
           ...(a.channelId ? { channelId: a.channelId } : {}),
+          ...(a.e2ee ? { e2ee: a.e2ee } : {}),
         };
         // The delivery proof this recipient's phone posts back on arrival —
         // the second tick without the app having to be opened. Per recipient
@@ -751,7 +799,7 @@ export async function apnsWireFor(
   const plain = buildApnsBody(spec);
   const key = decodePushKey(d.pushKey);
   if (!key) return { body: plain, collapseId: spec.collapseId };
-  const sealed = await sealApnsBody(plain, key, {
+  const sealed = await sealApnsBody({ ...plain, ...(spec.e2ee?.data ?? {}) }, key, {
     fallbackBody: sealedFallbackFor(d.locale, spec.kind),
     threadId: spec.threadId,
     collapseId: spec.collapseId,
@@ -771,7 +819,11 @@ export async function fcmWireFor(
   const silent = spec.kind === "dismiss";
   return {
     ...msg,
-    data: await sealFcmData(msg.data as Record<string, string>, key, silent),
+    data: await sealFcmData(
+      { ...(msg.data as Record<string, string>), ...(spec.e2ee?.data ?? {}) },
+      key,
+      silent,
+    ),
   };
 }
 
@@ -786,9 +838,10 @@ async function alertToDevice(
   ctx: any,
   userId: Id<"users">,
   d: AlertDevice,
-  spec: AlertSpec,
+  specIn: AlertSpec,
   opts: { isRetry?: boolean } = {},
 ): Promise<void> {
+  const spec = e2eeSpecFor(specIn, d);
   let scheduledRetry = false;
   const scheduleRetry = async () => {
     if (opts.isRetry || scheduledRetry) return;

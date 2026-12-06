@@ -1,6 +1,7 @@
 import { query } from "./functions";
 import { v } from "convex/values";
 import { countsRow } from "./contentCountsCore";
+import { isE2eeRow, readerFor } from "./e2eeRead";
 
 /**
  * The room's shared-content browser: everything a room has ever sent, split
@@ -47,6 +48,21 @@ const COUNT_CAP = 99;
 
 /** The buckets `messages.galleryBucket` can hold. */
 const BUCKETS = ["media", "file", "voice"] as const;
+
+/**
+ * An encrypted row's tile or link lives inside `ct`, so a build that cannot
+ * decrypt has nothing to draw for it: it is left out of the page (an old build
+ * would draw a broken tile from the encrypted blob). `hasMore` still comes from
+ * the raw page, so scrolling is unaffected. A caller that can decrypt gets the
+ * row as stored. Plaintext rows never touch the reader, so this costs nothing
+ * for a room with no ciphertext.
+ */
+async function visibleToReader(ctx: any, rows: any[]): Promise<any[]> {
+  if (!rows.some(isE2eeRow)) return rows;
+  const reader = readerFor(ctx);
+  if (await reader.canDecrypt()) return rows;
+  return rows.filter((m) => !isE2eeRow(m));
+}
 
 async function assertMember(ctx: any, roomId: any, userId: any) {
   const membership = await ctx.db
@@ -99,7 +115,7 @@ export const listBucket = query({
       .take(take + 1);
 
     const hasMore = rows.length > take;
-    return { items: rows.slice(0, take), hasMore };
+    return { items: await visibleToReader(ctx, rows.slice(0, take)), hasMore };
   },
 });
 
@@ -140,7 +156,7 @@ export const listLinks = query({
       .take(take + 1);
 
     const hasMore = rows.length > take;
-    return { items: rows.slice(0, take), hasMore };
+    return { items: await visibleToReader(ctx, rows.slice(0, take)), hasMore };
   },
 });
 

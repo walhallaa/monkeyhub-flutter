@@ -422,6 +422,16 @@ export default defineSchema({
     // patch that assigns the seq (`roomStateCore.prepareMessageInsert`).
     lastEveryoneSeq: v.optional(v.number()),
     lastEveryoneBy: v.optional(v.id("users")),
+    // End-to-end encryption state (docs/design/e2ee.html 18, decision 2026-12-06).
+    // 1 once every live device of every member holds keys and the room's MLS
+    // group exists (`e2eeRooms.upgradeRoom` flips it atomically). Never goes
+    // back to plaintext. From then on `messages.send` refuses plaintext and
+    // the room takes only `messages.e2ee` rows plus the closed server-row
+    // allowlist. Absent on every room written before it existed; an old build
+    // ignores it and sees "update to read" placeholders instead of ct rows.
+    e2ee: v.optional(v.literal(1)),
+    // When the room turned encrypted, for the transcript's "encryption on" line.
+    e2eeAt: v.optional(v.number()),
   })
     .index("by_name", ["name"])
     .index("by_last_activity", ["lastMessageTime"])

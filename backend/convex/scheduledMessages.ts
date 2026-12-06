@@ -2,7 +2,7 @@ import { internalMutation } from "./dbHooks";
 import { mutation, query } from "./functions";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
-import { guardOutgoing, permissionsFor, sendCore } from "./messages";
+import { ERR_E2EE_PLAINTEXT, guardOutgoing, permissionsFor, sendCore } from "./messages";
 import { attachFile, claimUpload, releaseRowFiles } from "./files";
 import { Budget, isTombstoned, tuning } from "./deletionCore";
 
@@ -308,13 +308,18 @@ export const schedule = mutation({
     // learn the room self-destructs. A photo asks for the media grant exactly
     // as a live photo send would; asking `permissionsFor` rather than writing
     // the pair by hand keeps the two from drifting.
-    const { expiresAt } = await guardOutgoing(
+    const { expiresAt, room: targetRoom } = await guardOutgoing(
       ctx,
       roomId,
       userId,
       permissionsFor(type ?? "text", mediaStorageId !== undefined)
     );
     if (expiresAt !== undefined) throw new Error("SCHEDULE_NOT_IN_EPHEMERAL");
+    // A staged message is plaintext; an encrypted room takes none (scheduled
+    // ciphertext is phase 2, docs/design/e2ee.html 9). A room that turns
+    // encrypted AFTER staging fails at release with the same code, stored on
+    // the row by `releaseRow`.
+    if (targetRoom?.e2ee === 1) throw new Error(ERR_E2EE_PLAINTEXT);
 
     // Per-room cap from the rows already in hand; per-user cap needs its own
     // read, and only when the room count did not already settle it.

@@ -807,6 +807,7 @@ export const getMemberIds = internalQuery({
       // A spoiler photo is not seeded either: a stub bubble built from the
       // push knows nothing of the blur, and would have to grow one on arrival.
       plain =
+        msg.e2ee !== 1 &&
         !msg.formatting?.length &&
         !msg.mentions?.length &&
         !msg.replyToId &&
