@@ -771,8 +771,12 @@ next to the APNs round trip.</p>
 <tr><td><b>3 Long tail</b></td><td>Encrypted reactions, polls/checklists/events, live location, room names/avatars/descriptions and renames, moments/comments, key transparency log, local search</td><td>-</td><td>3 wk</td></tr>
 <tr><td><b>4 Beyond</b></td><td>Encrypted profiles; PQ by default if not already; app lock; opt-in plaintext-history purge; an <b>external crypto audit</b> before any public "more private than X" claim</td><td>-</td><td>open</td></tr>
 </table></div>
-<p>Backend first, then the app, every phase (handbook). While testers-only, breaking old builds is fine; each cutover
-has a minimum version and a removal step (R19).</p>
+<p>Backend first, then the app, every phase (handbook). <b>No phase may break a build in the field</b> (decision
+2026-12-06; the app is live in the stores): no forced minimum version. A room turns E2EE only once every live
+device of every member has registered keys (§8.3); until then it stays plaintext exactly as today. A build without
+E2EE that meets an E2EE row later (an old version signed in afterwards) receives a readable "update to read this"
+line in <code>content</code> from the server, never an empty or broken row. Plaintext writer removal (R19) waits
+until old builds have aged out on their own.</p>
 
 <h2 id="bar">19. The bar: how this compares</h2>
 <p>From public documentation as of mid-2026; re-check every cell before any marketing use.</p>
@@ -865,6 +869,11 @@ huddle and Jungle Fist.</li>
 <li><b>2026-12-05</b> Friend requests get a pre-room MLS group adopted on accept: no plaintext prefix in any DM.</li>
 <li><b>2026-12-05</b> <code>mh_crypto</code> goes into the existing convex_flutter Rust crate (no workspace exists).</li>
 <li><b>2026-12-05</b> R2 is out of scope; E2EE makes storage location privacy-neutral.</li>
+<li><b>2026-12-06</b> Never break builds in the field: no forced minimum versions in any phase. Rooms go E2EE only
+when every member device has keys; old builds get an "update to read" placeholder for E2EE rows (§18).</li>
+<li><b>2026-12-06</b> Bench (M-series Mac, release): text enc/dec ~250 µs, 50-member commit 8.4 ms, media 40/135 MB/s
+enc/dec. With <code>--cfg aes_armv8 --cfg polyval_armv8</code>: text ~145 µs, media decrypt 1.5 GB/s, streaming
+encrypt 790 MB/s. Remaining gaps (per-op transaction + group reload, SHA-256 on one-shot media) are phase 0d work.</li>
 <li><b>2026-12-05</b> PQ gate result: openmls 0.9.2 + openmls_rust_crypto 0.6.0 run the hybrid
 <code>MLS_128_MLKEM768X25519_AES128GCM_SHA256_Ed25519</code> (0x004F) end to end, but only behind the
 <code>draft-ietf-mls-pq-ciphersuites</code> feature with a provisional code point. New groups therefore start classic
