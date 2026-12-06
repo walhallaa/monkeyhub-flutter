@@ -76,6 +76,8 @@ pub struct E2eeCommit {
     pub commit: Vec<u8>,
     pub welcome: Option<Vec<u8>>,
     pub epoch_before: i64,
+    /// GroupInfo for the epoch this PENDING commit creates (post it, then merge or discard).
+    pub group_info: Option<Vec<u8>>,
 }
 
 #[derive(Clone, Debug)]
@@ -180,7 +182,7 @@ fn member(x: eng::MemberInfo) -> E2eeMember {
 }
 
 fn commit_out(x: eng::CommitOut) -> E2eeCommit {
-    E2eeCommit { commit: x.commit, welcome: x.welcome, epoch_before: n(x.epoch_before) }
+    E2eeCommit { commit: x.commit, welcome: x.welcome, epoch_before: n(x.epoch_before), group_info: x.group_info }
 }
 
 fn kp_out(x: eng::KeyPackageOut) -> E2eeKeyPackage {
@@ -317,6 +319,12 @@ impl E2eeEngine {
 
     pub fn remove_members(&self, group_id: Vec<u8>, leaf_indices: Vec<u32>) -> Result<E2eeCommit> {
         Ok(commit_out(m(self.inner.remove_members(group_id, leaf_indices))?))
+    }
+
+    /// ONE commit removing `leaf_indices` and adding `key_packages` (either may be empty, not both).
+    /// Pending; the welcome (if any) is one message for every added device.
+    pub fn change_members(&self, group_id: Vec<u8>, leaf_indices: Vec<u32>, key_packages: Vec<Vec<u8>>, pinned: Vec<E2eePinnedAsk>) -> Result<E2eeCommit> {
+        Ok(commit_out(m(self.inner.change_members(group_id, leaf_indices, key_packages, pins(pinned)))?))
     }
 
     pub fn self_update(&self, group_id: Vec<u8>) -> Result<E2eeCommit> {

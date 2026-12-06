@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 999393700;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 815791557;
 
 // Section: executor
 
@@ -410,6 +410,67 @@ fn wire__crate__api_e2ee__E2EeEngine_add_members_impl(
                         let output_ok = crate::api_e2ee::E2eeEngine::add_members(
                             &*api_that_guard,
                             api_group_id,
+                            api_key_packages,
+                            api_pinned,
+                        )?;
+                        Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api_e2ee__E2EeEngine_change_members_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "E2EeEngine_change_members",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<E2eeEngine>,
+            >>::sse_decode(&mut deserializer);
+            let api_group_id = <Vec<u8>>::sse_decode(&mut deserializer);
+            let api_leaf_indices = <Vec<u32>>::sse_decode(&mut deserializer);
+            let api_key_packages = <Vec<Vec<u8>>>::sse_decode(&mut deserializer);
+            let api_pinned = <Vec<crate::api_e2ee::E2eePinnedAsk>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let mut api_that_guard = None;
+                        let decode_indices_ =
+                            flutter_rust_bridge::for_generated::lockable_compute_decode_order(
+                                vec![flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                    &api_that, 0, false,
+                                )],
+                            );
+                        for i in decode_indices_ {
+                            match i {
+                                0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                                _ => unreachable!(),
+                            }
+                        }
+                        let api_that_guard = api_that_guard.unwrap();
+                        let output_ok = crate::api_e2ee::E2eeEngine::change_members(
+                            &*api_that_guard,
+                            api_group_id,
+                            api_leaf_indices,
                             api_key_packages,
                             api_pinned,
                         )?;
@@ -4321,10 +4382,12 @@ impl SseDecode for crate::api_e2ee::E2eeCommit {
         let mut var_commit = <Vec<u8>>::sse_decode(deserializer);
         let mut var_welcome = <Option<Vec<u8>>>::sse_decode(deserializer);
         let mut var_epochBefore = <i64>::sse_decode(deserializer);
+        let mut var_groupInfo = <Option<Vec<u8>>>::sse_decode(deserializer);
         return crate::api_e2ee::E2eeCommit {
             commit: var_commit,
             welcome: var_welcome,
             epoch_before: var_epochBefore,
+            group_info: var_groupInfo,
         };
     }
 }
@@ -4827,208 +4890,211 @@ fn pde_ffi_dispatcher_primary_impl(
         5 => wire__crate__CallbackSubscriber_on_error_impl(port, ptr, rust_vec_len, data_len),
         6 => wire__crate__CallbackSubscriber_on_update_impl(port, ptr, rust_vec_len, data_len),
         7 => wire__crate__api_e2ee__E2EeEngine_add_members_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api_e2ee__E2EeEngine_create_group_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api_e2ee__E2EeEngine_decrypt_impl(port, ptr, rust_vec_len, data_len),
-        10 => {
+        8 => {
+            wire__crate__api_e2ee__E2EeEngine_change_members_impl(port, ptr, rust_vec_len, data_len)
+        }
+        9 => wire__crate__api_e2ee__E2EeEngine_create_group_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api_e2ee__E2EeEngine_decrypt_impl(port, ptr, rust_vec_len, data_len),
+        11 => {
             wire__crate__api_e2ee__E2EeEngine_decrypt_batch_impl(port, ptr, rust_vec_len, data_len)
         }
-        11 => {
+        12 => {
             wire__crate__api_e2ee__E2EeEngine_delete_group_impl(port, ptr, rust_vec_len, data_len)
         }
-        12 => wire__crate__api_e2ee__E2EeEngine_device_keys_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api_e2ee__E2EeEngine_discard_pending_commit_impl(
+        13 => wire__crate__api_e2ee__E2EeEngine_device_keys_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api_e2ee__E2EeEngine_discard_pending_commit_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        14 => wire__crate__api_e2ee__E2EeEngine_encrypt_impl(port, ptr, rust_vec_len, data_len),
-        15 => {
+        15 => wire__crate__api_e2ee__E2EeEngine_encrypt_impl(port, ptr, rust_vec_len, data_len),
+        16 => {
             wire__crate__api_e2ee__E2EeEngine_encrypt_batch_impl(port, ptr, rust_vec_len, data_len)
         }
-        16 => wire__crate__api_e2ee__E2EeEngine_ensure_device_keys_impl(
+        17 => wire__crate__api_e2ee__E2EeEngine_ensure_device_keys_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        17 => wire__crate__api_e2ee__E2EeEngine_export_ask_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api_e2ee__E2EeEngine_export_group_info_impl(
+        18 => wire__crate__api_e2ee__E2EeEngine_export_ask_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api_e2ee__E2EeEngine_export_group_info_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        19 => wire__crate__api_e2ee__E2EeEngine_export_history_key_impl(
+        20 => wire__crate__api_e2ee__E2EeEngine_export_history_key_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        20 => {
+        21 => {
             wire__crate__api_e2ee__E2EeEngine_external_join_impl(port, ptr, rust_vec_len, data_len)
         }
-        21 => wire__crate__api_e2ee__E2EeEngine_generate_key_packages_impl(
+        22 => wire__crate__api_e2ee__E2EeEngine_generate_key_packages_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        22 => wire__crate__api_e2ee__E2EeEngine_generate_last_resort_key_package_impl(
+        23 => wire__crate__api_e2ee__E2EeEngine_generate_last_resort_key_package_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        23 => wire__crate__api_e2ee__E2EeEngine_group_epoch_impl(port, ptr, rust_vec_len, data_len),
-        24 => {
+        24 => wire__crate__api_e2ee__E2EeEngine_group_epoch_impl(port, ptr, rust_vec_len, data_len),
+        25 => {
             wire__crate__api_e2ee__E2EeEngine_group_exists_impl(port, ptr, rust_vec_len, data_len)
         }
-        25 => {
+        26 => {
             wire__crate__api_e2ee__E2EeEngine_group_members_impl(port, ptr, rust_vec_len, data_len)
         }
-        26 => wire__crate__api_e2ee__E2EeEngine_install_credential_impl(
+        27 => wire__crate__api_e2ee__E2EeEngine_install_credential_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        27 => wire__crate__api_e2ee__E2EeEngine_issue_own_credential_impl(
+        28 => wire__crate__api_e2ee__E2EeEngine_issue_own_credential_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        28 => wire__crate__api_e2ee__E2EeEngine_list_groups_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api_e2ee__E2EeEngine_merge_pending_commit_impl(
+        29 => wire__crate__api_e2ee__E2EeEngine_list_groups_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api_e2ee__E2EeEngine_merge_pending_commit_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        30 => wire__crate__api_e2ee__E2EeEngine_meta_get_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api_e2ee__E2EeEngine_meta_put_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api_e2ee__E2EeEngine_open_impl(port, ptr, rust_vec_len, data_len),
-        33 => {
+        31 => wire__crate__api_e2ee__E2EeEngine_meta_get_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api_e2ee__E2EeEngine_meta_put_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api_e2ee__E2EeEngine_open_impl(port, ptr, rust_vec_len, data_len),
+        34 => {
             wire__crate__api_e2ee__E2EeEngine_open_in_memory_impl(port, ptr, rust_vec_len, data_len)
         }
-        34 => wire__crate__api_e2ee__E2EeEngine_open_signal_impl(port, ptr, rust_vec_len, data_len),
-        35 => {
+        35 => wire__crate__api_e2ee__E2EeEngine_open_signal_impl(port, ptr, rust_vec_len, data_len),
+        36 => {
             wire__crate__api_e2ee__E2EeEngine_own_credential_impl(port, ptr, rust_vec_len, data_len)
         }
-        36 => {
+        37 => {
             wire__crate__api_e2ee__E2EeEngine_process_commit_impl(port, ptr, rust_vec_len, data_len)
         }
-        37 => wire__crate__api_e2ee__E2EeEngine_process_welcome_impl(
+        38 => wire__crate__api_e2ee__E2EeEngine_process_welcome_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        38 => {
+        39 => {
             wire__crate__api_e2ee__E2EeEngine_remove_members_impl(port, ptr, rust_vec_len, data_len)
         }
-        39 => wire__crate__api_e2ee__E2EeEngine_seal_signal_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api_e2ee__E2EeEngine_self_update_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api_e2ee__E2EeEngine_set_ask_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api_e2ee__E2EeEngine_sign_credential_for_device_impl(
+        40 => wire__crate__api_e2ee__E2EeEngine_seal_signal_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api_e2ee__E2EeEngine_self_update_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api_e2ee__E2EeEngine_set_ask_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api_e2ee__E2EeEngine_sign_credential_for_device_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        43 => wire__crate__MobileConvexClient_action_impl(port, ptr, rust_vec_len, data_len),
-        44 => {
+        44 => wire__crate__MobileConvexClient_action_impl(port, ptr, rust_vec_len, data_len),
+        45 => {
             wire__crate__MobileConvexClient_force_reconnect_impl(port, ptr, rust_vec_len, data_len)
         }
-        45 => wire__crate__MobileConvexClient_mutation_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__MobileConvexClient_on_websocket_state_change_impl(
+        46 => wire__crate__MobileConvexClient_mutation_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__MobileConvexClient_on_websocket_state_change_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        48 => wire__crate__MobileConvexClient_query_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__MobileConvexClient_set_auth_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__MobileConvexClient_set_auth_with_refresh_impl(
+        49 => wire__crate__MobileConvexClient_query_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__MobileConvexClient_set_auth_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__MobileConvexClient_set_auth_with_refresh_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        51 => wire__crate__MobileConvexClient_subscribe_impl(port, ptr, rust_vec_len, data_len),
-        55 => wire__crate__api_e2ee__e2ee_archive_derive_wrap_key_impl(
+        52 => wire__crate__MobileConvexClient_subscribe_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api_e2ee__e2ee_archive_derive_wrap_key_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        56 => {
+        57 => {
             wire__crate__api_e2ee__e2ee_archive_generate_key_impl(port, ptr, rust_vec_len, data_len)
         }
-        57 => wire__crate__api_e2ee__e2ee_archive_personal_data_key_impl(
+        58 => wire__crate__api_e2ee__e2ee_archive_personal_data_key_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        58 => {
+        59 => {
             wire__crate__api_e2ee__e2ee_archive_unwrap_ask_impl(port, ptr, rust_vec_len, data_len)
         }
-        59 => wire__crate__api_e2ee__e2ee_archive_unwrap_history_key_impl(
+        60 => wire__crate__api_e2ee__e2ee_archive_unwrap_history_key_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        60 => {
+        61 => {
             wire__crate__api_e2ee__e2ee_archive_unwrap_key_impl(port, ptr, rust_vec_len, data_len)
         }
-        61 => wire__crate__api_e2ee__e2ee_archive_wrap_ask_impl(port, ptr, rust_vec_len, data_len),
-        62 => wire__crate__api_e2ee__e2ee_archive_wrap_history_key_impl(
+        62 => wire__crate__api_e2ee__e2ee_archive_wrap_ask_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api_e2ee__e2ee_archive_wrap_history_key_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        63 => wire__crate__api_e2ee__e2ee_archive_wrap_key_impl(port, ptr, rust_vec_len, data_len),
-        64 => wire__crate__api_e2ee__e2ee_ask_generate_impl(port, ptr, rust_vec_len, data_len),
-        65 => wire__crate__api_e2ee__e2ee_ask_import_impl(port, ptr, rust_vec_len, data_len),
-        66 => wire__crate__api_e2ee__e2ee_frank_impl(port, ptr, rust_vec_len, data_len),
-        67 => wire__crate__api_e2ee__e2ee_frank_verify_impl(port, ptr, rust_vec_len, data_len),
-        68 => wire__crate__api_e2ee__e2ee_history_open_impl(port, ptr, rust_vec_len, data_len),
-        69 => wire__crate__api_e2ee__e2ee_history_seal_impl(port, ptr, rust_vec_len, data_len),
-        70 => wire__crate__api_e2ee__e2ee_media_decrypt_impl(port, ptr, rust_vec_len, data_len),
-        71 => wire__crate__api_e2ee__e2ee_media_decrypt_segment_impl(
+        64 => wire__crate__api_e2ee__e2ee_archive_wrap_key_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api_e2ee__e2ee_ask_generate_impl(port, ptr, rust_vec_len, data_len),
+        66 => wire__crate__api_e2ee__e2ee_ask_import_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api_e2ee__e2ee_frank_impl(port, ptr, rust_vec_len, data_len),
+        68 => wire__crate__api_e2ee__e2ee_frank_verify_impl(port, ptr, rust_vec_len, data_len),
+        69 => wire__crate__api_e2ee__e2ee_history_open_impl(port, ptr, rust_vec_len, data_len),
+        70 => wire__crate__api_e2ee__e2ee_history_seal_impl(port, ptr, rust_vec_len, data_len),
+        71 => wire__crate__api_e2ee__e2ee_media_decrypt_impl(port, ptr, rust_vec_len, data_len),
+        72 => wire__crate__api_e2ee__e2ee_media_decrypt_segment_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        72 => wire__crate__api_e2ee__e2ee_media_decrypt_segment_trimmed_impl(
+        73 => wire__crate__api_e2ee__e2ee_media_decrypt_segment_trimmed_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        73 => wire__crate__api_e2ee__e2ee_media_encrypt_impl(port, ptr, rust_vec_len, data_len),
-        74 => {
+        74 => wire__crate__api_e2ee__e2ee_media_encrypt_impl(port, ptr, rust_vec_len, data_len),
+        75 => {
             wire__crate__api_e2ee__e2ee_media_generate_key_impl(port, ptr, rust_vec_len, data_len)
         }
-        75 => wire__crate__api_e2ee__e2ee_media_layout_impl(port, ptr, rust_vec_len, data_len),
-        76 => {
+        76 => wire__crate__api_e2ee__e2ee_media_layout_impl(port, ptr, rust_vec_len, data_len),
+        77 => {
             wire__crate__api_e2ee__e2ee_media_segment_range_impl(port, ptr, rust_vec_len, data_len)
         }
-        77 => wire__crate__api_e2ee__e2ee_media_segments_for_plain_range_impl(
+        78 => wire__crate__api_e2ee__e2ee_media_segments_for_plain_range_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        78 => wire__crate__api_e2ee__e2ee_media_sha256_impl(port, ptr, rust_vec_len, data_len),
-        79 => wire__crate__api_e2ee__e2ee_push_collapse_id_impl(port, ptr, rust_vec_len, data_len),
-        80 => wire__crate__api_e2ee__e2ee_push_open_impl(port, ptr, rust_vec_len, data_len),
-        81 => wire__crate__api_e2ee__e2ee_push_thread_id_impl(port, ptr, rust_vec_len, data_len),
+        79 => wire__crate__api_e2ee__e2ee_media_sha256_impl(port, ptr, rust_vec_len, data_len),
+        80 => wire__crate__api_e2ee__e2ee_push_collapse_id_impl(port, ptr, rust_vec_len, data_len),
+        81 => wire__crate__api_e2ee__e2ee_push_open_impl(port, ptr, rust_vec_len, data_len),
+        82 => wire__crate__api_e2ee__e2ee_push_thread_id_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5043,8 +5109,8 @@ fn pde_ffi_dispatcher_sync_impl(
     match func_id {
         1 => wire__crate__AuthHandle_dispose_impl(ptr, rust_vec_len, data_len),
         2 => wire__crate__AuthHandle_is_authenticated_impl(ptr, rust_vec_len, data_len),
-        46 => wire__crate__MobileConvexClient_new_impl(ptr, rust_vec_len, data_len),
-        52 => wire__crate__SubscriptionHandle_cancel_impl(ptr, rust_vec_len, data_len),
+        47 => wire__crate__MobileConvexClient_new_impl(ptr, rust_vec_len, data_len),
+        53 => wire__crate__SubscriptionHandle_cancel_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -5187,6 +5253,7 @@ impl flutter_rust_bridge::IntoDart for crate::api_e2ee::E2eeCommit {
             self.commit.into_into_dart().into_dart(),
             self.welcome.into_into_dart().into_dart(),
             self.epoch_before.into_into_dart().into_dart(),
+            self.group_info.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5764,6 +5831,7 @@ impl SseEncode for crate::api_e2ee::E2eeCommit {
         <Vec<u8>>::sse_encode(self.commit, serializer);
         <Option<Vec<u8>>>::sse_encode(self.welcome, serializer);
         <i64>::sse_encode(self.epoch_before, serializer);
+        <Option<Vec<u8>>>::sse_encode(self.group_info, serializer);
     }
 }
 

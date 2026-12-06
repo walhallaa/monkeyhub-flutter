@@ -64,6 +64,14 @@ pub struct CommitOut {
     pub commit: Vec<u8>,
     pub welcome: Option<Vec<u8>>,
     pub epoch_before: u64,
+    /// Serialized GroupInfo (ratchet tree + external pub) for the epoch this PENDING commit creates, the
+    /// one the server stores for external joins. Lets the caller post commit + GroupInfo first and merge
+    /// only on acceptance (or discard on rejection). `None` only if the group config has no ratchet tree.
+    pub group_info: Option<Vec<u8>>,
+}
+
+fn gi_bytes(gi: Option<openmls::messages::group_info::GroupInfo>) -> Res<Option<Vec<u8>>> {
+    gi.map(|g| MlsMessageOut::from(g).tls_serialize_detached()).transpose().map_err(e("ser"))
 }
 
 #[derive(Clone, Debug)]
@@ -528,11 +536,12 @@ impl MlsEngine {
             let mut g = self.load(p, &group_id)?;
             let kps = key_packages.iter().map(|b| self.parse_kp(p, b, &pins)).collect::<Res<Vec<_>>>()?;
             let before = g.epoch().as_u64();
-            let (commit, welcome, _gi) = g.add_members(p, &signer, &kps).map_err(e("add members"))?;
+            let (commit, welcome, gi) = g.add_members(p, &signer, &kps).map_err(e("add members"))?;
             Ok(CommitOut {
                 commit: commit.tls_serialize_detached().map_err(e("ser"))?,
                 welcome: Some(welcome.tls_serialize_detached().map_err(e("ser"))?),
                 epoch_before: before,
+                group_info: gi_bytes(gi)?,
             })
         })
     }
@@ -543,11 +552,46 @@ impl MlsEngine {
             let mut g = self.load(p, &group_id)?;
             let idx: Vec<LeafNodeIndex> = leaf_indices.iter().map(|i| LeafNodeIndex::new(*i)).collect();
             let before = g.epoch().as_u64();
-            let (commit, welcome, _gi) = g.remove_members(p, &signer, &idx).map_err(e("remove members"))?;
+            let (commit, welcome, gi) = g.remove_members(p, &signer, &idx).map_err(e("remove members"))?;
             Ok(CommitOut {
                 commit: commit.tls_serialize_detached().map_err(e("ser"))?,
                 welcome: welcome.map(|w| w.tls_serialize_detached()).transpose().map_err(e("ser"))?,
                 epoch_before: before,
+                group_info: gi_bytes(gi)?,
+            })
+        })
+    }
+
+    /// ONE commit that removes `leaf_indices` and adds `key_packages` (either list may be empty, not
+    /// both). Group maintenance: drop revoked devices and add new ones in a single epoch step. Removals
+    /// apply before adds, so an add can take a freed leaf index. The commit is pending.
+    pub fn change_members(&self, group_id: Vec<u8>, leaf_indices: Vec<u32>, key_packages: Vec<Vec<u8>>, pins: Vec<PinnedAsk>) -> Res<CommitOut> {
+        if leaf_indices.is_empty() && key_packages.is_empty() {
+            return Err("nothing to change".into());
+        }
+        self.tx(|p| {
+            let (signer, _, _) = self.signer()?;
+            let mut g = self.load(p, &group_id)?;
+            let kps = key_packages.iter().map(|b| self.parse_kp(p, b, &pins)).collect::<Res<Vec<_>>>()?;
+            let idx: Vec<LeafNodeIndex> = leaf_indices.iter().map(|i| LeafNodeIndex::new(*i)).collect();
+            let before = g.epoch().as_u64();
+            let bundle = g
+                .commit_builder()
+                .propose_removals(idx)
+                .propose_adds(kps)
+                .load_psks(p.storage())
+                .map_err(e("change members"))?
+                .build(p.rand(), p.crypto(), &signer, |_| true)
+                .map_err(e("change members"))?
+                .stage_commit(p)
+                .map_err(e("change members"))?;
+            let welcome = bundle.to_welcome_msg().map(|w| w.tls_serialize_detached()).transpose().map_err(e("ser"))?;
+            let (commit, _, gi) = bundle.into_contents();
+            Ok(CommitOut {
+                commit: commit.tls_serialize_detached().map_err(e("ser"))?,
+                welcome,
+                epoch_before: before,
+                group_info: gi_bytes(gi)?,
             })
         })
     }
@@ -559,11 +603,12 @@ impl MlsEngine {
             let mut g = self.load(p, &group_id)?;
             let before = g.epoch().as_u64();
             let b = g.self_update(p, &signer, LeafNodeParameters::default()).map_err(e("self update"))?;
-            let (commit, welcome, _gi) = b.into_contents();
+            let (commit, welcome, gi) = b.into_contents();
             Ok(CommitOut {
                 commit: commit.tls_serialize_detached().map_err(e("ser"))?,
                 welcome: welcome.map(|w| w.tls_serialize_detached()).transpose().map_err(e("ser"))?,
                 epoch_before: before,
+                group_info: gi_bytes(gi)?,
             })
         })
     }
@@ -621,11 +666,11 @@ impl MlsEngine {
                 return Err("not a GroupInfo".into());
             };
             #[allow(deprecated)]
-            let (g, commit, _gi) = MlsGroup::join_by_external_commit(p, &signer, None, vgi, &join_config(), None, None, &[], cwk)
+            let (g, commit, gi) = MlsGroup::join_by_external_commit(p, &signer, None, vgi, &join_config(), None, None, &[], cwk)
                 .map_err(e("external commit"))?;
             Self::verify_group_members(&g, &pins)?;
             self.index_group(g.group_id().as_slice())?;
-            let out = CommitOut { commit: commit.tls_serialize_detached().map_err(e("ser"))?, welcome: None, epoch_before: g.epoch().as_u64() };
+            let out = CommitOut { commit: commit.tls_serialize_detached().map_err(e("ser"))?, welcome: None, epoch_before: g.epoch().as_u64(), group_info: gi_bytes(gi)? };
             Ok((g.group_id().as_slice().to_vec(), out))
         })
     }

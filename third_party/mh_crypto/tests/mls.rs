@@ -381,3 +381,101 @@ fn cached_group_is_invalidated_by_another_connection_commit() {
     assert_eq!(app.decrypt(g.clone(), m1.ciphertext).unwrap().plaintext, b"y");
     assert_eq!(app.group_epoch(g).unwrap(), 2);
 }
+
+/// Every commit carries the GroupInfo of the epoch it CREATES, while still pending, so a caller can post
+/// commit + GroupInfo and only then merge (or discard on rejection).
+#[test]
+fn pending_commit_carries_group_info_for_the_new_epoch() {
+    let (alice, bob, carol, dave) = (User::new("alice"), User::new("bob"), User::new("carol"), User::new("dave"));
+    let a = first_device(&alice, None);
+    let b = first_device(&bob, None);
+    let c = first_device(&carol, None);
+    let all = pins(&[&alice, &bob, &carol, &dave]);
+    let g = b"gi".to_vec();
+    a.create_group(g.clone(), SUITE_CLASSIC).unwrap();
+
+    // add: GroupInfo present before merge, merged state is untouched, discard leaves epoch 0
+    let out = a.add_members(g.clone(), vec![kp(&b, SUITE_CLASSIC)], all.clone()).unwrap();
+    assert!(out.group_info.is_some());
+    assert_eq!(a.group_epoch(g.clone()).unwrap(), 0);
+    a.discard_pending_commit(g.clone()).unwrap();
+    assert_eq!(a.group_epoch(g.clone()).unwrap(), 0);
+
+    let out = a.add_members(g.clone(), vec![kp(&b, SUITE_CLASSIC), kp(&c, SUITE_CLASSIC)], all.clone()).unwrap();
+    let gi1 = out.group_info.clone().unwrap();
+    assert_eq!(a.merge_pending_commit(g.clone()).unwrap(), 1);
+    let w = out.welcome.unwrap();
+    b.process_welcome(w.clone(), all.clone()).unwrap();
+    c.process_welcome(w, all.clone()).unwrap();
+
+    // remove: also carries one (epoch 2), and it is a usable external-join GroupInfo for that epoch
+    let cl = c.group_members(g.clone()).unwrap().into_iter().find(|m| m.is_self).unwrap().leaf_index;
+    let rm = a.remove_members(g.clone(), vec![cl]).unwrap();
+    let gi2 = rm.group_info.clone().expect("remove carries group info");
+    assert_ne!(gi1, gi2);
+    assert_eq!(a.merge_pending_commit(g.clone()).unwrap(), 2);
+    b.process_commit(g.clone(), rm.commit, all.clone()).unwrap();
+
+    let d = first_device(&dave, None);
+    let (gid, ec) = d.external_join(gi2, all.clone()).unwrap();
+    assert_eq!(gid, g);
+    assert!(ec.group_info.is_some());
+    a.process_commit(g.clone(), ec.commit.clone(), all.clone()).unwrap();
+    b.process_commit(g.clone(), ec.commit, all.clone()).unwrap();
+    d.merge_pending_commit(g.clone()).unwrap();
+    let m = d.encrypt(g.clone(), b"hi".to_vec(), None).unwrap();
+    assert_eq!(a.decrypt(g.clone(), m.ciphertext).unwrap().plaintext, b"hi");
+
+    // self update too
+    let su = a.self_update(g.clone()).unwrap();
+    assert!(su.group_info.is_some());
+}
+
+/// The app posts a commit's added leaf indexes BEFORE merging, so it predicts them: removals first,
+/// then each add takes the lowest free leaf index (the app's `E2eeMaintenance.predictLeaves` rule).
+#[test]
+fn change_members_removes_and_adds_in_one_commit_with_predictable_leaves() {
+    let (alice, bob, carol, dave, erin) = (User::new("alice"), User::new("bob"), User::new("carol"), User::new("dave"), User::new("erin"));
+    let a = first_device(&alice, None);
+    let b = first_device(&bob, None);
+    let c = first_device(&carol, None);
+    let d = first_device(&dave, None);
+    let e = first_device(&erin, None);
+    let all = pins(&[&alice, &bob, &carol, &dave, &erin]);
+    let g = b"leaves".to_vec();
+    a.create_group(g.clone(), SUITE_CLASSIC).unwrap();
+    let out = a.add_members(g.clone(), vec![kp(&b, SUITE_CLASSIC), kp(&c, SUITE_CLASSIC)], all.clone()).unwrap();
+    a.merge_pending_commit(g.clone()).unwrap();
+    b.process_welcome(out.welcome.clone().unwrap(), all.clone()).unwrap();
+    c.process_welcome(out.welcome.unwrap(), all.clone()).unwrap();
+
+    assert!(a.change_members(g.clone(), vec![], vec![], all.clone()).is_err());
+
+    // remove bob (leaf 1) and add dave + erin in ONE commit: dave -> 1, erin -> 3
+    let ch = a.change_members(g.clone(), vec![1], vec![kp(&d, SUITE_CLASSIC), kp(&e, SUITE_CLASSIC)], all.clone()).unwrap();
+    assert_eq!(ch.epoch_before, 1);
+    assert!(ch.group_info.is_some());
+    assert_eq!(a.group_epoch(g.clone()).unwrap(), 1);
+    assert_eq!(a.merge_pending_commit(g.clone()).unwrap(), 2);
+    let ms = a.group_members(g.clone()).unwrap();
+    let idx = |sig: &[u8]| ms.iter().find(|m| m.device_sig_pub == sig).unwrap().leaf_index;
+    assert_eq!(idx(&d.device_keys().unwrap().sig_pub), 1);
+    assert_eq!(idx(&e.device_keys().unwrap().sig_pub), 3);
+    assert!(!ms.iter().any(|m| m.user_id == "bob"));
+
+    // the others apply it: carol sees bob removed, dave and erin join by the one welcome
+    let w = ch.welcome.unwrap();
+    let ca = c.process_commit(g.clone(), ch.commit.clone(), all.clone()).unwrap();
+    assert_eq!(ca.removed.len(), 1);
+    assert_eq!(ca.added.len(), 2);
+    let bc = b.process_commit(g.clone(), ch.commit, all.clone()).unwrap();
+    assert!(bc.self_removed);
+    d.process_welcome(w.clone(), all.clone()).unwrap();
+    e.process_welcome(w, all.clone()).unwrap();
+    let m = d.encrypt(g.clone(), b"hello".to_vec(), None).unwrap();
+    assert_eq!(c.decrypt(g.clone(), m.ciphertext).unwrap().plaintext, b"hello");
+
+    // remove-only and add-only forms work too
+    let rm = a.change_members(g.clone(), vec![3], vec![], all).unwrap();
+    assert!(rm.welcome.is_none());
+}

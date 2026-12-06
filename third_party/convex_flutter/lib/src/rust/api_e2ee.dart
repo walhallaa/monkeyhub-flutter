@@ -240,6 +240,15 @@ abstract class E2EeEngine implements RustOpaqueInterface {
     required List<E2eePinnedAsk> pinned,
   });
 
+  /// ONE commit removing `leaf_indices` and adding `key_packages` (either may be empty, not both).
+  /// Pending; the welcome (if any) is one message for every added device.
+  Future<E2eeCommit> changeMembers({
+    required List<int> groupId,
+    required List<int> leafIndices,
+    required List<Uint8List> keyPackages,
+    required List<E2eePinnedAsk> pinned,
+  });
+
   Future<void> createGroup({required List<int> groupId, required int suite});
 
   Future<E2eeDecrypted> decrypt({
@@ -376,14 +385,22 @@ class E2eeCommit {
   final Uint8List? welcome;
   final PlatformInt64 epochBefore;
 
+  /// GroupInfo for the epoch this PENDING commit creates (post it, then merge or discard).
+  final Uint8List? groupInfo;
+
   const E2eeCommit({
     required this.commit,
     this.welcome,
     required this.epochBefore,
+    this.groupInfo,
   });
 
   @override
-  int get hashCode => commit.hashCode ^ welcome.hashCode ^ epochBefore.hashCode;
+  int get hashCode =>
+      commit.hashCode ^
+      welcome.hashCode ^
+      epochBefore.hashCode ^
+      groupInfo.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -392,7 +409,8 @@ class E2eeCommit {
           runtimeType == other.runtimeType &&
           commit == other.commit &&
           welcome == other.welcome &&
-          epochBefore == other.epochBefore;
+          epochBefore == other.epochBefore &&
+          groupInfo == other.groupInfo;
 }
 
 class E2eeCommitApplied {
