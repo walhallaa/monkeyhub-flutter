@@ -48,6 +48,7 @@ import {
 import { isRetiredHandle } from "./retiredHandles";
 import { enqueueDeletion, getLiveUser, isTombstoned, startUserDeletion } from "./deletionCore";
 import { hashPassword, upgradeIfLegacy, verifyPassword } from "./passwords";
+import { clearPhraseBackup } from "./e2eeCore";
 
 /** A guardian supervises a handful of children, a child has a few guardians. */
 const MAX_SUPERVISED = 100;
@@ -403,6 +404,8 @@ export const setRecoveryKey = mutation({
     await upgradeIfLegacy(ctx, user, passwordHash);
 
     await ctx.db.patch(user._id, { recoveryKeyHash });
+    // A new phrase orphans the ASK blobs wrapped under the old one (E2EE 14).
+    await clearPhraseBackup(ctx.db, user._id);
   },
 });
 

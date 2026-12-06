@@ -7,6 +7,7 @@ import type { MutationCtx } from "./_generated/server";
 import {
   assertNotLocked,
   clearFailures,
+  consume,
   noteFailure,
   refusal,
 } from "./rateLimit";
@@ -45,6 +46,21 @@ export const ERR_REQUEST_DENIED = "DEVICE_LOGIN_DENIED";
 export const ERR_REQUEST_NOT_APPROVED = "DEVICE_LOGIN_NOT_APPROVED";
 export const ERR_CODE_INVALID = "DEVICE_LOGIN_CODE_INVALID";
 export const ERR_CODE_EXPIRED = "DEVICE_LOGIN_CODE_EXPIRED";
+export const ERR_LINK_BAD_KEY = "DEVICE_LINK_BAD_KEY";
+export const ERR_LINK_TOO_LARGE = "DEVICE_LINK_TOO_LARGE";
+
+/** E2EE device link (docs/design/e2ee.html 8.2): a new device's HPKE public key
+ * (32 B classic, 1216 B X-Wing), the QR nonce, and the sealed {ASK, AK}
+ * (about 200 B). Caps are hygiene: the server only relays these bytes. */
+const MAX_LINK_PUBLIC = 2048;
+const MAX_LINK_NONCE = 64;
+const MAX_LINK_SEALED = 4096;
+const LINK_REQUESTS_PER_HOUR = 20;
+
+function capBytes(b: ArrayBuffer, max: number): ArrayBuffer {
+  if (b.byteLength === 0 || b.byteLength > max) throw new Error(ERR_LINK_TOO_LARGE);
+  return b;
+}
 
 /** Same shape as `messages.mintNonce` / `problemReports.randomHex` — see the
  * note on those about why `crypto.getRandomValues` and not `Math.random`. 16
@@ -76,44 +92,131 @@ export const createLoginRequest = publicMutation({
     // stranger's request. Accepted so those builds still get a working QR;
     // their typed code simply won't match.
     codeHash: v.optional(v.string()),
+    // E2EE device link (8.2): the new device's HPKE key and the QR nonce. Set
+    // together or not at all; the approver takes them from the QR, not from here.
+    newDeviceHpkePublic: v.optional(v.bytes()),
+    newDeviceNonce: v.optional(v.bytes()),
   },
-  handler: async (ctx, { deviceInfo }) => {
-    const now = Date.now();
-    // No session exists yet, so nothing here can be per-user. A ceiling on
-    // live requests keeps an anonymous loop from filling the table.
-    const live = await ctx.db
+  handler: async (ctx, { deviceInfo, newDeviceHpkePublic, newDeviceNonce }) => {
+    return await insertRequest(ctx, deviceInfo, linkKeys(newDeviceHpkePublic, newDeviceNonce));
+  },
+});
+
+function linkKeys(hpke?: ArrayBuffer, nonce?: ArrayBuffer) {
+  if (hpke === undefined && nonce === undefined) return {};
+  if (hpke === undefined || nonce === undefined) throw new Error(ERR_LINK_BAD_KEY);
+  return {
+    newDeviceHpkePublic: capBytes(hpke, MAX_LINK_PUBLIC),
+    newDeviceNonce: capBytes(nonce, MAX_LINK_NONCE),
+  };
+}
+
+async function insertRequest(
+  ctx: MutationCtx,
+  deviceInfo: string,
+  extra: Partial<Doc<"deviceLoginRequests">>,
+) {
+  const now = Date.now();
+  // No session exists yet, so nothing here can be per-user. A ceiling on
+  // live requests keeps an anonymous loop from filling the table.
+  const live = await ctx.db
+    .query("deviceLoginRequests")
+    .withIndex("by_expiresAt", (q) => q.gt("expiresAt", now))
+    .take(MAX_LIVE_REQUESTS + 1);
+  if (live.length > MAX_LIVE_REQUESTS) throw new Error(ERR_BUSY);
+
+  // The code is minted HERE, and never collides with another live one, so
+  // the row a typed code finds is always the one that code was issued for.
+  let code = "";
+  let codeHash = "";
+  for (let attempt = 0; attempt < 10; attempt++) {
+    code = randomCode();
+    codeHash = await sha256Hex(code);
+    const clash = await ctx.db
       .query("deviceLoginRequests")
-      .withIndex("by_expiresAt", (q) => q.gt("expiresAt", now))
-      .take(MAX_LIVE_REQUESTS + 1);
-    if (live.length > MAX_LIVE_REQUESTS) throw new Error(ERR_BUSY);
+      .withIndex("by_codeHash", (q) => q.eq("codeHash", codeHash))
+      .order("desc")
+      .first();
+    if (!clash || clash.expiresAt < now) break;
+    if (attempt === 9) throw new Error(ERR_BUSY);
+  }
 
-    // The code is minted HERE, and never collides with another live one, so
-    // the row a typed code finds is always the one that code was issued for.
-    let code = "";
-    let codeHash = "";
-    for (let attempt = 0; attempt < 10; attempt++) {
-      code = randomCode();
-      codeHash = await sha256Hex(code);
-      const clash = await ctx.db
-        .query("deviceLoginRequests")
-        .withIndex("by_codeHash", (q) => q.eq("codeHash", codeHash))
-        .order("desc")
-        .first();
-      if (!clash || clash.expiresAt < now) break;
-      if (attempt === 9) throw new Error(ERR_BUSY);
-    }
+  const requestId = randomHex(16);
+  const expiresAt = now + REQUEST_TTL_MS;
+  await ctx.db.insert("deviceLoginRequests", {
+    requestId,
+    codeHash,
+    status: "pending",
+    deviceInfo: deviceInfo.slice(0, MAX_DEVICE_INFO_CHARS),
+    createdAt: now,
+    expiresAt,
+    ...extra,
+  });
+  return { requestId, expiresAt, code };
+}
 
-    const requestId = randomHex(16);
-    const expiresAt = now + REQUEST_TTL_MS;
-    await ctx.db.insert("deviceLoginRequests", {
-      requestId,
-      codeHash,
-      status: "pending",
-      deviceInfo: deviceInfo.slice(0, MAX_DEVICE_INFO_CHARS),
-      createdAt: now,
-      expiresAt,
+/**
+ * E2EE device link for a device that is ALREADY signed in but holds no account
+ * signing key (e2ee.html 8.2). Same table, same QR and phone approval as a
+ * login; the row is `linkOnly`, so it can never be exchanged for a session.
+ * The typed-code fallback is not offered for it (a code transfers a session,
+ * not keys), so the minted code is dropped. Cost: 1 bucket read+write, the
+ * live-count probe, 1 clash probe, 1 insert. Throttled per user.
+ */
+export const createLinkRequest = mutation({
+  args: {
+    deviceInfo: v.string(),
+    newDeviceHpkePublic: v.bytes(),
+    newDeviceNonce: v.bytes(),
+  },
+  handler: async (ctx, { userId, deviceInfo, newDeviceHpkePublic, newDeviceNonce }) => {
+    await consume(ctx, `deviceLink:${userId}`, LINK_REQUESTS_PER_HOUR, 60 * 60 * 1000);
+    const { requestId, expiresAt } = await insertRequest(ctx, deviceInfo, {
+      ...linkKeys(newDeviceHpkePublic, newDeviceNonce),
+      linkOnly: true,
     });
-    return { requestId, expiresAt, code };
+    return { requestId, expiresAt };
+  },
+});
+
+/**
+ * The new device's view of its own link request: status, and the sealed
+ * transfer once the phone has approved. Only the user who approved can read it
+ * (a stranger holding the id gets nothing), and the blob is HPKE-sealed to the
+ * new device's key anyway. 1 row read per change while subscribed (3 minutes).
+ */
+export const getLinkTransfer = query({
+  args: { requestId: v.string() },
+  handler: async (ctx, { userId, requestId }) => {
+    const row = await ctx.db
+      .query("deviceLoginRequests")
+      .withIndex("by_requestId", (q) => q.eq("requestId", requestId))
+      .first();
+    if (!row || !row.linkOnly) return { status: "invalid" as const, sealedTransfer: null };
+    if (row.status === "pending") {
+      return {
+        status: (row.expiresAt < Date.now() ? "expired" : "pending") as "expired" | "pending",
+        sealedTransfer: null,
+      };
+    }
+    if (row.approvedByUserId !== userId) return { status: "invalid" as const, sealedTransfer: null };
+    return {
+      status: row.status as "approved" | "denied" | "consumed",
+      sealedTransfer: row.sealedTransfer ?? null,
+    };
+  },
+});
+
+/** The new device took its transfer: drop the blob and close the row. */
+export const finishLinkRequest = mutation({
+  args: { requestId: v.string() },
+  handler: async (ctx, { userId, requestId }) => {
+    const row = await ctx.db
+      .query("deviceLoginRequests")
+      .withIndex("by_requestId", (q) => q.eq("requestId", requestId))
+      .first();
+    if (!row || !row.linkOnly || row.approvedByUserId !== userId) throw new Error(ERR_REQUEST_INVALID);
+    await ctx.db.patch(row._id, { status: "consumed", sealedTransfer: undefined });
   },
 });
 
@@ -264,14 +367,29 @@ export const respondToDeviceLoginRequest = mutation({
     approve: v.boolean(),
     requestId: v.optional(v.string()),
     codeHash: v.optional(v.string()),
+    // E2EE device link (8.2): the approver's HPKE-sealed {ASK, AK}, for a row
+    // whose requester sent a key. Opaque to the server.
+    sealedTransfer: v.optional(v.bytes()),
   },
-  handler: async (ctx, { callerId, approve, requestId, codeHash }) => {
+  handler: async (ctx, { callerId, approve, requestId, codeHash, sealedTransfer }) => {
     const row = await resolveRequest(ctx, { requestId, codeHash, callerId });
     if ("__refused" in row) return row;
+    if (sealedTransfer !== undefined) {
+      // Only a QR request that carried the new device's key can receive one.
+      if (!approve || row.newDeviceHpkePublic === undefined || requestId === undefined) {
+        throw new Error(ERR_REQUEST_INVALID);
+      }
+      capBytes(sealedTransfer, MAX_LINK_SEALED);
+    }
     await ctx.db.patch(
       row._id,
       approve
-        ? { status: "approved", approvedByUserId: callerId, approvedAt: Date.now() }
+        ? {
+            status: "approved",
+            approvedByUserId: callerId,
+            approvedAt: Date.now(),
+            ...(sealedTransfer !== undefined ? { sealedTransfer } : {}),
+          }
         : { status: "denied" },
     );
   },
@@ -307,7 +425,7 @@ export const exchangeDeviceLoginRequest = publicMutation({
       .query("deviceLoginRequests")
       .withIndex("by_requestId", (q) => q.eq("requestId", requestId))
       .first();
-    if (!row) throw new Error(ERR_REQUEST_INVALID);
+    if (!row || row.linkOnly) throw new Error(ERR_REQUEST_INVALID);
     if (row.status === "denied") throw new Error(ERR_REQUEST_DENIED);
     if (row.status === "consumed") throw new Error(ERR_REQUEST_INVALID);
     if (row.status === "pending") {
@@ -322,13 +440,17 @@ export const exchangeDeviceLoginRequest = publicMutation({
     const user = await ctx.db.get(row.approvedByUserId!);
     if (!user) throw new Error(ERR_REQUEST_INVALID); // account deleted mid-flow
 
-    await ctx.db.patch(row._id, { status: "consumed" });
+    // The sealed key transfer (if any) goes out with the session, once; it is
+    // sealed to the requester's own key, so the server never reads it.
+    const sealedTransfer = row.sealedTransfer ?? null;
+    await ctx.db.patch(row._id, { status: "consumed", sealedTransfer: undefined });
 
     return {
       userId: user._id,
       username: user.username,
       name: user.name ?? user.username,
       token: await mintSession(ctx, user._id, deviceId, deviceSecret),
+      sealedTransfer,
     };
   },
 });

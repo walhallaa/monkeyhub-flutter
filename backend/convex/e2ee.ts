@@ -3,6 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./functions";
 import { KEY_PACKAGE_CAP, revokeDevice } from "./e2eeCore";
+import { assertNotLocked, clearFailures, MAX_RECOVERY_FAILURES, noteFailure, recoveryKey, refusal } from "./rateLimit";
 
 /**
  * The E2EE server API (docs/design/e2ee.html section 8). The server stores and
@@ -53,6 +54,8 @@ export const E2EE_ERR = {
   badRequest: "E2EE_BAD_REQUEST",
   groupExists: "E2EE_GROUP_EXISTS",
   notOnRoster: "E2EE_NOT_ON_ROSTER",
+  badPhrase: "E2EE_BAD_PHRASE",
+  noPhrase: "E2EE_NO_PHRASE",
 } as const;
 
 function cap(b: ArrayBuffer, max: number): ArrayBuffer {
@@ -208,6 +211,84 @@ export const myAccount = query({
       phraseWrappedAk: a.phraseWrappedAk ?? null,
       phraseWrappedAsk: a.phraseWrappedAsk ?? null,
     };
+  },
+});
+
+/**
+ * Store (or replace) the phrase-wrapped ASK and AK (e2ee.html 14). The wrap key
+ * is derived on the device from the 12-word phrase; the server sees only the
+ * AEAD blobs. To stop anyone with a session from planting a blob under a phrase
+ * the owner does not hold, the caller proves it by sending the same
+ * `recoveryKeyHash` the password reset uses, compared against the user row
+ * (throttled on the recovery bucket, so it is no guessing oracle: a wrong hash
+ * is a refusal, not a throw, so the failure count persists). Legacy freehand
+ * phrases cannot derive a key and are refused client side.
+ * Cost: 1 user read, 1 account read, 1 patch, 1 throttle read (+1 write on a miss).
+ */
+export const setPhraseBackup = mutation({
+  args: {
+    recoveryKeyHash: v.string(),
+    wrappedAsk: v.bytes(),
+    wrappedAk: v.optional(v.bytes()),
+  },
+  handler: async (ctx, { userId, recoveryKeyHash, wrappedAsk, wrappedAk }) => {
+    cap(wrappedAsk, MAX_WRAPPED);
+    if (wrappedAk) cap(wrappedAk, MAX_WRAPPED);
+    const account = await ctx.db
+      .query("e2eeAccounts")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .first();
+    if (!account) throw new Error(E2EE_ERR.noAccount);
+    const user = await ctx.db.get(userId);
+    if (!user || !user.recoveryKeyHash) throw new Error(E2EE_ERR.noPhrase);
+    const key = recoveryKey(userId);
+    await assertNotLocked(ctx, key);
+    if (user.recoveryKeyHash !== recoveryKeyHash) {
+      await noteFailure(ctx, key, MAX_RECOVERY_FAILURES);
+      return refusal(E2EE_ERR.badPhrase);
+    }
+    await clearFailures(ctx, key);
+    await ctx.db.patch(account._id, {
+      phraseWrappedAsk: wrappedAsk,
+      phraseWrappedAk: wrappedAk,
+    });
+    return null;
+  },
+});
+
+/**
+ * "Reset encryption" (e2ee.html 14, last bullet): this account gets a NEW signing
+ * key. Used when no device and no phrase can supply the old one. The old key's
+ * phrase blobs are dropped, the version is bumped and `resetAt` stamped (the
+ * record the safety-number notice will read), and every live device row of the
+ * user is revoked (their credentials were signed by the old key). Each device
+ * re-registers on its next start. Old messages on other devices are untouched.
+ * Cost: 1 account read, 1 patch, 1 device-range read (at most 40), and per live
+ * device a revoke (a patch plus cleanup under the shared inline budget; the rest
+ * spills to e2eeJobs.finishRevoke). Rare: once per account, by hand.
+ */
+export const resetAccount = mutation({
+  args: { askPublic: v.bytes() },
+  handler: async (ctx, { userId, askPublic }) => {
+    cap(askPublic, MAX_PUBLIC);
+    const account = await ctx.db
+      .query("e2eeAccounts")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .first();
+    if (!account) throw new Error(E2EE_ERR.noAccount);
+    await ctx.db.patch(account._id, {
+      askPublic,
+      askVersion: account.askVersion + 1,
+      resetAt: Date.now(),
+      phraseWrappedAsk: undefined,
+      phraseWrappedAk: undefined,
+    });
+    const devices = await ctx.db
+      .query("e2eeDevices")
+      .withIndex("by_user_live", (q) => q.eq("userId", userId).eq("revokedAt", undefined))
+      .take(MAX_DEVICES_PER_USER);
+    for (const d of devices) await revokeDevice(env(ctx), d, "ask_reset");
+    return { askVersion: account.askVersion + 1 };
   },
 });
 

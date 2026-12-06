@@ -360,3 +360,19 @@ export async function deleteRequestGroups(env: Env, requestId: Id<"friendships">
     }
   }
 }
+
+/**
+ * The recovery phrase changed (rotation or reset): blobs wrapped under the old
+ * phrase are dropped, because a spent phrase must not keep guarding the ASK.
+ * The device that holds the ASK re-wraps under the new phrase right after.
+ * 1 indexed read, at most 1 patch; nothing for users without an E2EE account.
+ */
+export async function clearPhraseBackup(db: DB, userId: Id<"users">): Promise<void> {
+  const account = await db
+    .query("e2eeAccounts")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .first();
+  if (account && (account.phraseWrappedAsk !== undefined || account.phraseWrappedAk !== undefined)) {
+    await db.patch(account._id, { phraseWrappedAsk: undefined, phraseWrappedAk: undefined });
+  }
+}

@@ -957,6 +957,9 @@ export default defineSchema({
     newDeviceHpkePublic: v.optional(v.bytes()),
     newDeviceNonce: v.optional(v.bytes()),
     sealedTransfer: v.optional(v.bytes()),
+    // A device link from an already signed-in device (deviceLogin.createLinkRequest):
+    // approvable like a login, but never exchangeable for a session.
+    linkOnly: v.optional(v.boolean()),
   })
     .index("by_requestId", ["requestId"])
     .index("by_codeHash", ["codeHash"])
@@ -3909,6 +3912,9 @@ export default defineSchema({
     createdAt: v.number(),
     phraseWrappedAk: v.optional(v.bytes()),
     phraseWrappedAsk: v.optional(v.bytes()),
+    // Set by e2ee.resetAccount (new ASK, no recovery): the audit trail the
+    // safety-number notices (e2ee.html 4.2/15) will read.
+    resetAt: v.optional(v.number()),
   }).index("by_user", ["userId"]),
 
   // One per install. Tombstoned on revoke (E2/E3), deleted when no leaf points
