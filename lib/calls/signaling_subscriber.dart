@@ -81,6 +81,19 @@ class SignalingSubscriber {
     unawaited(_drain());
   }
 
+  /// Opens a sealed row (or vets a plaintext one) when a sealer is installed.
+  /// No sealer, or a plaintext row on an unsealed call: the row untouched.
+  Future<Map<String, dynamic>?> _open(Map<String, dynamic> sig) async {
+    final sealer = api.sealer;
+    if (sealer == null) return sig;
+    try {
+      return await sealer.open(sig);
+    } catch (e) {
+      debugPrint('SignalingSubscriber: sealed signal rejected: $e');
+      return null;
+    }
+  }
+
   Future<void> _drain() async {
     if (_draining) return;
     _draining = true;
@@ -94,7 +107,9 @@ class SignalingSubscriber {
           final id = sig['_id']?.toString();
           if (sig['_skip'] != true) {
             try {
-              await service.handleRemoteSignal(sig);
+              // No sealer: no extra await, so plaintext timing is exactly as before.
+              final opened = api.sealer == null ? sig : await _open(sig);
+              if (opened != null) await service.handleRemoteSignal(opened);
             } catch (e, st) {
               debugPrint('SignalingSubscriber dispatch failed: $e\n$st');
             }

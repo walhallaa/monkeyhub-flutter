@@ -141,6 +141,9 @@ import '../widgets/companion_strip.dart' show kCompanionStripHeight;
 import '../widgets/pinned_banner.dart';
 import '../widgets/room_change_requests_sheet.dart';
 import '../widgets/room_suggestions_banner.dart';
+import '../widgets/safety_changed_banner.dart';
+import '../e2ee/e2ee_safety.dart';
+import 'safety_number_screen.dart';
 import '../widgets/pinned_list_sheet.dart';
 import '../widgets/mention_text_controller.dart';
 import '../widgets/departing_row.dart';
@@ -917,6 +920,7 @@ class _RoomScreenState extends State<_RoomView>
     // the members of already asks for the queue on the first frame.
     _suggestions.syncStanding();
     _suggestions.addListener(_onSuggestions);
+    _watchSafety();
     // A room switched on in a previous session starts translating the moment
     // it opens, from the disk cache first — which is why reopening a room you
     // already read translated is instant rather than a second round of model
@@ -2086,6 +2090,7 @@ class _RoomScreenState extends State<_RoomView>
     _selection.removeListener(_onSelectionChanged);
     _selection.dispose();
     _suggestions.removeListener(_onSuggestions);
+    _safety?.removeListener(_refreshSafety);
     _suggestions.dispose();
     // No roster subscription to cancel here any more — `closeRoom` below owns
     // it now, beside the rest of the room's queries and under the same
@@ -6453,6 +6458,11 @@ class _RoomScreenState extends State<_RoomView>
             api: widget.api,
             onReview: _reviewSuggestions,
           ),
+          SafetyChangedBanner(
+            name: widget.repo.otherUserFor(room)?.displayName ?? '',
+            visible: _safetyChanged,
+            onReview: () => _reviewSafety(room),
+          ),
           // Zero height with no pins, so no condition is needed here — and
           // unwrapped by ChatColumn, matching GroupCallBanner above.
           PinnedMessageBanner(
@@ -6650,6 +6660,7 @@ class _RoomScreenState extends State<_RoomView>
         (_liveSharesIn(messages).isEmpty ? 0.0 : kLiveLocationBannerHeight) +
         (_gamesOpen ? kGamesBannerHeight : 0.0) +
         (suggestions.isEmpty ? 0.0 : kSuggestionsBannerHeight) +
+        (_safetyChanged ? kSafetyBannerHeight : 0.0) +
         (pins.isEmpty ? 0.0 : kPinnedBannerHeight) +
         (translating ? kCompanionStripHeight : 0.0);
     // The BOTTOM chrome is measured, not computed — the exact case the split
@@ -6782,6 +6793,12 @@ class _RoomScreenState extends State<_RoomView>
                       pending: suggestions,
                       api: widget.api,
                       onReview: _reviewSuggestions,
+                      glass: true,
+                    ),
+                    SafetyChangedBanner(
+                      name: widget.repo.otherUserFor(room)?.displayName ?? '',
+                      visible: _safetyChanged,
+                      onReview: () => _reviewSafety(room),
                       glass: true,
                     ),
                     // Frosted here, not opaque: in this style the chrome floats
@@ -7023,6 +7040,44 @@ class _RoomScreenState extends State<_RoomView>
   /// [RoomSuggestionQueue] for why this is a fetch and not a subscription.
   late final RoomSuggestionQueue _suggestions =
       RoomSuggestionQueue.forRoom(widget.repo, widget.roomId);
+
+  /// "Safety number changed" strip state (docs/design/e2ee.html 4.2): this
+  /// DM's other person re-keyed and the reader has not looked yet.
+  E2eeSafety? _safety;
+  bool _safetyChanged = false;
+
+  void _watchSafety() {
+    final svc = widget.repo.e2eeService;
+    if (svc == null || !widget.repo.isE2eeRoom(widget.roomId)) return;
+    _safety = svc.safety..addListener(_refreshSafety);
+    _refreshSafety();
+  }
+
+  void _refreshSafety() {
+    final room = widget.repo.roomById(widget.roomId);
+    final peer = room == null ? null : widget.repo.otherUserFor(room);
+    final s = _safety;
+    if (peer == null || s == null) return;
+    unawaited(s.hasChangeNotice(peer.id).then((v) {
+      if (mounted && v != _safetyChanged) setState(() => _safetyChanged = v);
+    }));
+  }
+
+  Future<void> _reviewSafety(ChatRoom room) async {
+    final svc = widget.repo.e2eeService;
+    final peer = widget.repo.otherUserFor(room);
+    if (svc == null || peer == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SafetyNumberScreen(
+          service: svc,
+          roomId: room.id,
+          peerName: peer.displayName,
+        ),
+      ),
+    );
+    _refreshSafety();
+  }
 
   /// The strip grows and shrinks the top chrome, which the liquid style
   /// reserves transcript padding for — so its arrival is a rebuild here, not

@@ -17958,6 +17958,38 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get e2eeLinkApproverNoKey =>
       'Este dispositivo não tem a tua chave de encriptação, por isso não pode associar outro.';
+
+  @override
+  String get safetyNumberRow => 'Número de segurança';
+
+  @override
+  String get safetyVerifyTitle => 'Verificar número de segurança';
+
+  @override
+  String safetyVerifySubtitle(String name) {
+    return 'Compare estes números com $name pessoalmente ou numa chamada de confiança. Se forem iguais, ninguém pelo meio consegue ler a conversa.';
+  }
+
+  @override
+  String get safetyMarkVerified => 'Marcar como verificado';
+
+  @override
+  String get safetyVerifiedValue => 'Verificado';
+
+  @override
+  String get safetyNeedsKeys =>
+      'Os números de segurança aparecem quando ambos ativarem as DM cifradas.';
+
+  @override
+  String get safetyQrCaption => 'Número como código QR';
+
+  @override
+  String safetyChangedBanner(String name) {
+    return 'O número de segurança com $name mudou';
+  }
+
+  @override
+  String get safetyChangedReview => 'Rever';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -35895,4 +35927,36 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get e2eeLinkApproverNoKey =>
       'Este dispositivo não tem sua chave de criptografia, então não pode vincular outro.';
+
+  @override
+  String get safetyNumberRow => 'Número de segurança';
+
+  @override
+  String get safetyVerifyTitle => 'Verificar número de segurança';
+
+  @override
+  String safetyVerifySubtitle(String name) {
+    return 'Compare estes números com $name pessoalmente ou em uma chamada de confiança. Se forem iguais, ninguém no meio consegue ler a conversa.';
+  }
+
+  @override
+  String get safetyMarkVerified => 'Marcar como verificado';
+
+  @override
+  String get safetyVerifiedValue => 'Verificado';
+
+  @override
+  String get safetyNeedsKeys =>
+      'Os números de segurança aparecem quando vocês dois ativam as DMs criptografadas.';
+
+  @override
+  String get safetyQrCaption => 'Número como QR code';
+
+  @override
+  String safetyChangedBanner(String name) {
+    return 'O número de segurança com $name mudou';
+  }
+
+  @override
+  String get safetyChangedReview => 'Revisar';
 }

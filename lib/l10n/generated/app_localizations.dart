@@ -29310,6 +29310,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This device does not hold your encryption key, so it cannot link another device.'**
   String get e2eeLinkApproverNoKey;
+
+  /// Row title in a chat's info page.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety number'**
+  String get safetyNumberRow;
+
+  /// Title of the safety number page.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify safety number'**
+  String get safetyVerifyTitle;
+
+  /// Explains how to compare the safety number. {name} is the other person.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare these numbers with {name} in person or on a call you trust. If they match, nobody in between can read your chat.'**
+  String safetyVerifySubtitle(String name);
+
+  /// Switch that marks the safety number as verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as verified'**
+  String get safetyMarkVerified;
+
+  /// Row value when the safety number is verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get safetyVerifiedValue;
+
+  /// Shown when no safety number can be computed yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety numbers appear once you both have Encrypted DMs turned on.'**
+  String get safetyNeedsKeys;
+
+  /// Accessibility label of the QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Number as a QR code'**
+  String get safetyQrCaption;
+
+  /// Banner in a chat when the other person's key changed. {name} is their name.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety number with {name} changed'**
+  String safetyChangedBanner(String name);
+
+  /// Banner action that opens the safety number page.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get safetyChangedReview;
 }
 
 class _AppLocalizationsDelegate

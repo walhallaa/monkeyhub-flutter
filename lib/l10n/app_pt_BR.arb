@@ -4858,5 +4858,14 @@
   "e2eeResetBody": "Você recebe uma nova chave de criptografia. Seus contatos vão ver que sua chave mudou. As mensagens criptografadas que já estão nos seus outros dispositivos continuam legíveis lá, mas este dispositivo não conseguirá lê-las. Faça isso só se você não tiver outro dispositivo nem frase de recuperação.",
   "e2eeResetButton": "Redefinir a criptografia",
   "e2eeResetDone": "Criptografia redefinida",
-  "e2eeLinkApproverNoKey": "Este dispositivo não tem sua chave de criptografia, então não pode vincular outro."
+  "e2eeLinkApproverNoKey": "Este dispositivo não tem sua chave de criptografia, então não pode vincular outro.",
+  "safetyNumberRow": "Número de segurança",
+  "safetyVerifyTitle": "Verificar número de segurança",
+  "safetyVerifySubtitle": "Compare estes números com {name} pessoalmente ou em uma chamada de confiança. Se forem iguais, ninguém no meio consegue ler a conversa.",
+  "safetyMarkVerified": "Marcar como verificado",
+  "safetyVerifiedValue": "Verificado",
+  "safetyNeedsKeys": "Os números de segurança aparecem quando vocês dois ativam as DMs criptografadas.",
+  "safetyQrCaption": "Número como QR code",
+  "safetyChangedBanner": "O número de segurança com {name} mudou",
+  "safetyChangedReview": "Revisar"
 }

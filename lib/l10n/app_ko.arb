@@ -4858,5 +4858,14 @@
   "e2eeResetBody": "새 암호화 키가 만들어져요. 연락처에는 키가 바뀐 것으로 표시돼요. 다른 기기에 있는 암호화 메시지는 거기서 계속 읽을 수 있지만 이 기기에서는 읽을 수 없어요. 다른 기기도 복구 문구도 없을 때만 진행하세요.",
   "e2eeResetButton": "암호화 초기화",
   "e2eeResetDone": "암호화를 초기화했어요",
-  "e2eeLinkApproverNoKey": "이 기기에는 암호화 키가 없어서 다른 기기를 연결할 수 없어요."
+  "e2eeLinkApproverNoKey": "이 기기에는 암호화 키가 없어서 다른 기기를 연결할 수 없어요.",
+  "safetyNumberRow": "안전 번호",
+  "safetyVerifyTitle": "안전 번호 확인",
+  "safetyVerifySubtitle": "이 번호를 {name}님과 직접 만나거나 믿을 수 있는 통화에서 비교하세요. 일치하면 중간에 아무도 대화를 읽을 수 없습니다.",
+  "safetyMarkVerified": "확인됨으로 표시",
+  "safetyVerifiedValue": "확인됨",
+  "safetyNeedsKeys": "두 사람 모두 암호화 DM을 켜면 안전 번호가 표시됩니다.",
+  "safetyQrCaption": "번호의 QR 코드",
+  "safetyChangedBanner": "{name}님과의 안전 번호가 변경되었습니다",
+  "safetyChangedReview": "검토"
 }

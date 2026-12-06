@@ -9,6 +9,7 @@ import { assertNoSystemAccount } from "./systemAccount";
 import { assertRoomAllowsById } from "./roomPolicy";
 import { lensFor } from "./visibility";
 import { consume } from "./rateLimit";
+import { liveSessionDeviceIds } from "./sessionCore";
 import { getLiveUser, isTombstoned } from "./deletionCore";
 import { continueSweep, sweepArgs } from "./sweep";
 import {
@@ -861,6 +862,11 @@ export const sendSignal = mutation({
     // device of the peer holds the call so it can target its own
     // outgoing signals back.
     fromDeviceId: v.optional(v.string()),
+    // Sealed envelope for `targetDeviceId` (see schema `callSignals.sealed`).
+    // Optional, so an old client's call is untouched. Only the media-bearing
+    // kinds may be sealed, always to one named device, and `payload` must be
+    // the empty object so the SDP can never ride along in the clear.
+    sealed: v.optional(v.string()),
   },
   handler: async (
     ctx,
@@ -872,8 +878,17 @@ export const sendSignal = mutation({
       payload,
       targetDeviceId,
       fromDeviceId,
+      sealed,
     },
   ) => {
+    if (sealed !== undefined) {
+      if (!SEALABLE_KINDS.has(kind)) throw new Error("SEALED_KIND");
+      if (!targetDeviceId) throw new Error("SEALED_NEEDS_TARGET");
+      if (sealed.length === 0 || sealed.length > MAX_SEALED_SIGNAL_CHARS) {
+        throw new Error("SEALED_SIZE");
+      }
+      if (payload !== "{}") throw new Error("SEALED_PAYLOAD");
+    }
     const call = await assertCallParticipant(ctx, callId, fromUserId);
     // toUserId must be the other participant OR — during handoff — the
     // SAME user (handoff-takeover is sent to my own callee/caller userId
@@ -916,7 +931,85 @@ export const sendSignal = mutation({
       consumed: false,
       targetDeviceId: targetDeviceId ?? undefined,
       fromDeviceId: fromDeviceId ?? undefined,
+      ...(sealed !== undefined ? { sealed } : {}),
     });
+  },
+});
+
+/** Kinds that carry SDP, ICE or call state and may be sealed (design 11). The
+ *  ring/lifecycle kinds (invite, ringing, bye, reject, cancel, taken, handoff
+ *  prepare/takeover) hold no media secret and stay readable: the server acts on
+ *  them. */
+export const SEALABLE_KINDS = new Set([
+  "offer",
+  "answer",
+  "ice",
+  "ice-batch",
+  "state",
+  "handoff-offer",
+  "handoff-answer",
+  "restart-request",
+  "restart-offer",
+  "restart-answer",
+  "renegotiate",
+  "reoffer",
+  "reanswer",
+]);
+export const MAX_SEALED_SIGNAL_CHARS = 64 * 1024;
+
+/**
+ * What a client needs to seal a call's signals to the OTHER participant: their
+ * account signing key and every live device's keys, whether ALL the devices
+ * that could answer are end-to-end registered (`allKeyed`; only then may an
+ * untargeted ring-phase signal be sealed, otherwise an old-build sibling would
+ * never see the offer), and which device holds the call right now. Authorised
+ * by being a participant of the call, so it needs no room or friendship.
+ * Cost: 1 call read, 1 account read, <=40 device reads, the callee's
+ * `userDevices` and `sessions` rows (the same set `voipPush` loads), once per
+ * call per side, nothing while idle.
+ */
+export const sealPlan = query({
+  args: { callId: v.id("calls") },
+  handler: async (ctx, { callId, userId }) => {
+    const call = await assertCallParticipant(ctx, callId, userId);
+    const iAmCaller = call.callerId.toString() === userId.toString();
+    const peer = iAmCaller ? call.calleeId : call.callerId;
+    const account = await ctx.db
+      .query("e2eeAccounts")
+      .withIndex("by_user", (q) => q.eq("userId", peer))
+      .first();
+    const keyed = account
+      ? await ctx.db
+          .query("e2eeDevices")
+          .withIndex("by_user_live", (q) =>
+            q.eq("userId", peer).eq("revokedAt", undefined),
+          )
+          .take(40)
+      : [];
+    const devices = await ctx.db
+      .query("userDevices")
+      .withIndex("by_user", (q) => q.eq("userId", peer))
+      .collect();
+    const live = await liveSessionDeviceIds(ctx, peer);
+    const ringable = devices.filter((d) => live.has(d.deviceId));
+    const keyedIds = new Set(keyed.map((d) => d.deviceId));
+    const allKeyed =
+      !!account &&
+      ringable.length > 0 &&
+      ringable.every((d) => keyedIds.has(d.deviceId));
+    return {
+      peerUserId: peer,
+      askPublic: account?.askPublic ?? null,
+      allKeyed,
+      holderDeviceId:
+        (iAmCaller ? call.acceptingDeviceId : call.callerDeviceId) ?? null,
+      devices: keyed.map((d) => ({
+        deviceId: d.deviceId,
+        sigPublic: d.sigPublic,
+        hpkePublic: d.hpkePublic,
+        credential: d.credential,
+      })),
+    };
   },
 });
 
@@ -1016,6 +1109,8 @@ export const signalsForUser = query({
       createdAt: r.createdAt,
       targetDeviceId: r.targetDeviceId ?? null,
       fromDeviceId: r.fromDeviceId ?? null,
+      // Only on sealed rows, so a plaintext row's shape is what it always was.
+      ...(r.sealed !== undefined ? { sealed: r.sealed } : {}),
     }));
   },
 });

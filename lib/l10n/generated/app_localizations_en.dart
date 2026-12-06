@@ -17784,4 +17784,36 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get e2eeLinkApproverNoKey =>
       'This device does not hold your encryption key, so it cannot link another device.';
+
+  @override
+  String get safetyNumberRow => 'Safety number';
+
+  @override
+  String get safetyVerifyTitle => 'Verify safety number';
+
+  @override
+  String safetyVerifySubtitle(String name) {
+    return 'Compare these numbers with $name in person or on a call you trust. If they match, nobody in between can read your chat.';
+  }
+
+  @override
+  String get safetyMarkVerified => 'Mark as verified';
+
+  @override
+  String get safetyVerifiedValue => 'Verified';
+
+  @override
+  String get safetyNeedsKeys =>
+      'Safety numbers appear once you both have Encrypted DMs turned on.';
+
+  @override
+  String get safetyQrCaption => 'Number as a QR code';
+
+  @override
+  String safetyChangedBanner(String name) {
+    return 'Safety number with $name changed';
+  }
+
+  @override
+  String get safetyChangedReview => 'Review';
 }

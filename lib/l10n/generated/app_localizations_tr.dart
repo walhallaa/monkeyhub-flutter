@@ -17710,4 +17710,36 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get e2eeLinkApproverNoKey =>
       'Bu cihazda şifreleme anahtarın yok, bu yüzden başka bir cihazı bağlayamaz.';
+
+  @override
+  String get safetyNumberRow => 'Güvenlik numarası';
+
+  @override
+  String get safetyVerifyTitle => 'Güvenlik numarasını doğrula';
+
+  @override
+  String safetyVerifySubtitle(String name) {
+    return 'Bu numaraları $name ile yüz yüze ya da güvendiğin bir görüşmede karşılaştır. Eşleşiyorsa aradaki hiç kimse sohbetinizi okuyamaz.';
+  }
+
+  @override
+  String get safetyMarkVerified => 'Doğrulandı olarak işaretle';
+
+  @override
+  String get safetyVerifiedValue => 'Doğrulandı';
+
+  @override
+  String get safetyNeedsKeys =>
+      'Güvenlik numaraları, ikiniz de Şifreli DM\'leri açtığınızda görünür.';
+
+  @override
+  String get safetyQrCaption => 'Numaranın QR kodu';
+
+  @override
+  String safetyChangedBanner(String name) {
+    return '$name ile güvenlik numarası değişti';
+  }
+
+  @override
+  String get safetyChangedReview => 'İncele';
 }

@@ -4858,5 +4858,14 @@
   "e2eeResetBody": "Tu obtiens une nouvelle clé de chiffrement. Tes contacts verront que ta clé a changé. Les messages chiffrés déjà présents sur tes autres appareils y restent lisibles, mais cet appareil ne pourra pas les lire. Ne le fais que si tu n'as aucun autre appareil ni phrase de récupération.",
   "e2eeResetButton": "Réinitialiser le chiffrement",
   "e2eeResetDone": "Chiffrement réinitialisé",
-  "e2eeLinkApproverNoKey": "Cet appareil n'a pas ta clé de chiffrement, il ne peut donc pas en associer un autre."
+  "e2eeLinkApproverNoKey": "Cet appareil n'a pas ta clé de chiffrement, il ne peut donc pas en associer un autre.",
+  "safetyNumberRow": "Numéro de sécurité",
+  "safetyVerifyTitle": "Vérifier le numéro de sécurité",
+  "safetyVerifySubtitle": "Comparez ces numéros avec {name} en personne ou lors d'un appel de confiance. S'ils correspondent, personne entre vous ne peut lire votre discussion.",
+  "safetyMarkVerified": "Marquer comme vérifié",
+  "safetyVerifiedValue": "Vérifié",
+  "safetyNeedsKeys": "Les numéros de sécurité apparaissent quand vous avez tous les deux activé les MD chiffrés.",
+  "safetyQrCaption": "Numéro en code QR",
+  "safetyChangedBanner": "Le numéro de sécurité avec {name} a changé",
+  "safetyChangedReview": "Examiner"
 }

@@ -4858,5 +4858,14 @@
   "e2eeResetBody": "你会获得新的加密密钥，你的联系人会看到你的密钥已更改。你其他设备上已有的加密消息仍可在那里阅读，但此设备将无法阅读。仅在你没有其他设备也没有恢复短语时才这样做。",
   "e2eeResetButton": "重置加密",
   "e2eeResetDone": "加密已重置",
-  "e2eeLinkApproverNoKey": "此设备上没有加密密钥，因此无法关联其他设备。"
+  "e2eeLinkApproverNoKey": "此设备上没有加密密钥，因此无法关联其他设备。",
+  "safetyNumberRow": "安全码",
+  "safetyVerifyTitle": "验证安全码",
+  "safetyVerifySubtitle": "请与{name}当面或在可信的通话中核对这些数字。若一致，中间没有任何人能读到你们的聊天。",
+  "safetyMarkVerified": "标记为已验证",
+  "safetyVerifiedValue": "已验证",
+  "safetyNeedsKeys": "你们双方都开启加密私信后，才会显示安全码。",
+  "safetyQrCaption": "安全码二维码",
+  "safetyChangedBanner": "与{name}的安全码已更改",
+  "safetyChangedReview": "查看"
 }

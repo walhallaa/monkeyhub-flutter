@@ -4858,5 +4858,14 @@
   "e2eeResetBody": "Du får en ny krypteringsnyckel. Dina kontakter ser att din nyckel har ändrats. Krypterade meddelanden som redan finns på dina andra enheter går fortfarande att läsa där, men den här enheten kan inte läsa dem. Gör det här bara om du inte har någon annan enhet och ingen återställningsfras.",
   "e2eeResetButton": "Återställ krypteringen",
   "e2eeResetDone": "Krypteringen återställd",
-  "e2eeLinkApproverNoKey": "Den här enheten har inte din krypteringsnyckel och kan därför inte länka en annan."
+  "e2eeLinkApproverNoKey": "Den här enheten har inte din krypteringsnyckel och kan därför inte länka en annan.",
+  "safetyNumberRow": "Säkerhetsnummer",
+  "safetyVerifyTitle": "Verifiera säkerhetsnummer",
+  "safetyVerifySubtitle": "Jämför numren med {name} personligen eller i ett samtal du litar på. Stämmer de kan ingen emellan läsa er chatt.",
+  "safetyMarkVerified": "Markera som verifierad",
+  "safetyVerifiedValue": "Verifierad",
+  "safetyNeedsKeys": "Säkerhetsnummer visas när ni båda har slagit på krypterade DM.",
+  "safetyQrCaption": "Numret som QR-kod",
+  "safetyChangedBanner": "Säkerhetsnumret med {name} ändrades",
+  "safetyChangedReview": "Granska"
 }

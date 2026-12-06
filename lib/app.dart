@@ -60,6 +60,8 @@ import 'data/matches_store.dart';
 import 'fight/view/fight_online_screen.dart';
 import 'data/records_store.dart';
 import 'data/settings_store.dart';
+import 'e2ee/e2ee.dart';
+import 'e2ee/e2ee_call_seal.dart';
 import 'l10n/app_language.dart';
 import 'diagnostics/device_report.dart';
 import 'diagnostics/diag_buffer.dart';
@@ -1837,6 +1839,15 @@ class _MonkeyHubAppState extends State<MonkeyHubApp>
       PhoneCallActivity.instance.attachAppCalls(
         [_callService, _groupCallService],
         () => _callService.inCall || _groupCallService.inCall,
+      );
+      // Sealed call signalling: inert unless Encrypted DMs is on and the
+      // peer's devices are keyed; plaintext calls are untouched.
+      _callApi.sealer ??= E2eeCallSealer(
+        e2ee: E2ee.instance,
+        api: _callApi,
+        userId: () => s.userId,
+        enabled: () => SettingsStore.instance.encryptedDms,
+        safety: () => _repo.e2eeService?.safety,
       );
       await _signaling.start(s.userId, deviceId: deviceId);
       _callStackAttached = true;

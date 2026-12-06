@@ -17031,4 +17031,35 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get e2eeLinkApproverNoKey => 'このデバイスには暗号鍵がないため、別のデバイスをリンクできません。';
+
+  @override
+  String get safetyNumberRow => '安全番号';
+
+  @override
+  String get safetyVerifyTitle => '安全番号を確認';
+
+  @override
+  String safetyVerifySubtitle(String name) {
+    return 'この番号を$nameさんと直接、または信頼できる通話で見比べてください。一致すれば、間にいる誰もチャットを読めません。';
+  }
+
+  @override
+  String get safetyMarkVerified => '確認済みにする';
+
+  @override
+  String get safetyVerifiedValue => '確認済み';
+
+  @override
+  String get safetyNeedsKeys => '安全番号は、お二人とも暗号化DMをオンにすると表示されます。';
+
+  @override
+  String get safetyQrCaption => '番号のQRコード';
+
+  @override
+  String safetyChangedBanner(String name) {
+    return '$nameさんとの安全番号が変わりました';
+  }
+
+  @override
+  String get safetyChangedReview => '確認する';
 }

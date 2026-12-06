@@ -3013,6 +3013,13 @@ export default defineSchema({
     // which device of the peer is currently in the call so subsequent
     // signals can be device-targeted back.
     fromDeviceId: v.optional(v.string()),
+    // Sealed signalling (docs/design/e2ee.html 11): base64url of an HPKE-sealed,
+    // sender-signed envelope for exactly one device (`targetDeviceId` is then
+    // always set). The server stores and relays the bytes and never sees the
+    // SDP or ICE inside; `payload` is "{}" on such a row. Absent on every
+    // plaintext row, which is all an old build ever writes or reads. No
+    // reference to any other row, so nothing to rewrite on merge or deletion.
+    sealed: v.optional(v.string()),
   })
     .index("by_to_unconsumed", ["toUserId", "consumed", "createdAt"])
     .index("by_call", ["callId"])

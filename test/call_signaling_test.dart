@@ -17,6 +17,9 @@ class _FakeCallApi extends Fake implements CallApi {
   final List<String?> consumedAs = [];
 
   @override
+  CallSignalSealer? sealer;
+
+  @override
   Future<Subscription> subscribeCallSignals({
     required String userId,
     required void Function(List<Map<String, dynamic>> signals) onSignals,

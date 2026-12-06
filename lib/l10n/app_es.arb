@@ -4858,5 +4858,14 @@
   "e2eeResetBody": "Obtendrás una clave de cifrado nueva. Tus contactos verán que tu clave cambió. Los mensajes cifrados que ya están en tus otros dispositivos se siguen leyendo allí, pero este dispositivo no podrá leerlos. Hazlo solo si no tienes otro dispositivo ni frase de recuperación.",
   "e2eeResetButton": "Restablecer el cifrado",
   "e2eeResetDone": "Cifrado restablecido",
-  "e2eeLinkApproverNoKey": "Este dispositivo no tiene tu clave de cifrado, así que no puede vincular otro."
+  "e2eeLinkApproverNoKey": "Este dispositivo no tiene tu clave de cifrado, así que no puede vincular otro.",
+  "safetyNumberRow": "Número de seguridad",
+  "safetyVerifyTitle": "Verificar número de seguridad",
+  "safetyVerifySubtitle": "Compara estos números con {name} en persona o en una llamada de confianza. Si coinciden, nadie en medio puede leer vuestro chat.",
+  "safetyMarkVerified": "Marcar como verificado",
+  "safetyVerifiedValue": "Verificado",
+  "safetyNeedsKeys": "Los números de seguridad aparecen cuando ambos activáis los MD cifrados.",
+  "safetyQrCaption": "Número como código QR",
+  "safetyChangedBanner": "El número de seguridad con {name} cambió",
+  "safetyChangedReview": "Revisar"
 }

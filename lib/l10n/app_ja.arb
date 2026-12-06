@@ -4858,5 +4858,14 @@
   "e2eeResetBody": "新しい暗号鍵が作成されます。連絡先には鍵が変わったことが表示されます。ほかのデバイスにある暗号化メッセージはそこで読めますが、このデバイスでは読めなくなります。ほかのデバイスもリカバリーフレーズもない場合にだけ行ってください。",
   "e2eeResetButton": "暗号化をリセット",
   "e2eeResetDone": "暗号化をリセットしました",
-  "e2eeLinkApproverNoKey": "このデバイスには暗号鍵がないため、別のデバイスをリンクできません。"
+  "e2eeLinkApproverNoKey": "このデバイスには暗号鍵がないため、別のデバイスをリンクできません。",
+  "safetyNumberRow": "安全番号",
+  "safetyVerifyTitle": "安全番号を確認",
+  "safetyVerifySubtitle": "この番号を{name}さんと直接、または信頼できる通話で見比べてください。一致すれば、間にいる誰もチャットを読めません。",
+  "safetyMarkVerified": "確認済みにする",
+  "safetyVerifiedValue": "確認済み",
+  "safetyNeedsKeys": "安全番号は、お二人とも暗号化DMをオンにすると表示されます。",
+  "safetyQrCaption": "番号のQRコード",
+  "safetyChangedBanner": "{name}さんとの安全番号が変わりました",
+  "safetyChangedReview": "確認する"
 }

@@ -1,4 +1,34 @@
+import 'package:flutter/foundation.dart';
+
 import 'convex_client.dart';
+
+/// One sealed row to send: the envelope for exactly [targetDeviceId].
+class SealedCallSignal {
+  const SealedCallSignal({required this.targetDeviceId, required this.sealed});
+  final String targetDeviceId;
+  final String sealed;
+}
+
+/// Seals outgoing call signals and opens incoming ones (docs/design/e2ee.html
+/// 11). Implemented by `E2eeCallSealer`; null on [CallApi] means every signal
+/// goes out in the clear exactly as before.
+abstract class CallSignalSealer {
+  /// The sealed rows for this signal, or null to send it in plaintext as today.
+  Future<List<SealedCallSignal>?> seal({
+    required String callId,
+    required String fromUserId,
+    required String toUserId,
+    required String kind,
+    required String payload,
+    String? fromDeviceId,
+    String? targetDeviceId,
+  });
+
+  /// For a row carrying `sealed`: the row with its real payload, or null to
+  /// reject it. For a plaintext row: itself, or null when the call is sealed
+  /// and a plaintext SDP/ICE signal is a downgrade.
+  Future<Map<String, dynamic>?> open(Map<String, dynamic> signal);
+}
 
 /// Client for the WebRTC 1:1 calling backend (Convex `calls:*` functions plus
 /// the `calls:getIceConfig` action).
@@ -10,6 +40,22 @@ import 'convex_client.dart';
 class CallApi {
   CallApi(this._cv);
   final ConvexBackend _cv;
+
+  /// Set by the app while Encrypted DMs is available; null leaves every call
+  /// signal path exactly as it was.
+  CallSignalSealer? sealer;
+
+  /// `calls:sealPlan` for [callId], or null when the server has none (an older
+  /// server, a network error): the caller then stays on plaintext.
+  Future<Map<String, dynamic>?> sealPlan(String callId) async {
+    try {
+      final r = await _cv.query('calls:sealPlan', {'callId': callId});
+      return r is Map ? r.cast<String, dynamic>() : null;
+    } catch (e) {
+      debugPrint('calls:sealPlan failed: $e');
+      return null;
+    }
+  }
 
   Future<String> initiateCall({
     required String callerId,
@@ -131,6 +177,39 @@ class CallApi {
     String? fromDeviceId,
     String? targetDeviceId,
   }) async {
+    List<SealedCallSignal>? rows;
+    final sealer = this.sealer;
+    if (sealer != null) {
+      try {
+        rows = await sealer.seal(
+          callId: callId,
+          fromUserId: fromUserId,
+          toUserId: toUserId,
+          kind: kind,
+          payload: payload,
+          fromDeviceId: fromDeviceId,
+          targetDeviceId: targetDeviceId,
+        );
+      } catch (e) {
+        // A sealing fault must not kill a call: fall back to today's path.
+        debugPrint('call signal seal failed, sending plaintext: $e');
+      }
+    }
+    if (rows != null && rows.isNotEmpty) {
+      for (final r in rows) {
+        await _cv.mutation('calls:sendSignal', {
+          'callId': callId,
+          'fromUserId': fromUserId,
+          'toUserId': toUserId,
+          'kind': kind,
+          'payload': '{}',
+          'sealed': r.sealed,
+          'fromDeviceId': ?fromDeviceId,
+          'targetDeviceId': r.targetDeviceId,
+        });
+      }
+      return;
+    }
     await _cv.mutation('calls:sendSignal', {
       'callId': callId,
       'fromUserId': fromUserId,

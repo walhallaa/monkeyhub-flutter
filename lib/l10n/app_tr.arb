@@ -4858,5 +4858,14 @@
   "e2eeResetBody": "Yeni bir şifreleme anahtarı alırsın. Kişilerin anahtarının değiştiğini görür. Diğer cihazlarındaki şifreli mesajlar orada okunabilir kalır ama bu cihaz onları okuyamaz. Bunu yalnızca başka cihazın ve kurtarma ifaden yoksa yap.",
   "e2eeResetButton": "Şifrelemeyi sıfırla",
   "e2eeResetDone": "Şifreleme sıfırlandı",
-  "e2eeLinkApproverNoKey": "Bu cihazda şifreleme anahtarın yok, bu yüzden başka bir cihazı bağlayamaz."
+  "e2eeLinkApproverNoKey": "Bu cihazda şifreleme anahtarın yok, bu yüzden başka bir cihazı bağlayamaz.",
+  "safetyNumberRow": "Güvenlik numarası",
+  "safetyVerifyTitle": "Güvenlik numarasını doğrula",
+  "safetyVerifySubtitle": "Bu numaraları {name} ile yüz yüze ya da güvendiğin bir görüşmede karşılaştır. Eşleşiyorsa aradaki hiç kimse sohbetinizi okuyamaz.",
+  "safetyMarkVerified": "Doğrulandı olarak işaretle",
+  "safetyVerifiedValue": "Doğrulandı",
+  "safetyNeedsKeys": "Güvenlik numaraları, ikiniz de Şifreli DM'leri açtığınızda görünür.",
+  "safetyQrCaption": "Numaranın QR kodu",
+  "safetyChangedBanner": "{name} ile güvenlik numarası değişti",
+  "safetyChangedReview": "İncele"
 }

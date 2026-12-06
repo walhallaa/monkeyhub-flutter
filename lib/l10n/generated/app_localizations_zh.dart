@@ -16878,4 +16878,35 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get e2eeLinkApproverNoKey => '此设备上没有加密密钥，因此无法关联其他设备。';
+
+  @override
+  String get safetyNumberRow => '安全码';
+
+  @override
+  String get safetyVerifyTitle => '验证安全码';
+
+  @override
+  String safetyVerifySubtitle(String name) {
+    return '请与$name当面或在可信的通话中核对这些数字。若一致，中间没有任何人能读到你们的聊天。';
+  }
+
+  @override
+  String get safetyMarkVerified => '标记为已验证';
+
+  @override
+  String get safetyVerifiedValue => '已验证';
+
+  @override
+  String get safetyNeedsKeys => '你们双方都开启加密私信后，才会显示安全码。';
+
+  @override
+  String get safetyQrCaption => '安全码二维码';
+
+  @override
+  String safetyChangedBanner(String name) {
+    return '与$name的安全码已更改';
+  }
+
+  @override
+  String get safetyChangedReview => '查看';
 }

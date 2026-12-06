@@ -9,6 +9,7 @@ import 'e2ee.dart';
 import 'e2ee_identity.dart';
 import 'e2ee_media.dart';
 import 'e2ee_plain_cache.dart';
+import 'e2ee_safety.dart';
 import 'e2ee_wire.dart';
 
 part 'e2ee_maintenance.dart';
@@ -115,6 +116,34 @@ class E2eeService extends ChangeNotifier {
 
   String? _deviceKeyId;
   Future<void>? _starting;
+
+  /// Safety numbers, verification and the key-change notice (design 4.2, 15).
+  late final E2eeSafety safety = E2eeSafety(e2ee: e2ee, nowMs: _nowMs);
+
+  /// The DM's other person and the safety number with them, or null when
+  /// either of you has no account key yet (or the server will not show it).
+  /// Looking pins the peer's key like any other sight of it.
+  Future<({String peerId, String number})?> safetyNumber(String roomId) async {
+    final me = userId();
+    final peer = peerOf(roomId);
+    if (me == null || peer == null || !active) return null;
+    final keys = await api.e2eeAccountKeys([me, peer], roomId: roomId);
+    final mine = keys.where((k) => k.userId == me).firstOrNull?.askPublic;
+    final theirs = keys.where((k) => k.userId == peer).firstOrNull?.askPublic;
+    if (mine == null || theirs == null) return null;
+    await safety.observe(peer, theirs);
+    // A changed key re-pinned just now: show the number for the pinned key.
+    final pinned = await safety.pinnedAsk(peer) ?? theirs;
+    return (
+      peerId: peer,
+      number: E2eeSafety.number(
+        myId: me,
+        myAsk: mine,
+        peerId: peer,
+        peerAsk: pinned,
+      ),
+    );
+  }
 
   /// Test seam: set before the first use of [identity].
   @visibleForTesting
@@ -389,7 +418,22 @@ class E2eeService extends ChangeNotifier {
     }
   }
 
-  List<E2eePinnedAsk> _pins(List<E2eeAccountKeys> keys) => [
+  List<E2eePinnedAsk> _pins(List<E2eeAccountKeys> keys) {
+    // First sight pins the key; a different one later raises the DM notice.
+    for (final k in keys) {
+      final a = k.askPublic;
+      if (a != null && k.userId != userId()) {
+        unawaited(
+          safety
+              .observe(k.userId, a)
+              .then((_) => null, onError: (_) => null),
+        );
+      }
+    }
+    return _pinsOf(keys);
+  }
+
+  List<E2eePinnedAsk> _pinsOf(List<E2eeAccountKeys> keys) => [
         for (final k in keys)
           if (k.askPublic != null)
             E2eePinnedAsk(userId: k.userId, askPub: k.askPublic!),

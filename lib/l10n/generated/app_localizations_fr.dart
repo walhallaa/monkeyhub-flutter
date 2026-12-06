@@ -18024,4 +18024,36 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get e2eeLinkApproverNoKey =>
       'Cet appareil n\'a pas ta clé de chiffrement, il ne peut donc pas en associer un autre.';
+
+  @override
+  String get safetyNumberRow => 'Numéro de sécurité';
+
+  @override
+  String get safetyVerifyTitle => 'Vérifier le numéro de sécurité';
+
+  @override
+  String safetyVerifySubtitle(String name) {
+    return 'Comparez ces numéros avec $name en personne ou lors d\'un appel de confiance. S\'ils correspondent, personne entre vous ne peut lire votre discussion.';
+  }
+
+  @override
+  String get safetyMarkVerified => 'Marquer comme vérifié';
+
+  @override
+  String get safetyVerifiedValue => 'Vérifié';
+
+  @override
+  String get safetyNeedsKeys =>
+      'Les numéros de sécurité apparaissent quand vous avez tous les deux activé les MD chiffrés.';
+
+  @override
+  String get safetyQrCaption => 'Numéro en code QR';
+
+  @override
+  String safetyChangedBanner(String name) {
+    return 'Le numéro de sécurité avec $name a changé';
+  }
+
+  @override
+  String get safetyChangedReview => 'Examiner';
 }

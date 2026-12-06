@@ -17061,4 +17061,35 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get e2eeLinkApproverNoKey => '이 기기에는 암호화 키가 없어서 다른 기기를 연결할 수 없어요.';
+
+  @override
+  String get safetyNumberRow => '안전 번호';
+
+  @override
+  String get safetyVerifyTitle => '안전 번호 확인';
+
+  @override
+  String safetyVerifySubtitle(String name) {
+    return '이 번호를 $name님과 직접 만나거나 믿을 수 있는 통화에서 비교하세요. 일치하면 중간에 아무도 대화를 읽을 수 없습니다.';
+  }
+
+  @override
+  String get safetyMarkVerified => '확인됨으로 표시';
+
+  @override
+  String get safetyVerifiedValue => '확인됨';
+
+  @override
+  String get safetyNeedsKeys => '두 사람 모두 암호화 DM을 켜면 안전 번호가 표시됩니다.';
+
+  @override
+  String get safetyQrCaption => '번호의 QR 코드';
+
+  @override
+  String safetyChangedBanner(String name) {
+    return '$name님과의 안전 번호가 변경되었습니다';
+  }
+
+  @override
+  String get safetyChangedReview => '검토';
 }

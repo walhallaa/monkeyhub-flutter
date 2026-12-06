@@ -17760,4 +17760,36 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get e2eeLinkApproverNoKey =>
       'इस डिवाइस पर आपकी एन्क्रिप्शन कुंजी नहीं है, इसलिए यह दूसरे डिवाइस को लिंक नहीं कर सकता।';
+
+  @override
+  String get safetyNumberRow => 'सुरक्षा नंबर';
+
+  @override
+  String get safetyVerifyTitle => 'सुरक्षा नंबर सत्यापित करें';
+
+  @override
+  String safetyVerifySubtitle(String name) {
+    return 'इन नंबरों को $name से आमने-सामने या किसी भरोसेमंद कॉल पर मिलाएँ। मेल खाएँ तो बीच में कोई आपकी चैट नहीं पढ़ सकता।';
+  }
+
+  @override
+  String get safetyMarkVerified => 'सत्यापित के रूप में चिह्नित करें';
+
+  @override
+  String get safetyVerifiedValue => 'सत्यापित';
+
+  @override
+  String get safetyNeedsKeys =>
+      'सुरक्षा नंबर तब दिखते हैं जब आप दोनों ने एन्क्रिप्टेड DM चालू किए हों।';
+
+  @override
+  String get safetyQrCaption => 'नंबर QR कोड के रूप में';
+
+  @override
+  String safetyChangedBanner(String name) {
+    return '$name के साथ सुरक्षा नंबर बदल गया';
+  }
+
+  @override
+  String get safetyChangedReview => 'देखें';
 }

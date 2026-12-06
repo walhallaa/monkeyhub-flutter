@@ -57,6 +57,7 @@ import 'image_crop_screen.dart';
 import 'navigation/open_room.dart';
 import 'profile_screen.dart';
 import 'room_content_screen.dart';
+import 'safety_number_screen.dart';
 import '../l10n/text_case.dart';
 import '../backend/server_limits.dart';
 
@@ -1360,6 +1361,29 @@ class _RoomInfoScreenState extends State<RoomInfoScreen> {
           GroupedSection(
             header: l10n.riNotifications,
             children: [_muteRow(theme, r)],
+          ),
+        // The DM's safety number, only where the chat really is end-to-end
+        // encrypted and this build holds the encryption service.
+        if (r.isDm &&
+            peer != null &&
+            widget.repo.isE2eeRoom(r.id) &&
+            widget.repo.e2eeService != null)
+          GroupedSection(
+            children: [
+              GroupedRow(
+                icon: CupertinoIcons.lock_shield_fill,
+                title: l10n.safetyNumberRow,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => SafetyNumberScreen(
+                      service: widget.repo.e2eeService!,
+                      roomId: r.id,
+                      peerName: peer.displayName,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         // Offered on every room kind — a note you left yourself in a language
         // you were practising is a real thing to want translated.

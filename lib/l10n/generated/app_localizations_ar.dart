@@ -18041,4 +18041,36 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get e2eeLinkApproverNoKey =>
       'هذا الجهاز لا يملك مفتاح التشفير الخاص بك، لذلك لا يمكنه ربط جهاز آخر.';
+
+  @override
+  String get safetyNumberRow => 'رقم الأمان';
+
+  @override
+  String get safetyVerifyTitle => 'تحقق من رقم الأمان';
+
+  @override
+  String safetyVerifySubtitle(String name) {
+    return 'قارن هذه الأرقام مع $name وجهًا لوجه أو في مكالمة تثق بها. إذا تطابقت فلا يستطيع أحد في الوسط قراءة محادثتكما.';
+  }
+
+  @override
+  String get safetyMarkVerified => 'وضع علامة تم التحقق';
+
+  @override
+  String get safetyVerifiedValue => 'تم التحقق';
+
+  @override
+  String get safetyNeedsKeys =>
+      'تظهر أرقام الأمان عندما تفعّلان معًا الرسائل المباشرة المشفرة.';
+
+  @override
+  String get safetyQrCaption => 'الرقم على شكل رمز QR';
+
+  @override
+  String safetyChangedBanner(String name) {
+    return 'تغيّر رقم الأمان مع $name';
+  }
+
+  @override
+  String get safetyChangedReview => 'مراجعة';
 }

@@ -17830,4 +17830,36 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get e2eeLinkApproverNoKey =>
       'Den här enheten har inte din krypteringsnyckel och kan därför inte länka en annan.';
+
+  @override
+  String get safetyNumberRow => 'Säkerhetsnummer';
+
+  @override
+  String get safetyVerifyTitle => 'Verifiera säkerhetsnummer';
+
+  @override
+  String safetyVerifySubtitle(String name) {
+    return 'Jämför numren med $name personligen eller i ett samtal du litar på. Stämmer de kan ingen emellan läsa er chatt.';
+  }
+
+  @override
+  String get safetyMarkVerified => 'Markera som verifierad';
+
+  @override
+  String get safetyVerifiedValue => 'Verifierad';
+
+  @override
+  String get safetyNeedsKeys =>
+      'Säkerhetsnummer visas när ni båda har slagit på krypterade DM.';
+
+  @override
+  String get safetyQrCaption => 'Numret som QR-kod';
+
+  @override
+  String safetyChangedBanner(String name) {
+    return 'Säkerhetsnumret med $name ändrades';
+  }
+
+  @override
+  String get safetyChangedReview => 'Granska';
 }
