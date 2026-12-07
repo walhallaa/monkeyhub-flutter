@@ -1017,8 +1017,7 @@ keystore's <code>app.group.&lt;id&gt;</code> entry. C ABI: <code>mh_nse_decrypt<
 <code>convex_flutter/rust/src/nse_ffi.rs</code> (same library the app already builds; JNI shim for Android, <code>jni</code> crate
 Android-only), not part of the frb surface. The keystore key is copied (not moved) to native by channel
 <code>monkeyhub/e2eeKey</code> on every open: iOS/macOS shared keychain item <code>mh.e2eeKey</code>, Android Keystore-wrapped
-prefs. No migration of the Dart item. Link steps: NSE targets link <code>libconvex_flutter.a</code> with <code>-dead_strip</code> (no
-force_load). Open: media captions/thumbnails, Android
+prefs. No migration of the Dart item. Link steps: none. The extension <code>dlopen</code>s the app's embedded <code>convex_flutter.framework</code> (two levels up from the appex, then <code>Frameworks/</code>, same on iOS and macOS); the framework links only system libraries, so no Flutter engine is mapped. Profiles already grant <code>TEAMID.*</code> keychain groups and the App Group, so there is no portal step (checked 2026-12-07). Open: media captions/thumbnails, Android
 notification lines stored plaintext in prefs (existing gap), NSE memory/time to be measured on a device.</li>
 </ul>
 

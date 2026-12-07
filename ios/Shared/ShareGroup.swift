@@ -519,13 +519,30 @@ enum E2eeNse {
   // RTLD_DEFAULT is ((void *)-2) on Apple platforms.
   private static let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
 
+  /// The Rust decryptor lives in the app's own `convex_flutter.framework`. The
+  /// app process already has it loaded (RTLD_DEFAULT finds it). An extension
+  /// does not link it, so it opens the app's embedded copy at runtime: the
+  /// appex sits in `<App>/PlugIns/` on iOS and `Contents/PlugIns/` on macOS, so
+  /// two levels up then `Frameworks/` is the app's framework folder on both.
+  /// The framework links only system libraries (no Flutter engine), so the
+  /// extension maps the decryptor and nothing else. Same team signature, so
+  /// library validation accepts it. No build-setting or pod change needed.
+  private static let handle: UnsafeMutableRawPointer? = {
+    if dlsym(rtldDefault, "mh_nse_decrypt") != nil { return rtldDefault }
+    let lib = Bundle.main.bundleURL
+      .deletingLastPathComponent()
+      .deletingLastPathComponent()
+      .appendingPathComponent("Frameworks/convex_flutter.framework/convex_flutter")
+    return dlopen(lib.path, RTLD_NOW | RTLD_LOCAL)
+  }()
+
   private static let decryptFn: DecryptFn? = {
-    guard let sym = dlsym(rtldDefault, "mh_nse_decrypt") else { return nil }
+    guard let handle, let sym = dlsym(handle, "mh_nse_decrypt") else { return nil }
     return unsafeBitCast(sym, to: DecryptFn.self)
   }()
 
   private static let freeFn: FreeFn? = {
-    guard let sym = dlsym(rtldDefault, "mh_nse_free") else { return nil }
+    guard let handle, let sym = dlsym(handle, "mh_nse_free") else { return nil }
     return unsafeBitCast(sym, to: FreeFn.self)
   }()
 
