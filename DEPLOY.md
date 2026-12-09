@@ -41,6 +41,29 @@ Esc at any step backs out to the checklist too, same as Tab. Android means one
 thing now: an AAB to the Play internal testing track. The self-hosted APK is
 retired — see [Retired: the APK](#retired-the-apk).
 
+## Releasing from Blacksmith (no local build)
+
+Since 2026-12-09 a release can run entirely on CI, so the Mac builds nothing.
+The repo lives in the `walhallaa` org, which has the Blacksmith GitHub app.
+
+1. Once, and again whenever a key changes: `./tool/ci_secrets.sh`. It copies
+   this Mac's deploy keys into the repo's Actions secrets (env.local,
+   .env.local, backend/.env.local, the App Store Connect .p8, the Play JSON, the
+   Android upload keystore and key.properties, the VM SSH key). Nothing prints.
+2. Deploy the backend first if it changed: `./deploy.sh --convex-only`. CI
+   never deploys Convex.
+3. `./tool/release_ci.sh` (every platform) or `./tool/release_ci.sh ios android`.
+   It pushes the branch and a `release/<platforms>/<epoch>` tag.
+
+`.github/workflows/release.yml` then bumps the patch version once and commits
+it to dev, and every platform job runs `deploy.sh` itself with the keys put
+back at the same paths (`.github/actions/deploy-setup`): iOS and macOS on
+Blacksmith macOS (Apple Silicon, newest non-beta Xcode, signing through the ASC
+API key exactly as locally), Android and web on Blacksmith Linux, Windows and
+Linux through `desktop.yml` on its own GitHub runners, then a Blacksmith Linux
+job uploads those to the Microsoft Store and /downloads/. `git pull` afterwards
+to get the bump. Keep `FLUTTER_VERSION` in both workflows equal to the Mac's.
+
 ## Windows and Linux
 
 Flutter only builds desktop apps on their own OS, so this Mac can't compile

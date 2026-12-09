@@ -1,0 +1,82 @@
+# Puts every file deploy.sh reads on a Mac at the same place on a CI runner,
+# from the secrets tool/ci_secrets.sh writes. Inputs left empty are skipped, so
+# each job only receives the keys it uses.
+name: deploy-setup
+description: Recreate deploy.sh's local key files on a runner, then install Flutter.
+
+inputs:
+  env-local: { required: true, description: 'env.local (runtime config, bundled)' }
+  deploy-env-local: { required: true, description: '.env.local (deploy-only secrets)' }
+  backend-env-local: { required: true, description: 'backend/.env.local (Convex admin, for release rows)' }
+  asc-p8: { required: false, default: '', description: 'App Store Connect API key (.p8)' }
+  play-json: { required: false, default: '', description: 'Google Play service account JSON' }
+  android-keystore-b64: { required: false, default: '', description: 'upload keystore, base64' }
+  android-key-properties: { required: false, default: '', description: 'android/key.properties' }
+  vm-ssh-key: { required: false, default: '', description: 'SSH key for the VM' }
+  flutter-version: { required: false, default: '', description: 'empty = no Flutter (upload-only jobs)' }
+
+runs:
+  using: composite
+  steps:
+    - name: Key files
+      shell: bash
+      env:
+        ENV_LOCAL: ${{ inputs.env-local }}
+        DEPLOY_ENV_LOCAL: ${{ inputs.deploy-env-local }}
+        BACKEND_ENV_LOCAL: ${{ inputs.backend-env-local }}
+        ASC_P8: ${{ inputs.asc-p8 }}
+        PLAY_JSON: ${{ inputs.play-json }}
+        ANDROID_KEYSTORE_B64: ${{ inputs.android-keystore-b64 }}
+        ANDROID_KEY_PROPERTIES: ${{ inputs.android-key-properties }}
+        VM_SSH_KEY_BODY: ${{ inputs.vm-ssh-key }}
+      run: |
+        set -euo pipefail
+        umask 077
+        printf '%s\n' "$ENV_LOCAL" > env.local
+        printf '%s\n' "$DEPLOY_ENV_LOCAL" > .env.local
+        printf '%s\n' "$BACKEND_ENV_LOCAL" > backend/.env.local
+
+        # The paths .env.local names use $HOME, so the same file works here.
+        expand() { eval "printf '%s' \"$1\""; }
+        val() { grep "^$1=" .env.local | head -n 1 | cut -d= -f2- | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//'; }
+
+        if [ -n "$ASC_P8" ]; then
+          dir=$(expand "$(val APP_STORE_CONNECT_KEY_DIR)")
+          [ -n "$dir" ] || dir="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$dir"
+          printf '%s\n' "$ASC_P8" > "$dir/AuthKey_$(val APP_STORE_CONNECT_KEY_ID).p8"
+        fi
+        if [ -n "$PLAY_JSON" ]; then
+          f=$(expand "$(val PLAY_SERVICE_ACCOUNT_JSON)")
+          mkdir -p "$(dirname "$f")"
+          printf '%s\n' "$PLAY_JSON" > "$f"
+        fi
+        if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+          mkdir -p "$HOME/keystores"
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$HOME/keystores/monkeyhub_upload.jks"
+          printf '%s\n' "$ANDROID_KEY_PROPERTIES" \
+            | sed "s#^storeFile=.*#storeFile=$HOME/keystores/monkeyhub_upload.jks#" > android/key.properties
+        fi
+        if [ -n "$VM_SSH_KEY_BODY" ]; then
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$VM_SSH_KEY_BODY" > "$HOME/.ssh/vm.key"
+          echo "VM_SSH_KEY=$HOME/.ssh/vm.key" >> "$GITHUB_ENV"
+        fi
+
+    - name: Backend tools (release rows go through npx convex)
+      shell: bash
+      run: cd backend && npm ci --no-audit --no-fund
+
+    - if: inputs.flutter-version != ''
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: ${{ inputs.flutter-version }}
+        cache: true
+
+    - name: Newest Xcode (macOS runners)
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        x=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)
+        [ -n "$x" ] && sudo xcode-select -s "$x/Contents/Developer"
+        xcodebuild -version

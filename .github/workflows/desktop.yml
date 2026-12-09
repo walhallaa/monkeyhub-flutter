@@ -25,11 +25,18 @@ name: desktop
 on:
   push:
     tags: ['desktop-build/**']
+  # release.yml (Blacksmith releases) calls this for its Windows/Linux builds;
+  # the runners here stay GitHub's own.
+  workflow_call:
+    inputs:
+      platforms: { type: string, required: true }
+      version: { type: string, required: true }
+      ref: { type: string, required: true }
 
 env:
   # Keep in step with the Flutter this Mac builds iOS/Android with — deploy.sh
   # warns when they drift.
-  FLUTTER_VERSION: '3.47.0'
+  FLUTTER_VERSION: '3.50.1'
 
 jobs:
   meta:
@@ -40,7 +47,11 @@ jobs:
     steps:
       - id: parse
         run: |
-          IFS=/ read -r _ platforms version _ <<< "$GITHUB_REF_NAME"
+          if [ -n "${{ inputs.version }}" ]; then
+            platforms="${{ inputs.platforms }}"; version="${{ inputs.version }}"
+          else
+            IFS=/ read -r _ platforms version _ <<< "$GITHUB_REF_NAME"
+          fi
           echo "platforms=$platforms" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Building $platforms at $version"
@@ -54,6 +65,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - name: env.local
         env:
           ENV_LOCAL: ${{ secrets.ENV_LOCAL }}
@@ -120,6 +133,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - name: env.local
         env:
           ENV_LOCAL: ${{ secrets.ENV_LOCAL }}

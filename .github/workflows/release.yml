@@ -1,0 +1,211 @@
+# Ship a release from Blacksmith runners instead of a Mac. Started by
+# tool/release_ci.sh, which pushes a tag:
+#
+#   release/<platforms>/<epoch>      e.g. release/ios+macos+android+web+windows+linux/1765300000
+#
+# A tag rather than workflow_dispatch: dispatch only works for workflows on the
+# default branch (main), and releases ship from dev (same reason as desktop.yml).
+#
+# Every platform job runs deploy.sh itself, so CI ships exactly what a Mac run
+# ships (same signing, same store uploads, same release rows); only the paths
+# differ. The keys come from repo secrets written by tool/ci_secrets.sh.
+#
+#   prepare      bump the patch version once, commit it to the branch
+#   ios, macos   Blacksmith macOS (Apple Silicon): archive, export, App Store Connect
+#   android      Blacksmith Linux: AAB, Google Play internal track
+#   web          Blacksmith Linux: wasm build, rsync to the VM, refresh the site
+#   desktop      Windows + Linux builds (desktop.yml, its own GitHub runners)
+#   desktop-ship Blacksmith Linux: Microsoft Store + /downloads/ from those builds
+#
+# The backend is never deployed from here: Convex stays a deliberate local
+# `./deploy.sh --convex-only` (backend first, always).
+name: release
+
+on:
+  push:
+    tags: ['release/**']
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # Keep in step with the Flutter on the Mac (deploy.sh warns on drift).
+  FLUTTER_VERSION: '3.50.1'
+  # deploy.sh: no prompts, no picker, no spinner redraws.
+  CI: 'true'
+  # deploy.sh reads/cleans CI runs with gh.
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  prepare:
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    outputs:
+      platforms: ${{ steps.meta.outputs.platforms }}
+      version: ${{ steps.bump.outputs.version }}
+      display: ${{ steps.bump.outputs.display }}
+      sha: ${{ steps.bump.outputs.sha }}
+      branch: ${{ steps.meta.outputs.branch }}
+    steps:
+      - id: meta
+        run: |
+          IFS=/ read -r _ platforms _ <<< "$GITHUB_REF_NAME"
+          echo "platforms=$platforms" >> "$GITHUB_OUTPUT"
+          # The branch whose tip the tag points at (dev for every real release).
+          echo "branch=dev" >> "$GITHUB_OUTPUT"
+          echo "Shipping: $platforms"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.branch }}
+          fetch-depth: 0
+      - id: bump
+        name: Bump the patch version (deploy.sh owns the scheme, +1 stays pinned)
+        run: |
+          # Only if the tag's commit is still the branch tip; a newer push means
+          # someone else is shipping, so stop rather than release the wrong code.
+          tagged=$(git rev-list -n 1 "$GITHUB_SHA")
+          [ "$(git rev-parse HEAD)" = "$tagged" ] || { echo "::error::dev moved past the tagged commit"; exit 1; }
+          v=$(grep '^version:' pubspec.yaml | sed 's/version: //')
+          base=${v%%+*}; build=${v##*+}
+          IFS=. read -r ma mi pa <<< "$base"
+          new="$ma.$mi.$((pa + 1))+$build"
+          sed -i "s/^version: .*/version: $new/" pubspec.yaml
+          git config user.name 'monkeyhub-release'
+          git config user.email 'release@users.noreply.github.com'
+          git commit -qam "chore: bump version to $new"
+          git push -q origin HEAD:${{ steps.meta.outputs.branch }}
+          echo "version=$new" >> "$GITHUB_OUTPUT"
+          echo "display=${new%%+*}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "### MonkeyHub ${new%%+*}" >> "$GITHUB_STEP_SUMMARY"
+
+  ios:
+    needs: prepare
+    if: contains(needs.prepare.outputs.platforms, 'ios')
+    runs-on: blacksmith-6vcpu-macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.prepare.outputs.sha }}' }
+      - uses: ./.github/actions/deploy-setup
+        with:
+          env-local: ${{ secrets.ENV_LOCAL }}
+          deploy-env-local: ${{ secrets.DEPLOY_ENV_LOCAL }}
+          backend-env-local: ${{ secrets.BACKEND_ENV_LOCAL }}
+          asc-p8: ${{ secrets.ASC_P8 }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - run: ./deploy.sh --ios --no-convex --no-git --skip-version-bump --keep-builds < /dev/null
+
+  macos:
+    needs: prepare
+    if: contains(needs.prepare.outputs.platforms, 'macos')
+    runs-on: blacksmith-6vcpu-macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.prepare.outputs.sha }}' }
+      - uses: ./.github/actions/deploy-setup
+        with:
+          env-local: ${{ secrets.ENV_LOCAL }}
+          deploy-env-local: ${{ secrets.DEPLOY_ENV_LOCAL }}
+          backend-env-local: ${{ secrets.BACKEND_ENV_LOCAL }}
+          asc-p8: ${{ secrets.ASC_P8 }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - run: ./deploy.sh --macos --no-convex --no-git --skip-version-bump --keep-builds < /dev/null
+
+  android:
+    needs: prepare
+    if: contains(needs.prepare.outputs.platforms, 'android')
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.prepare.outputs.sha }}' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: '3.3' }
+      - run: gem install fastlane --no-document
+      - uses: ./.github/actions/deploy-setup
+        with:
+          env-local: ${{ secrets.ENV_LOCAL }}
+          deploy-env-local: ${{ secrets.DEPLOY_ENV_LOCAL }}
+          backend-env-local: ${{ secrets.BACKEND_ENV_LOCAL }}
+          play-json: ${{ secrets.PLAY_JSON }}
+          android-keystore-b64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          android-key-properties: ${{ secrets.ANDROID_KEY_PROPERTIES }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - run: ./deploy.sh --android --no-convex --no-git --skip-version-bump --keep-builds < /dev/null
+
+  web:
+    needs: prepare
+    if: contains(needs.prepare.outputs.platforms, 'web')
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.prepare.outputs.sha }}' }
+      - uses: ./.github/actions/deploy-setup
+        with:
+          env-local: ${{ secrets.ENV_LOCAL }}
+          deploy-env-local: ${{ secrets.DEPLOY_ENV_LOCAL }}
+          backend-env-local: ${{ secrets.BACKEND_ENV_LOCAL }}
+          vm-ssh-key: ${{ secrets.VM_SSH_KEY }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+      - run: ./deploy.sh --web --no-convex --no-git --skip-version-bump --keep-builds < /dev/null
+
+  desktop:
+    needs: prepare
+    if: contains(needs.prepare.outputs.platforms, 'windows') || contains(needs.prepare.outputs.platforms, 'linux')
+    uses: ./.github/workflows/desktop.yml
+    with:
+      platforms: ${{ needs.prepare.outputs.platforms }}
+      version: ${{ needs.prepare.outputs.display }}
+      ref: ${{ needs.prepare.outputs.sha }}
+    secrets: inherit
+
+  desktop-ship:
+    # After web: both refresh the landing/downloads pages on the VM.
+    needs: [prepare, desktop, web]
+    if: always() && needs.desktop.result == 'success' && needs.web.result != 'failure'
+    runs-on: blacksmith-2vcpu-ubuntu-2404
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ needs.prepare.outputs.sha }}' }
+      - uses: ./.github/actions/deploy-setup
+        with:
+          env-local: ${{ secrets.ENV_LOCAL }}
+          deploy-env-local: ${{ secrets.DEPLOY_ENV_LOCAL }}
+          backend-env-local: ${{ secrets.BACKEND_ENV_LOCAL }}
+          vm-ssh-key: ${{ secrets.VM_SSH_KEY }}
+          flutter-version: ''
+      - uses: actions/download-artifact@v4
+        with: { path: build/desktop-ci }
+      - name: Put the builds where deploy.sh's upload stages look
+        run: |
+          if [ -f build/desktop-ci/windows-msix/MonkeyHub.msix ]; then
+            mkdir -p build/windows-store
+            mv build/desktop-ci/windows-msix/MonkeyHub.msix build/windows-store/MonkeyHub.msix
+          fi
+          t=$(find build/desktop-ci/linux-tarball -name '*.tar.gz' 2>/dev/null | head -n 1)
+          if [ -n "$t" ]; then mkdir -p build/linux-release && mv "$t" build/linux-release/; fi
+          rm -rf build/desktop-ci
+      - name: msstore CLI
+        if: contains(needs.prepare.outputs.platforms, 'windows')
+        run: |
+          url=$(curl -fsSL https://api.github.com/repos/microsoft/msstore-cli/releases/latest \
+            | jq -r '.assets[].browser_download_url' | grep -i 'linux-x64' | head -n 1)
+          mkdir -p "$HOME/msstore" && curl -fsSL "$url" | tar -xz -C "$HOME/msstore"
+          chmod +x "$HOME/msstore/msstore"
+          echo "$HOME/msstore" >> "$GITHUB_PATH"
+      - name: Ship
+        run: |
+          flags=""
+          case "${{ needs.prepare.outputs.platforms }}" in *windows*) flags="$flags --windows-upload" ;; esac
+          case "${{ needs.prepare.outputs.platforms }}" in *linux*) flags="$flags --linux-upload" ;; esac
+          ./deploy.sh $flags --no-convex --no-git --skip-version-bump < /dev/null
