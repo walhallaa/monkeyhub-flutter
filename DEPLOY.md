@@ -129,11 +129,15 @@ Its PKGBUILD downloads the tarball from `/downloads/` and is generated from
 `SRCINFO.template`, kept in step by hand because there is no `makepkg` on a Mac.
 Without the key the AUR step is skipped with a note.
 
-**Gamepads on Linux:** the smoke test aborted (`terminate called after
-throwing 'char const*'`) on a runner with `/dev/input/js0` (Hyper-V mouse).
-`gamepads_linux` is vendored in `third_party/` with its threads
-exception-proofed and non-gamepad js devices skipped; see its `PATCHES.md`.
-Not yet proven on Linux: the next CI smoke run is the check.
+**Linux stays on Flutter 3.47.0** (`FLUTTER_VERSION_LINUX` in desktop.yml).
+On 3.50.1 the smoke test aborted (`terminate called after throwing 'char
+const*'`). The gdb trace showed why: 3.50's `libflutter_linux_gtk.so` carries
+its own `_Unwind_RaiseException`, which wins over libgcc_s, so any C++ exception
+a plugin throws dies even when the plugin catches it (here secure storage's
+`KeyringLocked`, thrown on any box without an unlocked keyring, so real users
+too). Raise the pin only when a newer Flutter passes the smoke test. The
+vendored `gamepads_linux` (third_party/, see `PATCHES.md`) was a first guess;
+its patches are harmless and stay.
 
 Snap Store/Flathub aren't wired up. Snap is the natural next one (Canonical
 maintains Flutter's snap tooling, and `snapcraft upload` takes a login token).
