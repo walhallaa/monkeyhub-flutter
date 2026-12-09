@@ -17742,4 +17742,50 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get safetyChangedReview => 'İncele';
+
+  @override
+  String get e2eeChatNotice =>
+      'Mesajlar ve aramalar uçtan uca şifrelidir. Bu sohbetin dışında hiç kimse okuyamaz. Doğrulamak için dokunun.';
+
+  @override
+  String get safetyEncryptionRow => 'Şifreleme';
+
+  @override
+  String get safetyEncryptionSubtitle =>
+      'Mesajlar ve aramalar uçtan uca şifrelidir. Doğrulamak için dokunun.';
+
+  @override
+  String safetyExplain(String name) {
+    return '$name ile sohbetinizin uçtan uca şifreli olduğunu doğrulamak için bu numarayı karşı tarafınkiyle yüz yüze karşılaştırın veya kodunu tarayın.';
+  }
+
+  @override
+  String get safetyScanCode => 'Kodu tara';
+
+  @override
+  String get safetyScanHint => 'Kamerayı karşı tarafın ekranındaki koda tutun.';
+
+  @override
+  String safetyScanMatch(String name) {
+    return 'Kodlar eşleşiyor. $name ile sohbetiniz uçtan uca şifreli.';
+  }
+
+  @override
+  String get safetyScanMismatch =>
+      'Kodlar eşleşmiyor. Sohbetiniz güvenli olmayabilir. Numaraları yüz yüze tekrar karşılaştırın.';
+
+  @override
+  String get safetyScanNoCamera =>
+      'Burada kamera yok. Numaraları gözle karşılaştırın.';
+
+  @override
+  String get callEmojiSemantic => 'Arama doğrulama emojileri';
+
+  @override
+  String get callEmojiTitle => 'Uçtan uca şifreli';
+
+  @override
+  String callEmojiBody(String name) {
+    return 'Bu emojiler $name kişisinin ekranında da aynıysa bu arama uçtan uca şifrelidir.';
+  }
 }

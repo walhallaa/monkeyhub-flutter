@@ -4867,5 +4867,17 @@
   "safetyNeedsKeys": "Les numéros de sécurité apparaissent quand vous avez tous les deux activé les MD chiffrés.",
   "safetyQrCaption": "Numéro en code QR",
   "safetyChangedBanner": "Le numéro de sécurité avec {name} a changé",
-  "safetyChangedReview": "Examiner"
+  "safetyChangedReview": "Examiner",
+  "e2eeChatNotice": "Les messages et les appels sont chiffrés de bout en bout. Personne en dehors de cette discussion ne peut les lire. Touchez pour vérifier.",
+  "safetyEncryptionRow": "Chiffrement",
+  "safetyEncryptionSubtitle": "Les messages et les appels sont chiffrés de bout en bout. Touchez pour vérifier.",
+  "safetyExplain": "Pour vérifier que votre discussion avec {name} est chiffrée de bout en bout, comparez ce numéro avec le sien en personne, ou scannez son code.",
+  "safetyScanCode": "Scanner le code",
+  "safetyScanHint": "Pointez la caméra vers le code sur son écran.",
+  "safetyScanMatch": "Les codes correspondent. Votre discussion avec {name} est chiffrée de bout en bout.",
+  "safetyScanMismatch": "Les codes ne correspondent pas. Votre discussion n'est peut-être pas sécurisée. Comparez de nouveau les numéros en personne.",
+  "safetyScanNoCamera": "Pas de caméra ici. Comparez les numéros à l'œil.",
+  "callEmojiSemantic": "Emojis de vérification de l'appel",
+  "callEmojiTitle": "Chiffré de bout en bout",
+  "callEmojiBody": "Si ces emojis sont les mêmes sur l'écran de {name}, cet appel est chiffré de bout en bout."
 }

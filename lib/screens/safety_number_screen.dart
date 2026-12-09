@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -8,6 +9,9 @@ import '../e2ee/e2ee_service.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/theme_scope.dart';
 import '../widgets/ios_kit.dart';
+import '../widgets/notice.dart';
+import 'device_login_scan_screen.dart' show ScanCameraBuilder;
+import 'safety_scan_screen.dart';
 
 /// The safety number with a DM's other person (docs/design/e2ee.html 4.2, 15):
 /// 60 digits and the same as a QR code, plus a local "verified" switch. Opening
@@ -18,7 +22,11 @@ class SafetyNumberScreen extends StatefulWidget {
     required this.service,
     required this.roomId,
     required this.peerName,
+    this.cameraBuilder,
   });
+
+  /// Handed to the scanner (tests, previews).
+  final ScanCameraBuilder? cameraBuilder;
 
   final E2eeService service;
   final String roomId;
@@ -32,6 +40,10 @@ class _SafetyNumberScreenState extends State<SafetyNumberScreen> {
   ({String peerId, String number})? _data;
   bool _loaded = false;
   bool _verified = false;
+
+  /// What the last scan said: null before any scan, true when the other
+  /// person's code equals ours.
+  bool? _scanMatch;
 
   E2eeSafety get _safety => widget.service.safety;
 
@@ -66,6 +78,18 @@ class _SafetyNumberScreenState extends State<SafetyNumberScreen> {
     await _safety.setVerified(d.peerId, on);
   }
 
+  Future<void> _scan() async {
+    final d = _data;
+    if (d == null) return;
+    final scanned = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => SafetyScanScreen(cameraBuilder: widget.cameraBuilder),
+      ),
+    );
+    if (scanned == null || !mounted) return;
+    setState(() => _scanMatch = scanned == d.number);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -73,7 +97,7 @@ class _SafetyNumberScreenState extends State<SafetyNumberScreen> {
     final d = _data;
     return IosPage(
       title: l10n.safetyVerifyTitle,
-      subtitle: l10n.safetyVerifySubtitle(widget.peerName),
+      subtitle: l10n.safetyExplain(widget.peerName),
       children: [
         if (!_loaded)
           const SizedBox(height: 120)
@@ -82,6 +106,23 @@ class _SafetyNumberScreenState extends State<SafetyNumberScreen> {
             children: [GroupedRow(title: l10n.safetyNeedsKeys, chevron: false)],
           )
         else ...[
+          if (_scanMatch != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: _scanMatch!
+                  ? Notice(
+                      l10n.safetyScanMatch(widget.peerName),
+                      tone: NoticeTone.success,
+                      loud: true,
+                      actionLabel: _verified ? null : l10n.safetyMarkVerified,
+                      onAction: _verified ? null : () => _toggle(true),
+                    )
+                  : Notice(
+                      l10n.safetyScanMismatch,
+                      tone: NoticeTone.error,
+                      loud: true,
+                    ),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
             child: Column(
@@ -128,6 +169,11 @@ class _SafetyNumberScreenState extends State<SafetyNumberScreen> {
           ),
           GroupedSection(
             children: [
+              GroupedRow(
+                icon: CupertinoIcons.qrcode_viewfinder,
+                title: l10n.safetyScanCode,
+                onTap: _scan,
+              ),
               GroupedRow.toggle(
                 title: l10n.safetyMarkVerified,
                 value: _verified,

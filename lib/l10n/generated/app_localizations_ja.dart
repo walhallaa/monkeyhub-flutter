@@ -17062,4 +17062,49 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get safetyChangedReview => '確認する';
+
+  @override
+  String get e2eeChatNotice =>
+      'メッセージと通話はエンドツーエンドで暗号化されています。このチャット以外の人は読めません。タップして確認します。';
+
+  @override
+  String get safetyEncryptionRow => '暗号化';
+
+  @override
+  String get safetyEncryptionSubtitle =>
+      'メッセージと通話はエンドツーエンドで暗号化されています。タップして確認します。';
+
+  @override
+  String safetyExplain(String name) {
+    return '$nameさんとのチャットがエンドツーエンドで暗号化されていることを確認するには、この番号を直接会って相手の番号と比べるか、相手のコードをスキャンしてください。';
+  }
+
+  @override
+  String get safetyScanCode => 'コードをスキャン';
+
+  @override
+  String get safetyScanHint => '相手の画面のコードにカメラを向けてください。';
+
+  @override
+  String safetyScanMatch(String name) {
+    return 'コードが一致しました。$nameさんとのチャットはエンドツーエンドで暗号化されています。';
+  }
+
+  @override
+  String get safetyScanMismatch =>
+      'コードが一致しません。チャットが安全でない可能性があります。直接会って番号をもう一度比べてください。';
+
+  @override
+  String get safetyScanNoCamera => 'ここではカメラを使えません。番号を目で見比べてください。';
+
+  @override
+  String get callEmojiSemantic => '通話確認用の絵文字';
+
+  @override
+  String get callEmojiTitle => 'エンドツーエンドで暗号化';
+
+  @override
+  String callEmojiBody(String name) {
+    return 'この絵文字が$nameさんの画面と同じなら、この通話はエンドツーエンドで暗号化されています。';
+  }
 }

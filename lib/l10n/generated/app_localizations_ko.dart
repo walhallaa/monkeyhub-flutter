@@ -17092,4 +17092,48 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get safetyChangedReview => '검토';
+
+  @override
+  String get e2eeChatNotice =>
+      '메시지와 통화는 종단 간 암호화됩니다. 이 채팅 밖의 누구도 읽을 수 없습니다. 탭하여 확인하세요.';
+
+  @override
+  String get safetyEncryptionRow => '암호화';
+
+  @override
+  String get safetyEncryptionSubtitle => '메시지와 통화는 종단 간 암호화됩니다. 탭하여 확인하세요.';
+
+  @override
+  String safetyExplain(String name) {
+    return '$name님과의 채팅이 종단 간 암호화되어 있는지 확인하려면, 이 번호를 직접 만나 상대의 번호와 비교하거나 상대의 코드를 스캔하세요.';
+  }
+
+  @override
+  String get safetyScanCode => '코드 스캔';
+
+  @override
+  String get safetyScanHint => '상대 화면의 코드에 카메라를 비추세요.';
+
+  @override
+  String safetyScanMatch(String name) {
+    return '코드가 일치합니다. $name님과의 채팅은 종단 간 암호화되어 있습니다.';
+  }
+
+  @override
+  String get safetyScanMismatch =>
+      '코드가 일치하지 않습니다. 채팅이 안전하지 않을 수 있습니다. 직접 만나 번호를 다시 비교하세요.';
+
+  @override
+  String get safetyScanNoCamera => '여기에는 카메라가 없습니다. 번호를 눈으로 비교하세요.';
+
+  @override
+  String get callEmojiSemantic => '통화 확인 이모지';
+
+  @override
+  String get callEmojiTitle => '종단 간 암호화됨';
+
+  @override
+  String callEmojiBody(String name) {
+    return '이 이모지가 $name님의 화면에서도 같다면 이 통화는 종단 간 암호화되어 있습니다.';
+  }
 }

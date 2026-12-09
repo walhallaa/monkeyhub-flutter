@@ -4867,5 +4867,17 @@
   "safetyNeedsKeys": "安全番号は、お二人とも暗号化DMをオンにすると表示されます。",
   "safetyQrCaption": "番号のQRコード",
   "safetyChangedBanner": "{name}さんとの安全番号が変わりました",
-  "safetyChangedReview": "確認する"
+  "safetyChangedReview": "確認する",
+  "e2eeChatNotice": "メッセージと通話はエンドツーエンドで暗号化されています。このチャット以外の人は読めません。タップして確認します。",
+  "safetyEncryptionRow": "暗号化",
+  "safetyEncryptionSubtitle": "メッセージと通話はエンドツーエンドで暗号化されています。タップして確認します。",
+  "safetyExplain": "{name}さんとのチャットがエンドツーエンドで暗号化されていることを確認するには、この番号を直接会って相手の番号と比べるか、相手のコードをスキャンしてください。",
+  "safetyScanCode": "コードをスキャン",
+  "safetyScanHint": "相手の画面のコードにカメラを向けてください。",
+  "safetyScanMatch": "コードが一致しました。{name}さんとのチャットはエンドツーエンドで暗号化されています。",
+  "safetyScanMismatch": "コードが一致しません。チャットが安全でない可能性があります。直接会って番号をもう一度比べてください。",
+  "safetyScanNoCamera": "ここではカメラを使えません。番号を目で見比べてください。",
+  "callEmojiSemantic": "通話確認用の絵文字",
+  "callEmojiTitle": "エンドツーエンドで暗号化",
+  "callEmojiBody": "この絵文字が{name}さんの画面と同じなら、この通話はエンドツーエンドで暗号化されています。"
 }

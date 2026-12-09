@@ -4867,5 +4867,17 @@
   "safetyNeedsKeys": "Los números de seguridad aparecen cuando ambos activáis los MD cifrados.",
   "safetyQrCaption": "Número como código QR",
   "safetyChangedBanner": "El número de seguridad con {name} cambió",
-  "safetyChangedReview": "Revisar"
+  "safetyChangedReview": "Revisar",
+  "e2eeChatNotice": "Los mensajes y las llamadas están cifrados de extremo a extremo. Nadie fuera de este chat puede leerlos. Toca para verificar.",
+  "safetyEncryptionRow": "Cifrado",
+  "safetyEncryptionSubtitle": "Los mensajes y las llamadas están cifrados de extremo a extremo. Toca para verificar.",
+  "safetyExplain": "Para comprobar que tu chat con {name} está cifrado de extremo a extremo, compara este número con el suyo en persona o escanea su código.",
+  "safetyScanCode": "Escanear código",
+  "safetyScanHint": "Apunta la cámara al código en su pantalla.",
+  "safetyScanMatch": "Los códigos coinciden. Tu chat con {name} está cifrado de extremo a extremo.",
+  "safetyScanMismatch": "Los códigos no coinciden. Es posible que tu chat no sea seguro. Vuelve a comparar los números en persona.",
+  "safetyScanNoCamera": "No hay cámara. Compara los números a simple vista.",
+  "callEmojiSemantic": "Emojis de verificación de la llamada",
+  "callEmojiTitle": "Cifrado de extremo a extremo",
+  "callEmojiBody": "Si estos emojis son los mismos en la pantalla de {name}, esta llamada está cifrada de extremo a extremo."
 }

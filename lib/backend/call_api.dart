@@ -13,6 +13,9 @@ class SealedCallSignal {
 /// 11). Implemented by `E2eeCallSealer`; null on [CallApi] means every signal
 /// goes out in the clear exactly as before.
 abstract class CallSignalSealer {
+  /// True once a sealed signal was sent or opened for [callId].
+  bool isSealed(String callId) => false;
+
   /// The sealed rows for this signal, or null to send it in plaintext as today.
   Future<List<SealedCallSignal>?> seal({
     required String callId,

@@ -11,6 +11,8 @@ import '../backend/convex_client.dart';
 import '../backend/signaling_status.dart';
 import '../data/settings_store.dart';
 import '../media/file_url_cache.dart';
+import '../e2ee/call_emoji.dart';
+import '../e2ee/e2ee_call_seal.dart';
 import 'call_config.dart';
 import 'camera_health.dart';
 import 'call_media.dart';
@@ -476,6 +478,29 @@ class CallService extends ChangeNotifier
   /// calls and until the first stats poll lands. The call UI listens via
   /// ValueListenableBuilder so quality updates don't rebuild the screen.
   final ValueNotifier<CallQualitySnapshot?> callQuality = ValueNotifier(null);
+
+  /// The four verification emoji of a sealed 1:1 call (docs/design/e2ee.html
+  /// 11), or null: plaintext call, not connected yet, or a fingerprint
+  /// missing. Derived from both DTLS fingerprints once the link is up.
+  final ValueNotifier<List<String>?> callEmoji = ValueNotifier(null);
+
+  Future<void> _deriveCallEmoji(RTCPeerConnection pc, String callId) async {
+    if (callEmoji.value != null) return;
+    try {
+      if (api.sealer?.isSealed(callId) != true) return;
+      final local = await pc.getLocalDescription();
+      final remote = await pc.getRemoteDescription();
+      if (local?.sdp == null || remote?.sdp == null) return;
+      final e = CallEmoji.derive(
+        E2eeCallSealer.sdpFingerprints(local!.sdp!),
+        E2eeCallSealer.sdpFingerprints(remote!.sdp!),
+      );
+      if (e == null || _pc != pc || _session?.callId != callId) return;
+      callEmoji.value = e;
+    } catch (e) {
+      debugPrint('CallService: call emoji failed: $e');
+    }
+  }
   CallStatsMonitor? _stats;
 
   /// The weak-link video policy (see [CallQualityAdapter]): one link here,
@@ -2027,6 +2052,7 @@ class CallService extends ChangeNotifier
   /// Forgets everything about the link a PC carried: the peer's sorted
   /// streams, our slot senders, the round in flight, the draw channel.
   void _resetLinkState() {
+    callEmoji.value = null;
     _remoteScreenStream = null;
     _remoteStreamsById.clear();
     _remoteScreenStreamIds.clear();
@@ -3355,6 +3381,7 @@ class CallService extends ChangeNotifier
         );
         notifyListeners();
         unawaited(NativeCallHandler.instance.markConnected(cur.callId));
+        unawaited(_deriveCallEmoji(pc, cur.callId));
         // Re-assert the output route now the iOS audio session is live,
         // and re-prime the mic in case its unit started before the
         // CallKit session activated (silent-capture race).
@@ -4058,6 +4085,7 @@ class CallService extends ChangeNotifier
     callQuality.removeListener(_onQualitySnapshot);
     callQuality.removeListener(_recordQuality);
     callQuality.dispose();
+    callEmoji.dispose();
     _quality.dispose();
     reopenTick.dispose();
     drawMirror.dispose();

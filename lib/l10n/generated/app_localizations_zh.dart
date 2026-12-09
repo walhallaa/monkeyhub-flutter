@@ -16909,4 +16909,46 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safetyChangedReview => '查看';
+
+  @override
+  String get e2eeChatNotice => '消息和通话均已端到端加密。此聊天之外的任何人都无法读取。点按以验证。';
+
+  @override
+  String get safetyEncryptionRow => '加密';
+
+  @override
+  String get safetyEncryptionSubtitle => '消息和通话均已端到端加密。点按以验证。';
+
+  @override
+  String safetyExplain(String name) {
+    return '要确认你与$name的聊天已端到端加密，请当面将此号码与对方的号码比对，或扫描对方的二维码。';
+  }
+
+  @override
+  String get safetyScanCode => '扫描二维码';
+
+  @override
+  String get safetyScanHint => '将相机对准对方屏幕上的二维码。';
+
+  @override
+  String safetyScanMatch(String name) {
+    return '二维码一致。你与$name的聊天已端到端加密。';
+  }
+
+  @override
+  String get safetyScanMismatch => '二维码不一致。你的聊天可能不安全。请当面再次比对号码。';
+
+  @override
+  String get safetyScanNoCamera => '此处没有相机。请用眼睛比对号码。';
+
+  @override
+  String get callEmojiSemantic => '通话验证表情';
+
+  @override
+  String get callEmojiTitle => '端到端加密';
+
+  @override
+  String callEmojiBody(String name) {
+    return '如果这些表情符号与$name屏幕上的相同，则此通话已端到端加密。';
+  }
 }

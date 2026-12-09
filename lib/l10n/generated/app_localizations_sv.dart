@@ -17862,4 +17862,50 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get safetyChangedReview => 'Granska';
+
+  @override
+  String get e2eeChatNotice =>
+      'Meddelanden och samtal är end-to-end-krypterade. Ingen utanför den här chatten kan läsa dem. Tryck för att verifiera.';
+
+  @override
+  String get safetyEncryptionRow => 'Kryptering';
+
+  @override
+  String get safetyEncryptionSubtitle =>
+      'Meddelanden och samtal är end-to-end-krypterade. Tryck för att verifiera.';
+
+  @override
+  String safetyExplain(String name) {
+    return 'För att kontrollera att din chatt med $name är end-to-end-krypterad kan du jämföra det här numret med deras, personligen, eller skanna deras kod.';
+  }
+
+  @override
+  String get safetyScanCode => 'Skanna kod';
+
+  @override
+  String get safetyScanHint => 'Rikta kameran mot koden på deras skärm.';
+
+  @override
+  String safetyScanMatch(String name) {
+    return 'Koderna stämmer överens. Din chatt med $name är end-to-end-krypterad.';
+  }
+
+  @override
+  String get safetyScanMismatch =>
+      'Koderna stämmer inte överens. Din chatt kanske inte är säker. Jämför numren igen personligen.';
+
+  @override
+  String get safetyScanNoCamera =>
+      'Ingen kamera här. Jämför numren med blotta ögat.';
+
+  @override
+  String get callEmojiSemantic => 'Emojier för samtalsverifiering';
+
+  @override
+  String get callEmojiTitle => 'End-to-end-krypterat';
+
+  @override
+  String callEmojiBody(String name) {
+    return 'Om de här emojierna är likadana på ${name}s skärm är samtalet end-to-end-krypterat.';
+  }
 }

@@ -18056,4 +18056,50 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safetyChangedReview => 'Examiner';
+
+  @override
+  String get e2eeChatNotice =>
+      'Les messages et les appels sont chiffrés de bout en bout. Personne en dehors de cette discussion ne peut les lire. Touchez pour vérifier.';
+
+  @override
+  String get safetyEncryptionRow => 'Chiffrement';
+
+  @override
+  String get safetyEncryptionSubtitle =>
+      'Les messages et les appels sont chiffrés de bout en bout. Touchez pour vérifier.';
+
+  @override
+  String safetyExplain(String name) {
+    return 'Pour vérifier que votre discussion avec $name est chiffrée de bout en bout, comparez ce numéro avec le sien en personne, ou scannez son code.';
+  }
+
+  @override
+  String get safetyScanCode => 'Scanner le code';
+
+  @override
+  String get safetyScanHint => 'Pointez la caméra vers le code sur son écran.';
+
+  @override
+  String safetyScanMatch(String name) {
+    return 'Les codes correspondent. Votre discussion avec $name est chiffrée de bout en bout.';
+  }
+
+  @override
+  String get safetyScanMismatch =>
+      'Les codes ne correspondent pas. Votre discussion n\'est peut-être pas sécurisée. Comparez de nouveau les numéros en personne.';
+
+  @override
+  String get safetyScanNoCamera =>
+      'Pas de caméra ici. Comparez les numéros à l\'œil.';
+
+  @override
+  String get callEmojiSemantic => 'Emojis de vérification de l\'appel';
+
+  @override
+  String get callEmojiTitle => 'Chiffré de bout en bout';
+
+  @override
+  String callEmojiBody(String name) {
+    return 'Si ces emojis sont les mêmes sur l\'écran de $name, cet appel est chiffré de bout en bout.';
+  }
 }

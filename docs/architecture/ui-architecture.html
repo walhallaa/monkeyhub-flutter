@@ -758,6 +758,13 @@ settings migration from <code>GlassEngine</code>, Lite skin in <code>LiquidGlass
   (<code>owner_leave_sheet.dart</code>; choosing transfers, then leaves). No random option, and still exactly one owner:
   admins share the daily work. Cost: <code>roomAdmin:successor</code> is a one-shot query on the owner's Leave tap only,
   about 5 rows read, no writes, no re-runs, nothing when idle.</li>
+  <li><strong>2026-12-09</strong> Encryption is visible the way WhatsApp/Signal do it. An encrypted DM opens with
+  <code>E2eeChatNotice</code> (lock plus one sentence, centred, soft block; it is the <code>IntroItem</code> row, so it scrolls
+  away with the start of the chat, and sits at the top of an empty chat). The chat header keeps its existing lock suffix. The
+  DM info page leads with an "Encryption" row (checkmark shield and a "Verified" value once verified), not a row near the
+  bottom. The safety number page explains itself in its subtitle and has a "Scan code" row opening
+  <code>SafetyScanScreen</code> (full-bleed camera, glass back top-left, injectable <code>cameraBuilder</code>); the result is
+  a Notice above the QR (success offers "Mark as verified", mismatch is an error). Non-safety QRs are ignored.</li>
 </ul>
 
 <footer>Maintained alongside the code. Update §5, §8 and §9 in the same commit as the change they describe.</footer>

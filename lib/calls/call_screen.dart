@@ -31,6 +31,7 @@ import 'screen_share.dart';
 import 'share_picker_sheet.dart';
 import 'widgets/call_auto_hide.dart';
 import 'widgets/call_chrome.dart';
+import 'widgets/call_emoji_chip.dart';
 import 'widgets/call_pip_stage.dart';
 import 'widgets/call_video_fit.dart';
 import 'widgets/video_quality_notice_layer.dart';
@@ -138,6 +139,7 @@ class _CallScreenState extends State<CallScreen>
     }
     widget.service.addListener(_onChanged);
     widget.service.drawArmed.addListener(_onChanged);
+    widget.service.callEmoji.addListener(_onChanged);
     CallAudioDevices.instance
       ..attach()
       ..registerWebSinks(_renderers)
@@ -433,6 +435,7 @@ class _CallScreenState extends State<CallScreen>
   void dispose() {
     widget.service.removeListener(_onChanged);
     widget.service.drawArmed.removeListener(_onChanged);
+    widget.service.callEmoji.removeListener(_onChanged);
     CallAudioDevices.instance
       ..removeListener(_onChanged)
       ..unregisterWebSinks(_renderers)
@@ -804,7 +807,13 @@ class _CallScreenState extends State<CallScreen>
                     pipSemanticLabel: l10n.callScreenSwapPreviewSemanticLabel,
                     // Clear of the name block and the tray while they show;
                     // into the room they leave when they hide.
-                    top: pad.top + (controlsVisible ? 16 : 10),
+                    // The verification emoji chip (sealed calls) takes the
+                    // top-right corner while the controls show, so the tile
+                    // starts under it.
+                    top: pad.top +
+                        (controlsVisible
+                            ? (svc.callEmoji.value != null ? 62 : 16)
+                            : 10),
                     bottom: controlsVisible
                         ? trayInset + pad.bottom
                         : pad.bottom + 16,
@@ -979,6 +988,32 @@ class _CallScreenState extends State<CallScreen>
                       onTap: _minimize,
                       semanticLabel: l10n.callScreenControlMinimize,
                     ),
+                  ),
+                ),
+
+                // Sealed 1:1 call: the four emoji both phones derive from the
+                // DTLS keys (docs/design/e2ee.html 11). Absent on plaintext.
+                Positioned(
+                  key: const ValueKey('call-emoji'),
+                  // Under the screen-share tiles (140 tall at +16) when they
+                  // hold the corner; the camera tile moves down for it instead.
+                  top: MediaQuery.paddingOf(context).top +
+                      (stage && (remoteVisible || svc.localCamActive)
+                          ? 164
+                          : 18),
+                  right: 16,
+                  child: ValueListenableBuilder<List<String>?>(
+                    valueListenable: svc.callEmoji,
+                    builder: (context, emoji, _) => emoji == null
+                        ? const SizedBox.shrink()
+                        : ControlsFade(
+                            visible: controlsVisible,
+                            slide: const Offset(0, -0.3),
+                            child: CallEmojiChip(
+                              emoji: emoji,
+                              peerName: s.peerName,
+                            ),
+                          ),
                   ),
                 ),
 

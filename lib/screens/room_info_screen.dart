@@ -265,6 +265,21 @@ class _RoomInfoScreenState extends State<RoomInfoScreen> {
     _loadContentCounts();
     _loadAdminState();
     widget.repo.addListener(_onRepo);
+    _loadE2eeVerified();
+  }
+
+  /// Whether this DM's person is marked verified, for the Encryption row.
+  bool _e2eeVerified = false;
+
+  Future<void> _loadE2eeVerified() async {
+    final svc = widget.repo.e2eeService;
+    final room = widget.repo.roomById(widget.roomId);
+    final peer = room == null ? null : widget.repo.otherUserFor(room);
+    if (svc == null || peer == null || !widget.repo.isE2eeRoom(widget.roomId)) {
+      return;
+    }
+    final v = await svc.safety.isVerified(peer.id);
+    if (mounted && v != _e2eeVerified) setState(() => _e2eeVerified = v);
   }
 
   /// The three administration subscriptions, opened together and torn down
@@ -1110,6 +1125,37 @@ class _RoomInfoScreenState extends State<RoomInfoScreen> {
         size: _avatarSize,
       ),
       children: [
+        // Encryption, right under the header like Signal and WhatsApp: only
+        // where the chat really is end-to-end encrypted and this build holds
+        // the encryption service. Says "Verified" once the person is.
+        if (r.isDm &&
+            peer != null &&
+            widget.repo.isE2eeRoom(r.id) &&
+            widget.repo.e2eeService != null)
+          GroupedSection(
+            children: [
+              GroupedRow(
+                icon: _e2eeVerified
+                    ? CupertinoIcons.checkmark_shield_fill
+                    : CupertinoIcons.lock_shield_fill,
+                title: l10n.safetyEncryptionRow,
+                subtitle: l10n.safetyEncryptionSubtitle,
+                value: _e2eeVerified ? l10n.safetyVerifiedValue : null,
+                onTap: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => SafetyNumberScreen(
+                        service: widget.repo.e2eeService!,
+                        roomId: r.id,
+                        peerName: peer.displayName,
+                      ),
+                    ),
+                  );
+                  _loadE2eeVerified();
+                },
+              ),
+            ],
+          ),
         // Name/visibility don't apply to a 1:1 DM — the room is just the two
         // people — nor to a room the app owns. Text, not a text field, until
         // tapped: a page made of empty input boxes reads as a form to fill in
@@ -1361,29 +1407,6 @@ class _RoomInfoScreenState extends State<RoomInfoScreen> {
           GroupedSection(
             header: l10n.riNotifications,
             children: [_muteRow(theme, r)],
-          ),
-        // The DM's safety number, only where the chat really is end-to-end
-        // encrypted and this build holds the encryption service.
-        if (r.isDm &&
-            peer != null &&
-            widget.repo.isE2eeRoom(r.id) &&
-            widget.repo.e2eeService != null)
-          GroupedSection(
-            children: [
-              GroupedRow(
-                icon: CupertinoIcons.lock_shield_fill,
-                title: l10n.safetyNumberRow,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => SafetyNumberScreen(
-                      service: widget.repo.e2eeService!,
-                      roomId: r.id,
-                      peerName: peer.displayName,
-                    ),
-                  ),
-                ),
-              ),
-            ],
           ),
         // Offered on every room kind — a note you left yourself in a language
         // you were practising is a real thing to want translated.

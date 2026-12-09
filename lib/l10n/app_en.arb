@@ -20798,5 +20798,40 @@
   "safetyChangedBanner": "Safety number with {name} changed",
   "@safetyChangedBanner": {"description": "Banner in a chat when the other person's key changed. {name} is their name.", "placeholders": {"name": {"type": "String"}}},
   "safetyChangedReview": "Review",
-  "@safetyChangedReview": {"description": "Banner action that opens the safety number page."}
+  "@safetyChangedReview": {"description": "Banner action that opens the safety number page."},
+  "e2eeChatNotice": "Messages and calls are end-to-end encrypted. No one outside this chat can read them. Tap to verify.",
+  "@e2eeChatNotice": {"description": "Notice at the top of an end-to-end encrypted DM. Tapping it opens the safety number page."},
+  "safetyEncryptionRow": "Encryption",
+  "@safetyEncryptionRow": {"description": "Row title in a DM's info page that opens the safety number page."},
+  "safetyEncryptionSubtitle": "Messages and calls are end-to-end encrypted. Tap to verify.",
+  "@safetyEncryptionSubtitle": {"description": "Row subtitle under Encryption in a DM's info page."},
+  "safetyExplain": "To check that your chat with {name} is end-to-end encrypted, compare this number with theirs in person, or scan their code.",
+  "@safetyExplain": {"description": "Explains the safety number page. {name} is the other person.", "placeholders": {"name": {"type": "String"}}},
+  "safetyScanCode": "Scan code",
+  "@safetyScanCode": {"description": "Button that opens the camera to scan the other person's safety code."},
+  "safetyScanHint": "Point your camera at the code on their screen.",
+  "@safetyScanHint": {"description": "Hint on the camera screen that scans the other person's safety code."},
+  "safetyScanMatch": "The codes match. Your chat with {name} is end-to-end encrypted.",
+  "@safetyScanMatch": {"description": "Shown when the scanned code equals ours. {name} is the other person.", "placeholders": {"name": {"type": "String"}}},
+  "safetyScanMismatch": "The codes do not match. Your chat may not be secure. Compare the numbers again in person.",
+  "@safetyScanMismatch": {"description": "Warning shown when the scanned code differs from ours."},
+  "safetyScanNoCamera": "No camera here. Compare the numbers by eye instead.",
+  "@safetyScanNoCamera": {"description": "Shown when the safety code scanner has no camera."},
+  "callEmojiSemantic": "Call verification emoji",
+  "@callEmojiSemantic": {
+    "description": "Accessibility label of the four verification emoji shown in the corner of an end-to-end encrypted 1:1 call."
+  },
+  "callEmojiTitle": "End-to-end encrypted",
+  "@callEmojiTitle": {
+    "description": "Title of the expanded card under the call verification emoji."
+  },
+  "callEmojiBody": "If these emoji are the same on {name}'s screen, this call is end-to-end encrypted.",
+  "@callEmojiBody": {
+    "description": "Body of the expanded call verification card. {name} is the other person in the call.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

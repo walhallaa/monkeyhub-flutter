@@ -29364,6 +29364,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review'**
   String get safetyChangedReview;
+
+  /// Notice at the top of an end-to-end encrypted DM. Tapping it opens the safety number page.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages and calls are end-to-end encrypted. No one outside this chat can read them. Tap to verify.'**
+  String get e2eeChatNotice;
+
+  /// Row title in a DM's info page that opens the safety number page.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption'**
+  String get safetyEncryptionRow;
+
+  /// Row subtitle under Encryption in a DM's info page.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages and calls are end-to-end encrypted. Tap to verify.'**
+  String get safetyEncryptionSubtitle;
+
+  /// Explains the safety number page. {name} is the other person.
+  ///
+  /// In en, this message translates to:
+  /// **'To check that your chat with {name} is end-to-end encrypted, compare this number with theirs in person, or scan their code.'**
+  String safetyExplain(String name);
+
+  /// Button that opens the camera to scan the other person's safety code.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan code'**
+  String get safetyScanCode;
+
+  /// Hint on the camera screen that scans the other person's safety code.
+  ///
+  /// In en, this message translates to:
+  /// **'Point your camera at the code on their screen.'**
+  String get safetyScanHint;
+
+  /// Shown when the scanned code equals ours. {name} is the other person.
+  ///
+  /// In en, this message translates to:
+  /// **'The codes match. Your chat with {name} is end-to-end encrypted.'**
+  String safetyScanMatch(String name);
+
+  /// Warning shown when the scanned code differs from ours.
+  ///
+  /// In en, this message translates to:
+  /// **'The codes do not match. Your chat may not be secure. Compare the numbers again in person.'**
+  String get safetyScanMismatch;
+
+  /// Shown when the safety code scanner has no camera.
+  ///
+  /// In en, this message translates to:
+  /// **'No camera here. Compare the numbers by eye instead.'**
+  String get safetyScanNoCamera;
+
+  /// Accessibility label of the four verification emoji shown in the corner of an end-to-end encrypted 1:1 call.
+  ///
+  /// In en, this message translates to:
+  /// **'Call verification emoji'**
+  String get callEmojiSemantic;
+
+  /// Title of the expanded card under the call verification emoji.
+  ///
+  /// In en, this message translates to:
+  /// **'End-to-end encrypted'**
+  String get callEmojiTitle;
+
+  /// Body of the expanded call verification card. {name} is the other person in the call.
+  ///
+  /// In en, this message translates to:
+  /// **'If these emoji are the same on {name}\'s screen, this call is end-to-end encrypted.'**
+  String callEmojiBody(String name);
 }
 
 class _AppLocalizationsDelegate

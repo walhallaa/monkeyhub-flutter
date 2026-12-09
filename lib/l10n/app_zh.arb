@@ -4867,5 +4867,17 @@
   "safetyNeedsKeys": "你们双方都开启加密私信后，才会显示安全码。",
   "safetyQrCaption": "安全码二维码",
   "safetyChangedBanner": "与{name}的安全码已更改",
-  "safetyChangedReview": "查看"
+  "safetyChangedReview": "查看",
+  "e2eeChatNotice": "消息和通话均已端到端加密。此聊天之外的任何人都无法读取。点按以验证。",
+  "safetyEncryptionRow": "加密",
+  "safetyEncryptionSubtitle": "消息和通话均已端到端加密。点按以验证。",
+  "safetyExplain": "要确认你与{name}的聊天已端到端加密，请当面将此号码与对方的号码比对，或扫描对方的二维码。",
+  "safetyScanCode": "扫描二维码",
+  "safetyScanHint": "将相机对准对方屏幕上的二维码。",
+  "safetyScanMatch": "二维码一致。你与{name}的聊天已端到端加密。",
+  "safetyScanMismatch": "二维码不一致。你的聊天可能不安全。请当面再次比对号码。",
+  "safetyScanNoCamera": "此处没有相机。请用眼睛比对号码。",
+  "callEmojiSemantic": "通话验证表情",
+  "callEmojiTitle": "端到端加密",
+  "callEmojiBody": "如果这些表情符号与{name}屏幕上的相同，则此通话已端到端加密。"
 }

@@ -4867,5 +4867,17 @@
   "safetyNeedsKeys": "Säkerhetsnummer visas när ni båda har slagit på krypterade DM.",
   "safetyQrCaption": "Numret som QR-kod",
   "safetyChangedBanner": "Säkerhetsnumret med {name} ändrades",
-  "safetyChangedReview": "Granska"
+  "safetyChangedReview": "Granska",
+  "e2eeChatNotice": "Meddelanden och samtal är end-to-end-krypterade. Ingen utanför den här chatten kan läsa dem. Tryck för att verifiera.",
+  "safetyEncryptionRow": "Kryptering",
+  "safetyEncryptionSubtitle": "Meddelanden och samtal är end-to-end-krypterade. Tryck för att verifiera.",
+  "safetyExplain": "För att kontrollera att din chatt med {name} är end-to-end-krypterad kan du jämföra det här numret med deras, personligen, eller skanna deras kod.",
+  "safetyScanCode": "Skanna kod",
+  "safetyScanHint": "Rikta kameran mot koden på deras skärm.",
+  "safetyScanMatch": "Koderna stämmer överens. Din chatt med {name} är end-to-end-krypterad.",
+  "safetyScanMismatch": "Koderna stämmer inte överens. Din chatt kanske inte är säker. Jämför numren igen personligen.",
+  "safetyScanNoCamera": "Ingen kamera här. Jämför numren med blotta ögat.",
+  "callEmojiSemantic": "Emojier för samtalsverifiering",
+  "callEmojiTitle": "End-to-end-krypterat",
+  "callEmojiBody": "Om de här emojierna är likadana på {name}s skärm är samtalet end-to-end-krypterat."
 }

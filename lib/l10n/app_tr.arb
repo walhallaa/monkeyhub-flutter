@@ -4867,5 +4867,17 @@
   "safetyNeedsKeys": "Güvenlik numaraları, ikiniz de Şifreli DM'leri açtığınızda görünür.",
   "safetyQrCaption": "Numaranın QR kodu",
   "safetyChangedBanner": "{name} ile güvenlik numarası değişti",
-  "safetyChangedReview": "İncele"
+  "safetyChangedReview": "İncele",
+  "e2eeChatNotice": "Mesajlar ve aramalar uçtan uca şifrelidir. Bu sohbetin dışında hiç kimse okuyamaz. Doğrulamak için dokunun.",
+  "safetyEncryptionRow": "Şifreleme",
+  "safetyEncryptionSubtitle": "Mesajlar ve aramalar uçtan uca şifrelidir. Doğrulamak için dokunun.",
+  "safetyExplain": "{name} ile sohbetinizin uçtan uca şifreli olduğunu doğrulamak için bu numarayı karşı tarafınkiyle yüz yüze karşılaştırın veya kodunu tarayın.",
+  "safetyScanCode": "Kodu tara",
+  "safetyScanHint": "Kamerayı karşı tarafın ekranındaki koda tutun.",
+  "safetyScanMatch": "Kodlar eşleşiyor. {name} ile sohbetiniz uçtan uca şifreli.",
+  "safetyScanMismatch": "Kodlar eşleşmiyor. Sohbetiniz güvenli olmayabilir. Numaraları yüz yüze tekrar karşılaştırın.",
+  "safetyScanNoCamera": "Burada kamera yok. Numaraları gözle karşılaştırın.",
+  "callEmojiSemantic": "Arama doğrulama emojileri",
+  "callEmojiTitle": "Uçtan uca şifreli",
+  "callEmojiBody": "Bu emojiler {name} kişisinin ekranında da aynıysa bu arama uçtan uca şifrelidir."
 }

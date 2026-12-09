@@ -18073,4 +18073,49 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get safetyChangedReview => 'مراجعة';
+
+  @override
+  String get e2eeChatNotice =>
+      'الرسائل والمكالمات مشفّرة من طرف إلى طرف. لا يمكن لأي شخص خارج هذه المحادثة قراءتها. اضغط للتحقق.';
+
+  @override
+  String get safetyEncryptionRow => 'التشفير';
+
+  @override
+  String get safetyEncryptionSubtitle =>
+      'الرسائل والمكالمات مشفّرة من طرف إلى طرف. اضغط للتحقق.';
+
+  @override
+  String safetyExplain(String name) {
+    return 'للتأكد من أن محادثتك مع $name مشفّرة من طرف إلى طرف، قارن هذا الرقم برقمه شخصيًا، أو امسح رمزه.';
+  }
+
+  @override
+  String get safetyScanCode => 'مسح الرمز';
+
+  @override
+  String get safetyScanHint => 'وجّه الكاميرا نحو الرمز على شاشته.';
+
+  @override
+  String safetyScanMatch(String name) {
+    return 'الرمزان متطابقان. محادثتك مع $name مشفّرة من طرف إلى طرف.';
+  }
+
+  @override
+  String get safetyScanMismatch =>
+      'الرمزان غير متطابقين. قد لا تكون محادثتك آمنة. قارن الأرقام مرة أخرى شخصيًا.';
+
+  @override
+  String get safetyScanNoCamera => 'لا توجد كاميرا هنا. قارن الأرقام بالعين.';
+
+  @override
+  String get callEmojiSemantic => 'رموز التحقق من المكالمة';
+
+  @override
+  String get callEmojiTitle => 'مشفّرة من طرف إلى طرف';
+
+  @override
+  String callEmojiBody(String name) {
+    return 'إذا كانت هذه الرموز التعبيرية نفسها على شاشة $name، فهذه المكالمة مشفّرة من طرف إلى طرف.';
+  }
 }

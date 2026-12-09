@@ -17816,4 +17816,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safetyChangedReview => 'Review';
+
+  @override
+  String get e2eeChatNotice =>
+      'Messages and calls are end-to-end encrypted. No one outside this chat can read them. Tap to verify.';
+
+  @override
+  String get safetyEncryptionRow => 'Encryption';
+
+  @override
+  String get safetyEncryptionSubtitle =>
+      'Messages and calls are end-to-end encrypted. Tap to verify.';
+
+  @override
+  String safetyExplain(String name) {
+    return 'To check that your chat with $name is end-to-end encrypted, compare this number with theirs in person, or scan their code.';
+  }
+
+  @override
+  String get safetyScanCode => 'Scan code';
+
+  @override
+  String get safetyScanHint => 'Point your camera at the code on their screen.';
+
+  @override
+  String safetyScanMatch(String name) {
+    return 'The codes match. Your chat with $name is end-to-end encrypted.';
+  }
+
+  @override
+  String get safetyScanMismatch =>
+      'The codes do not match. Your chat may not be secure. Compare the numbers again in person.';
+
+  @override
+  String get safetyScanNoCamera =>
+      'No camera here. Compare the numbers by eye instead.';
+
+  @override
+  String get callEmojiSemantic => 'Call verification emoji';
+
+  @override
+  String get callEmojiTitle => 'End-to-end encrypted';
+
+  @override
+  String callEmojiBody(String name) {
+    return 'If these emoji are the same on $name\'s screen, this call is end-to-end encrypted.';
+  }
 }

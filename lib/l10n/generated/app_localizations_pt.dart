@@ -17990,6 +17990,52 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get safetyChangedReview => 'Rever';
+
+  @override
+  String get e2eeChatNotice =>
+      'As mensagens e as chamadas são cifradas de ponta a ponta. Ninguém fora desta conversa as pode ler. Toque para verificar.';
+
+  @override
+  String get safetyEncryptionRow => 'Cifragem';
+
+  @override
+  String get safetyEncryptionSubtitle =>
+      'As mensagens e as chamadas são cifradas de ponta a ponta. Toque para verificar.';
+
+  @override
+  String safetyExplain(String name) {
+    return 'Para confirmar que a sua conversa com $name é cifrada de ponta a ponta, compare este número com o dele pessoalmente ou leia o código dele.';
+  }
+
+  @override
+  String get safetyScanCode => 'Ler código';
+
+  @override
+  String get safetyScanHint => 'Aponte a câmara para o código no ecrã dele.';
+
+  @override
+  String safetyScanMatch(String name) {
+    return 'Os códigos coincidem. A sua conversa com $name é cifrada de ponta a ponta.';
+  }
+
+  @override
+  String get safetyScanMismatch =>
+      'Os códigos não coincidem. A sua conversa pode não ser segura. Compare os números novamente pessoalmente.';
+
+  @override
+  String get safetyScanNoCamera =>
+      'Sem câmara aqui. Compare os números a olho.';
+
+  @override
+  String get callEmojiSemantic => 'Emojis de verificação da chamada';
+
+  @override
+  String get callEmojiTitle => 'Encriptada de ponta a ponta';
+
+  @override
+  String callEmojiBody(String name) {
+    return 'Se estes emojis forem iguais no ecrã de $name, esta chamada está encriptada de ponta a ponta.';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -35959,4 +36005,50 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get safetyChangedReview => 'Revisar';
+
+  @override
+  String get e2eeChatNotice =>
+      'As mensagens e as ligações são criptografadas de ponta a ponta. Ninguém fora desta conversa pode lê-las. Toque para verificar.';
+
+  @override
+  String get safetyEncryptionRow => 'Criptografia';
+
+  @override
+  String get safetyEncryptionSubtitle =>
+      'As mensagens e as ligações são criptografadas de ponta a ponta. Toque para verificar.';
+
+  @override
+  String safetyExplain(String name) {
+    return 'Para confirmar que sua conversa com $name é criptografada de ponta a ponta, compare este número com o da pessoa pessoalmente ou escaneie o código dela.';
+  }
+
+  @override
+  String get safetyScanCode => 'Escanear código';
+
+  @override
+  String get safetyScanHint => 'Aponte a câmera para o código na tela dela.';
+
+  @override
+  String safetyScanMatch(String name) {
+    return 'Os códigos coincidem. Sua conversa com $name é criptografada de ponta a ponta.';
+  }
+
+  @override
+  String get safetyScanMismatch =>
+      'Os códigos não coincidem. Sua conversa pode não estar segura. Compare os números de novo pessoalmente.';
+
+  @override
+  String get safetyScanNoCamera =>
+      'Sem câmera aqui. Compare os números a olho.';
+
+  @override
+  String get callEmojiSemantic => 'Emojis de verificação da chamada';
+
+  @override
+  String get callEmojiTitle => 'Criptografada de ponta a ponta';
+
+  @override
+  String callEmojiBody(String name) {
+    return 'Se estes emojis forem iguais na tela de $name, esta chamada é criptografada de ponta a ponta.';
+  }
 }

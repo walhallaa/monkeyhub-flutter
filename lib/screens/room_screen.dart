@@ -142,6 +142,7 @@ import '../widgets/pinned_banner.dart';
 import '../widgets/room_change_requests_sheet.dart';
 import '../widgets/room_suggestions_banner.dart';
 import '../widgets/safety_changed_banner.dart';
+import '../widgets/e2ee_chat_notice.dart';
 import '../e2ee/e2ee_safety.dart';
 import 'safety_number_screen.dart';
 import '../widgets/pinned_list_sheet.dart';
@@ -7063,6 +7064,18 @@ class _RoomScreenState extends State<_RoomView>
     }));
   }
 
+  /// The tap for the "end-to-end encrypted, tap to verify" notice, or null
+  /// where this chat is not an encrypted DM (no notice is drawn then).
+  VoidCallback? _e2eeNoticeTap(ChatRoom room) {
+    if (!room.isDm ||
+        widget.repo.e2eeService == null ||
+        !widget.repo.isE2eeRoom(room.id) ||
+        widget.repo.otherUserFor(room) == null) {
+      return null;
+    }
+    return () => _reviewSafety(room);
+  }
+
   Future<void> _reviewSafety(ChatRoom room) async {
     final svc = widget.repo.e2eeService;
     final peer = widget.repo.otherUserFor(room);
@@ -7219,9 +7232,27 @@ class _RoomScreenState extends State<_RoomView>
                       ),
                       child: const SkeletonBubbles(),
                     ),
-                    empty: (context) => room.isEphemeral
-                        ? _SecretSpaceWelcome(ttl: room.messageLifetime)
-                        : const _NoMessagesPlaceholder(),
+                    empty: (context) {
+                      final notice = _e2eeNoticeTap(room);
+                      final body = room.isEphemeral
+                          ? _SecretSpaceWelcome(ttl: room.messageLifetime)
+                          : const _NoMessagesPlaceholder();
+                      if (notice == null) return body;
+                      return Stack(
+                        children: [
+                          Positioned.fill(child: body),
+                          Positioned(
+                            top: 0,
+                            left: listPadding.left + 16,
+                            right: listPadding.right + 16,
+                            child: Padding(
+                              padding: EdgeInsets.only(top: listPadding.top),
+                              child: E2eeChatNotice(onTap: notice),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
                 // There is no list to append to yet, but a DM where the other
@@ -7295,6 +7326,7 @@ class _RoomScreenState extends State<_RoomView>
                         members: _members.values.toList(),
                         api: widget.api,
                         caps: widget.repo.capabilitiesFor(room),
+                        onE2eeNotice: _e2eeNoticeTap(room),
                       );
                     }
                     if (item is DateDividerItem) {
@@ -8828,15 +8860,21 @@ class _RoomIntro extends StatelessWidget {
     required this.members,
     required this.api,
     required this.caps,
+    this.onE2eeNotice,
   });
   final ChatRoom room;
   final List<ChatUser> members;
   final ChatApi api;
   final RoomCapabilities caps;
 
+  /// Set on an encrypted DM: draws the "end-to-end encrypted" notice and opens
+  /// the safety number page when it is tapped.
+  final VoidCallback? onE2eeNotice;
+
   @override
   Widget build(BuildContext context) {
     final theme = ThemeScope.of(context);
+    final e2eeNotice = onE2eeNotice;
     final showDescription = caps.hasDescription &&
         room.description != null &&
         room.description!.isNotEmpty;
@@ -8848,9 +8886,13 @@ class _RoomIntro extends StatelessWidget {
     // for all three, so once ephemeral is also off there is nothing left to
     // show, and a DM with no expiry now opens straight onto the transcript.
     if (!showDescription && !showEphemeral && !showMembers) {
-      return const SizedBox.shrink();
+      if (e2eeNotice == null) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: MessageGap.aroundMarker),
+        child: E2eeChatNotice(onTap: e2eeNotice),
+      );
     }
-    return Container(
+    final card = Container(
       margin: const EdgeInsets.only(top: MessageGap.aroundMarker),
       padding: const EdgeInsets.all(18),
       decoration: theme.roomCardDecoration(ephemeral: room.isEphemeral, active: false),
@@ -8903,6 +8945,18 @@ class _RoomIntro extends StatelessWidget {
             ),
         ],
       ),
+    );
+    // An encrypted DM with a timer: the notice still leads, above the card.
+    if (e2eeNotice == null) return card;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: MessageGap.aroundMarker),
+          child: E2eeChatNotice(onTap: e2eeNotice),
+        ),
+        card,
+      ],
     );
   }
 }

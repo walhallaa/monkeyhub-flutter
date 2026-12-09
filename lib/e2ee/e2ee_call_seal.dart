@@ -52,6 +52,7 @@ class E2eeCallSealer implements CallSignalSealer {
   final Set<String> _sealedCalls = {};
 
   /// True once a sealed signal was sent or opened for [callId].
+  @override
   bool isSealed(String callId) => _sealedCalls.contains(callId);
 
   Future<_Plan?> _plan(String callId) {

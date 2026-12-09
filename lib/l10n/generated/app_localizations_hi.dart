@@ -17792,4 +17792,50 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get safetyChangedReview => 'देखें';
+
+  @override
+  String get e2eeChatNotice =>
+      'संदेश और कॉल एंड-टू-एंड एन्क्रिप्टेड हैं। इस चैट के बाहर कोई भी उन्हें नहीं पढ़ सकता। सत्यापित करने के लिए टैप करें।';
+
+  @override
+  String get safetyEncryptionRow => 'एन्क्रिप्शन';
+
+  @override
+  String get safetyEncryptionSubtitle =>
+      'संदेश और कॉल एंड-टू-एंड एन्क्रिप्टेड हैं। सत्यापित करने के लिए टैप करें।';
+
+  @override
+  String safetyExplain(String name) {
+    return 'यह जाँचने के लिए कि $name के साथ आपकी चैट एंड-टू-एंड एन्क्रिप्टेड है, इस नंबर को उनके नंबर से आमने-सामने मिलाएँ, या उनका कोड स्कैन करें।';
+  }
+
+  @override
+  String get safetyScanCode => 'कोड स्कैन करें';
+
+  @override
+  String get safetyScanHint => 'कैमरे को उनकी स्क्रीन के कोड की ओर करें।';
+
+  @override
+  String safetyScanMatch(String name) {
+    return 'कोड मेल खाते हैं। $name के साथ आपकी चैट एंड-टू-एंड एन्क्रिप्टेड है।';
+  }
+
+  @override
+  String get safetyScanMismatch =>
+      'कोड मेल नहीं खाते। आपकी चैट सुरक्षित नहीं हो सकती। नंबरों को आमने-सामने फिर से मिलाएँ।';
+
+  @override
+  String get safetyScanNoCamera =>
+      'यहाँ कैमरा नहीं है। नंबरों को आँख से मिलाएँ।';
+
+  @override
+  String get callEmojiSemantic => 'कॉल सत्यापन इमोजी';
+
+  @override
+  String get callEmojiTitle => 'एंड-टू-एंड एन्क्रिप्टेड';
+
+  @override
+  String callEmojiBody(String name) {
+    return 'अगर ये इमोजी $name की स्क्रीन पर भी यही हैं, तो यह कॉल एंड-टू-एंड एन्क्रिप्टेड है।';
+  }
 }

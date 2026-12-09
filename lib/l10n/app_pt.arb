@@ -4867,5 +4867,17 @@
   "safetyNeedsKeys": "Os números de segurança aparecem quando ambos ativarem as DM cifradas.",
   "safetyQrCaption": "Número como código QR",
   "safetyChangedBanner": "O número de segurança com {name} mudou",
-  "safetyChangedReview": "Rever"
+  "safetyChangedReview": "Rever",
+  "e2eeChatNotice": "As mensagens e as chamadas são cifradas de ponta a ponta. Ninguém fora desta conversa as pode ler. Toque para verificar.",
+  "safetyEncryptionRow": "Cifragem",
+  "safetyEncryptionSubtitle": "As mensagens e as chamadas são cifradas de ponta a ponta. Toque para verificar.",
+  "safetyExplain": "Para confirmar que a sua conversa com {name} é cifrada de ponta a ponta, compare este número com o dele pessoalmente ou leia o código dele.",
+  "safetyScanCode": "Ler código",
+  "safetyScanHint": "Aponte a câmara para o código no ecrã dele.",
+  "safetyScanMatch": "Os códigos coincidem. A sua conversa com {name} é cifrada de ponta a ponta.",
+  "safetyScanMismatch": "Os códigos não coincidem. A sua conversa pode não ser segura. Compare os números novamente pessoalmente.",
+  "safetyScanNoCamera": "Sem câmara aqui. Compare os números a olho.",
+  "callEmojiSemantic": "Emojis de verificação da chamada",
+  "callEmojiTitle": "Encriptada de ponta a ponta",
+  "callEmojiBody": "Se estes emojis forem iguais no ecrã de {name}, esta chamada está encriptada de ponta a ponta."
 }

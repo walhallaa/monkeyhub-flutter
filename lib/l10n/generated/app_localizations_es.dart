@@ -17981,4 +17981,50 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get safetyChangedReview => 'Revisar';
+
+  @override
+  String get e2eeChatNotice =>
+      'Los mensajes y las llamadas están cifrados de extremo a extremo. Nadie fuera de este chat puede leerlos. Toca para verificar.';
+
+  @override
+  String get safetyEncryptionRow => 'Cifrado';
+
+  @override
+  String get safetyEncryptionSubtitle =>
+      'Los mensajes y las llamadas están cifrados de extremo a extremo. Toca para verificar.';
+
+  @override
+  String safetyExplain(String name) {
+    return 'Para comprobar que tu chat con $name está cifrado de extremo a extremo, compara este número con el suyo en persona o escanea su código.';
+  }
+
+  @override
+  String get safetyScanCode => 'Escanear código';
+
+  @override
+  String get safetyScanHint => 'Apunta la cámara al código en su pantalla.';
+
+  @override
+  String safetyScanMatch(String name) {
+    return 'Los códigos coinciden. Tu chat con $name está cifrado de extremo a extremo.';
+  }
+
+  @override
+  String get safetyScanMismatch =>
+      'Los códigos no coinciden. Es posible que tu chat no sea seguro. Vuelve a comparar los números en persona.';
+
+  @override
+  String get safetyScanNoCamera =>
+      'No hay cámara. Compara los números a simple vista.';
+
+  @override
+  String get callEmojiSemantic => 'Emojis de verificación de la llamada';
+
+  @override
+  String get callEmojiTitle => 'Cifrado de extremo a extremo';
+
+  @override
+  String callEmojiBody(String name) {
+    return 'Si estos emojis son los mismos en la pantalla de $name, esta llamada está cifrada de extremo a extremo.';
+  }
 }
