@@ -142,9 +142,9 @@ class E2eeMedia {
       if (declared != null && declared != cipherLen) {
         throw const E2eeMediaException('unexpected length');
       }
-      final full = i64(layout.fullSegmentCipherLen);
+      final full = layout.fullSegmentCipherLen;
       final segments = i64(layout.segments);
-      final header = i64(layout.headerLen);
+      final header = layout.headerLen;
       final lastLen = cipherLen - header - (segments - 1) * full;
 
       final digestSink = _DigestSink();
