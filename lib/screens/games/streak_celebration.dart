@@ -9,6 +9,7 @@ import '../../l10n/text_case.dart';
 import '../../main.dart' show rootNavigatorKey;
 import '../../widgets/capture_glyphs.dart';
 import '../../theme/motion.dart';
+import '../../ui/native/native_control.dart';
 
 /// How big a streak is, for how loud the celebration is. The tiers are the
 /// design: each one adds something the one below does not have, so reaching the
@@ -120,14 +121,15 @@ class StreakCelebration {
     if (overlay == null) return;
     late final OverlayEntry entry;
     entry = OverlayEntry(
-      builder: (_) => StreakCelebrationView(
+      // Full screen: no native control may show through the celebration.
+      builder: (_) => NativeAbove(child: StreakCelebrationView(
         from: from,
         days: days,
         onDone: () {
           if (_entry == entry) _entry = null;
           entry.remove();
         },
-      ),
+      )),
     );
     _entry = entry;
     overlay.insert(entry);

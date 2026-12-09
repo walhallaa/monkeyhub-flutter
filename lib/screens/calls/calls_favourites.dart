@@ -17,6 +17,7 @@ import '../../widgets/chat_row_action_menu.dart' show ChatRowLongPress;
 import '../../widgets/pull_down_menu.dart';
 import '../../widgets/spring_press.dart';
 import '../../widgets/user_avatar.dart';
+import '../../ui/native/native_control.dart';
 
 /// The small heading over a Calls section. Smaller than a tab root's usual
 /// section header on purpose: the history is the hero of this tab.
@@ -558,7 +559,9 @@ class _ChooserState extends State<_Chooser>
                     ),
                   );
                 },
-                child: SpringPress(
+                // Inside the spring's transform, so it covers exactly the
+                // disc: a native control under one would draw over it.
+                child: NativeOccluder(child: SpringPress(
                   onTap: () => _close(kind),
                   scale: 0.9,
                   haptic: false,
@@ -580,7 +583,7 @@ class _ChooserState extends State<_Chooser>
                     ),
                     child: Icon(icon, size: 22, color: Colors.white),
                   ),
-                ),
+                )),
               ),
           ],
         ),

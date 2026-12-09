@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:monkeyhub/data/settings_store.dart';
+import 'package:monkeyhub/keyboard/overlay_modal_scope.dart';
 import 'package:monkeyhub/theme/basic_theme.dart';
 import 'package:monkeyhub/theme/theme_scope.dart';
 import 'package:monkeyhub/ui/native/native_control.dart';
@@ -48,8 +49,11 @@ void main() {
         child: MaterialApp(home: Material(child: child)),
       ),
     );
-    await tester.pump();
-    await tester.pump();
+    // A control's first frame only lays it out; it reveals once that frame
+    // has rastered (two frames on, see "Reveal follows Flutter's raster").
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
   }
 
   Widget control() => NativeControl(
@@ -112,6 +116,105 @@ void main() {
     );
     expect(last()['visible'], isFalse);
     expect(last()['why'], 'occluded');
+  });
+
+  testWidgets('a control reveals only once the frame that laid it out has '
+      'rastered (the next page\'s header drew over the old page)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final seen = <Map<String, Object?>>[];
+    const overlay = MethodChannel('monkeyhub/native_overlay');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(overlay, (
+      call,
+    ) async {
+      if (call.method == 'sync') {
+        for (final i in (call.arguments as Map)['items'] as List) {
+          seen.add((i as Map).cast<String, Object?>());
+        }
+      }
+      return null;
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        overlay,
+        null,
+      ),
+    );
+    await tester.pumpWidget(
+      ThemeScope(
+        controller: ThemeController(BasicTheme.midnight()),
+        child: const MaterialApp(
+          home: Material(child: Center(child: _Ctl())),
+        ),
+      ),
+    );
+    expect(seen.last['visible'], isFalse);
+    expect(seen.last['why'], 'raster');
+    await tester.pump();
+    expect(seen.last['visible'], isFalse, reason: 'two frames in flight');
+    await tester.pump();
+    expect(seen.last['visible'], isTrue);
+    // The waits asked for their own frames: nothing else had to redraw.
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('a modal Flutter overlay (an open menu) blocks touches on the '
+      'native controls under it, not on its own', (tester) async {
+    await pump(
+      tester,
+      Stack(
+        children: [
+          const Positioned(left: 20, top: 20, child: _Ctl()),
+          Positioned.fill(
+            child: OverlayModalScope(
+              onDismiss: () {},
+              child: const Stack(
+                children: [
+                  Positioned(left: 20, top: 300, child: _Ctl()),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    final byY = {for (final m in syncs) m['y']: m};
+    expect(byY[20.0]!['visible'], isTrue, reason: 'nothing paints over it');
+    expect(byY[20.0]!['block'], isTrue);
+    expect(byY[300.0]!['visible'], isTrue);
+    expect(byY[300.0]!.containsKey('block'), isFalse);
+  });
+
+  testWidgets('NativeAbove covers what is under it, never what is in it', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const Stack(
+        children: [
+          Positioned(left: 20, top: 20, child: _Ctl()),
+          Positioned(left: 20, top: 400, child: _Ctl()),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 200,
+            child: NativeAbove(
+              child: Stack(
+                children: [Positioned(left: 200, top: 20, child: _Ctl())],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    final byPos = {for (final m in syncs) (m['x'], m['y']): m};
+    expect(byPos[(20.0, 20.0)]!['why'], 'occluded');
+    expect(byPos[(20.0, 400.0)]!['visible'], isTrue);
+    expect(byPos[(200.0, 20.0)]!['visible'], isTrue);
   });
 
   testWidgets('under a fade in progress a control shows its stand-in; '
@@ -293,8 +396,9 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
-      await tester.pump();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump();
+      }
     }
 
     Widget page(String label, {bool right = false}) => Material(
@@ -354,8 +458,9 @@ void main() {
       expect(xs.first, greaterThan(xs.last), reason: 'B moved left with it');
       // A: native through the start, then covered (stand-in) by B's page.
       final a = byLabel['A']!;
-      expect(a.first['visible'], isTrue);
-      expect(a.any((m) => m['why'] == 'covered'), isTrue);
+      final coveredAt = a.indexWhere((m) => m['why'] == 'covered');
+      expect(coveredAt, greaterThan(0));
+      expect(a[coveredAt - 1]['visible'], isTrue);
       await tester.pumpAndSettle();
       expect(shown('B'), isTrue);
       expect(byLabel['B']!.last['x'], 20, reason: 'B at rest');

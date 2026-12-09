@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../ui/native/native_control.dart';
+
 /// Gives a raw [OverlayEntry] the two things a real route would have supplied
 /// for free: Esc-to-dismiss, and a focus scope Tab can't walk out of.
 ///
@@ -14,6 +16,12 @@ import 'package:flutter/widgets.dart';
 /// Wrap this INSIDE the overlay's own `State.build`, not around the
 /// `OverlayEntry` builder, and pass the same animated close the scrim tap uses
 /// so Esc gets the identical exit transition and the same re-entrancy guard.
+///
+/// It is also the overlay's [NativeLayer], and blocks touches on the native
+/// controls under it (a native view is above every Flutter pixel, so a tap
+/// meant to close the menu otherwise pressed the native header button under
+/// it). What the overlay paints still has to cover them: [BlurScrim] covers
+/// the whole screen, a popover card wraps itself in a [NativeOccluder].
 class OverlayModalScope extends StatefulWidget {
   const OverlayModalScope({
     super.key,
@@ -84,7 +92,13 @@ class _OverlayModalScopeState extends State<OverlayModalScope> {
               },
             ),
           },
-          child: widget.child,
+          child: NativeLayer(
+            child: NativeScrim(
+              alpha: 0,
+              blocksTouches: true,
+              child: widget.child,
+            ),
+          ),
         ),
       ),
     );

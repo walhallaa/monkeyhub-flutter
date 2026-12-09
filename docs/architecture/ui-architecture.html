@@ -319,8 +319,8 @@ size / revealed</code>).
   AnimatedSizes too) and at the page bar line published by <code>NativeCut</code> (which no longer clips Flutter content: the soft edge is back
   in every kit). A plain <code>clipsToBounds</code> ancestor cuts pixels and leaves the glass live.</li>
   <li><strong>Hidden</strong> (clip to nothing, never alpha: alpha does not fade Liquid Glass) when its route is not current or is animating, its
-  ticker is off (offstage tab), an ancestor has opacity under 0.05 or is offstage, or <code>NativeOverlay.suppress()</code> is held by a Flutter
-  overlay drawn above. While hidden, <code>standIn</code> shows: the component's own <code>build</code> under <code>FlutterSkinsOnly</code>
+  ticker is off (offstage tab), an ancestor has opacity under 0.05 or is offstage, or a Flutter overlay drawn above covers it
+  (<code>NativeOccluder</code> / <code>NativeAbove</code>, below). While hidden, <code>standIn</code> shows: the component's own <code>build</code> under <code>FlutterSkinsOnly</code>
   (<code>FlutterSkinsOnly(child: Builder(builder: build))</code>, never the widget itself, which would duplicate a GlobalKey).</li>
   <li><strong>Chat chrome</strong>: <code>titlePill</code> (avatar from the image disk cache via <code>nativeImageFile</code>, name, status line) and
   <code>pinBar</code> kinds draw the compact room header's capsule and pinned bar natively; filter chips are native capsules.</li>
@@ -378,6 +378,18 @@ no exact native form (an icon without an SF Symbol in <code>sfSymbolFor</code>, 
   <code>DatePicker</code> cannot express); the busy call buttons (they dim and still answer a tap). Media-tone glass over photos stays Flutter.</li>
   <li><strong>Cost:</strong> no platform views, so lists keep 120 Hz. The overlay follows scrolling from Dart's post-frame sync, which can trail
   Flutter by a frame on a fast fling; check on device.</li>
+  <li><strong>Reveal waits for the raster</strong> (2026-12-09). A control that may show waits two syncs (<code>_revealFrames</code>)
+  before its native view does: the frame that laid it out only reaches the screen once the raster thread is done, and Flutter keeps
+  at most two frames in flight. Its stand-in shows meanwhile. Hiding is the mirror image (stand-in first, native out three frames later).</li>
+  <li><strong>Flutter overlays above the pages</strong> (2026-12-09). An <code>OverlayEntry</code> is not a route, so the native
+  layer cannot see it, and every native control under it drew over it. Each one is native-aware through one of four pieces:
+  <code>OverlayModalScope</code> (every modal overlay already uses it) is the overlay's <code>NativeLayer</code> and blocks touches on
+  native controls under it (a <code>NativeScrim</code> with <code>blocksTouches</code>: sync sends <code>block</code>, Swift turns the
+  control's interaction off), so a tap meant to close a menu no longer presses the header button under it; <code>BlurScrim</code> covers the
+  whole screen while it shows; a popover card, a toast pill, a flying photo wraps exactly what it paints in <code>NativeOccluder</code> or
+  <code>NativeAbove</code> (a <code>NativeLayer</code> plus an occluder: controls inside stay native, controls under it show their stand-ins).
+  Wrap inside the overlay's transforms so the cover follows the motion. <code>native_overlay_coverage_test</code> fails on an
+  <code>OverlayEntry(</code> site with none of them; exemptions name their reason there.</li>
   <li><strong>Carried lessons</strong> from the React Native port (<code>monkeyhub-reactnative/docs/native-ui.md</code>): hosts ignore the safe area;
   a slider never gets a zero step; a menu label takes <code>buttonStyle(.glass)</code>; chrome buttons are 44 pt with a 17 pt symbol.</li>
   <li>The Flutter-drawn "native-matched" glass (<code>kNativeMatchGlass</code>) still paints app glass under the liquid kit. A separate glass
@@ -569,7 +581,9 @@ settings migration from <code>GlassEngine</code>, Lite skin in <code>LiquidGlass
 <tr><td>Native controls (liquid kit)</td><td>Platform views masked by Flutter's clips rendered Liquid Glass as flat grey rectangles (lab rows, chat header back and call buttons, "Clear" pill cut on the left)</td><td><span class="pill ok">fixed: overlay above Flutter</span></td></tr>
 <tr><td>Native controls (overlay)</td><td>The overlay's own <code>clipsToBounds</code> clip view did the same thing as the old masks: a control partly cut (page bar, sheet top, chat list header) or merely pressed (interactive glass swells past its bounds) painted as a flat grey box. Swirl's <code>NativeGlassOverlay</code> rule applies: a visible control is never clipped</td><td><span class="pill ok">fixed: only whole controls reveal; clip only to hide (2026-11-07, Swift needs a native build)</span></td></tr>
 <tr><td>Native controls (overlay)</td><td>A native view always draws above Flutter: one under a floating Flutter pill (ongoing call) drew over it</td><td><span class="pill ok">fixed: <code>NativeOccluder</code></span></td></tr>
-<tr><td>Native controls (overlay)</td><td>Reveal follows Flutter's layout, not its raster: on a slow frame (debug, opening a room) the next page's native header shows over the previous page before Flutter paints</td><td><span class="pill warn">open: judge in profile; gate reveals on <code>FrameTiming</code> if it shows there</span></td></tr>
+<tr><td>Native controls (overlay)</td><td>Reveal follows Flutter's layout, not its raster: on a slow frame (debug, opening a room) the next page's native header shows over the previous page before Flutter paints</td><td><span class="pill ok">fixed 2026-12-09: a reveal waits two syncs (Flutter keeps at most two frames in flight, so the page under the control is on screen by then). <code>FrameTiming</code> was rejected: it arrives batched, long after the frame. Test: native_overlay_visibility_test › "a control reveals only once the frame that laid it out has rastered"</span></td></tr>
+<tr><td>Native controls (Flutter overlays)</td><td>Native buttons drew over every Flutter overlay that is not a route: the hold menus, pull-down and context menus, the thread sheet, toasts, the streak celebration, the swipe-to-receipts page, a sending photo. <code>NativeOverlay.suppress()</code> existed but nothing called it. Under a menu's invisible tap-to-close layer a native button also took the tap meant to close the menu</td><td><span class="pill ok">fixed 2026-12-09: <code>OverlayModalScope</code> blocks touches under it, <code>BlurScrim</code> covers the screen, the rest wrap what they paint in <code>NativeOccluder</code> / <code>NativeAbove</code>; the unused <code>suppress()</code> is gone. Guard: <code>native_overlay_coverage_test</code>. Left: a blur snapshot is taken from Flutter's layers, so native buttons are missing from a menu's frosted backdrop</span></td></tr>
+<tr><td>message_desktop_input_test</td><td>"right-click opens the pointer menu" failed on dev with "an animation is still running": the first test in the file drawing themed text, its GoogleFonts finished loading after teardown</td><td><span class="pill ok">fixed 2026-12-09: awaits <code>GoogleFonts.pendingFonts()</code> (the captioned_bubble_test rule)</span></td></tr>
 <tr><td>Native controls (overlay)</td><td>Every push, pop and sheet flickered: all native controls hid, their Flutter stand-ins slid, and native swapped back at the end (one frame with no header at the start, a visible restyle at the end)</td><td><span class="pill ok">fixed 2026-11-08: <strong>ride along</strong>. Controls stay native and follow their page each frame; one steps aside to its stand-in only where a page above it (its mid-slide bounds) or a barrier covers it (<code>RouteDepthObserver.live</code> + depth). Hiding is stand-in first, native out three frames later. Setting: Glass &rsaquo; Glass moves with pages (off = the old hide-and-swap)</span></td></tr>
 <tr><td>Native controls</td><td>A faded-out Flutter control (opacity 0) still showed its native view over the chat filter chips</td><td><span class="pill ok">fixed: ancestor opacity/offstage walk</span></td></tr>
 <tr><td>Native controls</td><td>A keyed control (the composer's attach button, GlobalKey) used itself as its stand-in: duplicate GlobalKey error box</td><td><span class="pill ok">fixed: stand-in is its build</span></td></tr>
@@ -633,6 +647,8 @@ settings migration from <code>GlassEngine</code>, Lite skin in <code>LiquidGlass
   <li>Code that defers to the next frame (<code>addPostFrameCallback</code>, <code>endOfFrame</code>) after a platform event
   (method channel, native control, push, link) also calls <code>ensureVisualUpdate()</code>: a post-frame callback does not
   schedule a frame (§9).</li>
+  <li>Drawing something with an <code>OverlayEntry</code>? Make it native-aware (<code>OverlayModalScope</code> for a modal one, then
+  <code>NativeOccluder</code> / <code>NativeAbove</code> around exactly what it paints); <code>native_overlay_coverage_test</code> fails otherwise.</li>
   <li>Using a new icon on a native-capable component? Map it in <code>_symbols</code> (<code>native_symbol_coverage_test</code>
   fails otherwise). Controls that sit side by side decide native or Flutter together, never one by one.</li>
   <li>Something should look like iOS glass in the Liquid kit? Add a native kind (<a href="#native">native controls</a>), not a
@@ -652,6 +668,12 @@ settings migration from <code>GlassEngine</code>, Lite skin in <code>LiquidGlass
 <!-- ======================================================================= -->
 <h2 id="decisions">11. Decisions log</h2>
 <ul>
+  <li><strong>2026-12-09</strong> Native controls stay in the sibling overlay above the Flutter view; no move back to
+  <code>UiKitView</code>. Checked: stable 3.50.2 (2026-12-04) and beta 3.51.0-0.3.pre (2026-12-02) have no iOS platform view change;
+  master has a platform view compositing refactor since 2026-11-12 (mutators, frames, overlay layer pool, e.g. #196753, #197411) that
+  claims no behaviour change and is not in beta. Glass under a clipped platform view still renders flat (flutter#191771, 3.47, closed
+  for want of a repro), and Flutter's official Liquid Glass work is shader-drawn, not native. Recheck when 3.51 goes stable, with a
+  minimal UIGlassEffect-under-ClipOval repro. The scope stays Experimental until a device pass of the 2026-12-09 fixes.</li>
   <li><strong>2026-12-01</strong> The Banana Shop is a full page on the games' own art, not a sheet: it opens sheets
   (the wallet, a game's or bundle's unlock), and a sheet is an endpoint. A soft-currency price is two taps (arm, then
   spend) so a scroll never buys; a button that already says Unlock and its price is one. Packs lead and each

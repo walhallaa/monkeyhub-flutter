@@ -8,6 +8,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../l10n/text_case.dart';
 import '../theme/theme_scope.dart';
 import 'ios_kit.dart' show quietFill;
+import '../ui/native/native_control.dart';
 
 /// The small action strip that floats beside a bubble while a mouse rests on
 /// it (react, reply, more), the way Telegram and WhatsApp desktop do it.
@@ -293,7 +294,9 @@ class _StripPositioned extends StatelessWidget {
     return Positioned(
       left: left,
       top: top,
-      child: MouseRegion(
+      // An iPad pointer hovers too: a native control under the strip would
+      // draw over it.
+      child: NativeAbove(child: MouseRegion(
         onEnter: (_) => onHover(true),
         onExit: (_) => onHover(false),
         // Plain Material so the labels never fall back to the debug style.
@@ -317,7 +320,7 @@ class _StripPositioned extends StatelessWidget {
             child: MessageHoverStrip(target: t, onUsed: onUsed),
           ),
         ),
-      ),
+      )),
     );
   }
 }

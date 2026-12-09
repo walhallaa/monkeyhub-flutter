@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import '../ui/native/native_control.dart';
 
 /// Wraps one of YOUR OWN chat bubbles with a "pull the receipts in" gesture.
 ///
@@ -193,7 +194,9 @@ class _SwipeToReceiptsState extends State<SwipeToReceipts>
           primaryRouteAnimation: _slide,
           secondaryRouteAnimation: kAlwaysDismissedAnimation,
           linearTransition: true,
-          child: page,
+          // Inside the slide, so it covers only the part dragged in so far:
+          // the room's native header under it drew over the page.
+          child: NativeAbove(child: page),
         ),
       ),
     );

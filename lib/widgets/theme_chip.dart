@@ -6,6 +6,7 @@ import '../l10n/text_case.dart';
 import '../theme/theme_scope.dart';
 import 'ios_kit.dart' show groupedMetaStyle;
 import 'spring_press.dart';
+import '../ui/native/native_control.dart';
 
 class ThemeChip extends StatefulWidget {
   const ThemeChip({super.key});
@@ -60,7 +61,8 @@ class _ThemeChipState extends State<ThemeChip> {
           Positioned(
             top: origin.dy + size.height + 6,
             right: MediaQuery.of(ctx).size.width - (origin.dx + size.width),
-            child: Material(
+            // A native control under the swatch row would draw over it.
+            child: NativeOccluder(child: Material(
               color: Colors.transparent,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -88,7 +90,7 @@ class _ThemeChipState extends State<ThemeChip> {
                   ],
                 ),
               ),
-            ),
+            )),
           ),
         ],
         ),

@@ -32,7 +32,7 @@ import 'native_cut.dart';
 /// A native view is always above Flutter, so it hides (and [standIn], the
 /// Flutter skin, takes its place) whenever Flutter draws something over it:
 /// another route on top or animating in, an offstage tab, or a Flutter
-/// overlay that called [NativeOverlay.suppress].
+/// overlay drawn above it ([NativeOccluder], [NativeAbove]).
 ///
 /// Dart owns all state: the [spec] goes over whenever it changes; what the
 /// person does comes back as [onEvent] (`tap`, `changed`, `changeEnd`,
@@ -122,14 +122,6 @@ class NativeOverlay {
   static int _nextId = 0;
   static bool _started = false;
 
-  /// Flutter overlays drawn above native controls (a hold menu, a Flutter
-  /// pull-down) bump this while open; every control hides meanwhile.
-  static final ValueNotifier<int> suppressed = ValueNotifier<int>(0);
-
-  /// Runs [body] with native controls hidden, for an overlay that is not a
-  /// route (routes hide them on their own).
-  static void suppress() => suppressed.value++;
-
   /// Flutter chrome that floats over the pages (the call pills): a native
   /// control is always above Flutter, so one under these would draw on top
   /// of them. Each frame's placement hides any control they overlap, and its
@@ -152,9 +144,6 @@ class NativeOverlay {
     }
     return false;
   }
-  static void release() =>
-      suppressed.value = suppressed.value > 0 ? suppressed.value - 1 : 0;
-
   static Future<void> _call(String method, Map<String, Object?> args) async {
     try {
       await _channel.invokeMethod<void>(method, args);
@@ -340,8 +329,6 @@ class _NativeControlState extends State<NativeControl> {
       why = 'unlaid';
     } else if (!_tickerOn) {
       why = 'ticker';
-    } else if (NativeOverlay.suppressed.value != 0) {
-      why = 'suppressed';
     } else if (!rideAlong && !_routeSettled()) {
       why = 'route';
     }
@@ -387,11 +374,16 @@ class _NativeControlState extends State<NativeControl> {
         }
       }
     }
+    // A Flutter overlay above that takes the touches (an open menu's
+    // tap-to-close layer): the native view stays, but a tap on it belongs
+    // to that overlay, exactly as for the Flutter skin under it.
+    var block = false;
     if (why == null) {
       // A Flutter scrim over this spot (the video note's dim): the same
       // native dim a sheet's barrier gets, and no touches through it.
-      final scrim = NativeScrim._dimAt(rect, _layer);
-      if (scrim > 0) dimBy = 1 - (1 - dimBy) * (1 - scrim);
+      final scrim = NativeScrim._at(rect, _layer);
+      if (scrim.dim > 0) dimBy = 1 - (1 - dimBy) * (1 - scrim.dim);
+      block = scrim.block;
     }
     final want = why == null;
     var send = want;
@@ -400,6 +392,20 @@ class _NativeControlState extends State<NativeControl> {
         // Came back before the native view left: drop the extra stand-in.
         _holdLeft = 0;
         setState(() => _standInWanted = false);
+      }
+      if (!_nativeUp && _revealWait < _revealFrames) {
+        // Reveal follows Flutter's raster, not its layout. This frame only
+        // LAID OUT the page the control belongs to; its pixels reach the
+        // screen when the raster thread is done, a frame or more later on
+        // a heavy page. Shown now, the native view drew over whatever was
+        // still on screen (the next room's header over the chat list).
+        // Flutter keeps at most two frames in flight, so two frames on, the
+        // page under this control is on screen. Its stand-in shows
+        // meanwhile.
+        _revealWait++;
+        send = false;
+        why = 'raster';
+        SchedulerBinding.instance.ensureVisualUpdate();
       }
     } else if (_nativeUp && laid && _tickerOn && !_noStandInShows(why)) {
       // Stand-in first, native out a little later. Only where the stand-in
@@ -434,10 +440,12 @@ class _NativeControlState extends State<NativeControl> {
       'visible': send,
       'why': ?why,
       if (send && dimBy > 0) 'dim': (dimBy * 50).roundToDouble() / 50,
+      if (send && block) 'block': true,
     };
     if (_specEquals(placement, _lastPlacement)) return null;
     _lastPlacement = placement;
     _nativeUp = send;
+    if (!want) _revealWait = 0;
     if (!send) {
       _standInWanted = false;
       if (_revealed) setState(() => _revealed = false);
@@ -454,6 +462,11 @@ class _NativeControlState extends State<NativeControl> {
   /// frame's raster to reach the screen before the native view leaves.
   static const int _holdFrames = 3;
   int _holdLeft = 0;
+
+  /// Syncs a control that may show waits before its native view does: see
+  /// "Reveal follows Flutter's raster" in [_placement].
+  static const int _revealFrames = 2;
+  int _revealWait = 0;
 
   /// The stand-in is drawn although the native view may still be up: it is
   /// about to hide.
@@ -644,7 +657,6 @@ class _NativeControlState extends State<NativeControl> {
   void initState() {
     super.initState();
     widget.handle?._attach(_id);
-    NativeOverlay.suppressed.addListener(_poke);
     SettingsStore.instance.addListener(_settingsChanged);
   }
 
@@ -684,7 +696,6 @@ class _NativeControlState extends State<NativeControl> {
     widget.handle?._attach(null);
     _route?.animation?.removeListener(_poke);
     _route?.secondaryAnimation?.removeListener(_poke);
-    NativeOverlay.suppressed.removeListener(_poke);
     SettingsStore.instance.removeListener(_settingsChanged);
     NativeOverlay._unregister(_id, _lastPlacement);
     super.dispose();
@@ -1375,16 +1386,50 @@ class _NativeOccluderState extends State<NativeOccluder> {
   void initState() {
     super.initState();
     NativeOverlay._occluders.add(context);
+    // A native control is placed after a frame: one arriving on an idle
+    // screen (a toast, a menu) must not wait for some unrelated redraw.
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  void didUpdateWidget(NativeOccluder old) {
+    super.didUpdateWidget(old);
+    if (old.enabled != widget.enabled) {
+      SchedulerBinding.instance.ensureVisualUpdate();
+    }
   }
 
   @override
   void dispose() {
     NativeOverlay._occluders.remove(context);
+    SchedulerBinding.instance.ensureVisualUpdate();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// The root of a Flutter overlay entry that draws above the pages and covers
+/// what is under it (a celebration, a veil, a page dragged in). A native view
+/// always draws above Flutter, so without this every native control under
+/// it showed through it. Native controls inside [child] stay native (it is
+/// their [NativeLayer]); those under it show their Flutter stand-ins, which
+/// Flutter layers correctly, until it goes. Wrap only what paints: a whole
+/// screen hides every control, a toast only the ones under the toast.
+///
+/// Modal overlays get the touch block from [OverlayModalScope] and the
+/// full-screen cover from [BlurScrim]; test/native_overlay_coverage_test.dart
+/// fails on an `OverlayEntry` that takes none of these.
+class NativeAbove extends StatelessWidget {
+  const NativeAbove({super.key, this.enabled = true, required this.child});
+
+  final bool enabled;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      NativeLayer(child: NativeOccluder(enabled: enabled, child: child));
 }
 
 /// The visible card of a route that otherwise only dims (a sheet, a
@@ -1492,20 +1537,27 @@ class NativeScrim extends StatefulWidget {
     super.key,
     required this.alpha,
     this.fadeFrom = 1,
+    this.blocksTouches = false,
     required this.child,
   });
 
   final double alpha;
   final double fadeFrom;
+
+  /// Native controls under it take no touches even at [alpha] 0: the
+  /// invisible tap-to-close layer of a menu ([OverlayModalScope]). A scrim
+  /// that dims always blocks.
+  final bool blocksTouches;
   final Widget child;
 
   static final Set<_NativeScrimState> _live = {};
 
-  static double _dimAt(Rect rect, Object? layer) {
+  static ({double dim, bool block}) _at(Rect rect, Object? layer) {
     var dim = 0.0;
+    var block = false;
     for (final s in _live) {
       final a = s.widget.alpha;
-      if (a <= 0) continue;
+      if (a <= 0 && !s.widget.blocksTouches) continue;
       if (layer != null && identical(NativeLayer._of(s.context), layer)) {
         continue;
       }
@@ -1516,12 +1568,14 @@ class NativeScrim extends StatefulWidget {
         Offset.zero & box.size,
       );
       if (!r.overlaps(rect) || r.height <= 0) continue;
+      if (s.widget.blocksTouches) block = true;
+      if (a <= 0) continue;
       final y = ((rect.center.dy - r.top) / r.height).clamp(0.0, 1.0);
       final from = s.widget.fadeFrom;
       final k = y <= from || from >= 1 ? 1.0 : (1 - (y - from) / (1 - from));
       dim = 1 - (1 - dim) * (1 - (a * k).clamp(0.0, 1.0));
     }
-    return dim;
+    return (dim: dim, block: block);
   }
 
   @override
@@ -1533,17 +1587,21 @@ class _NativeScrimState extends State<NativeScrim> {
   void initState() {
     super.initState();
     NativeScrim._live.add(this);
+    SchedulerBinding.instance.ensureVisualUpdate();
   }
 
   @override
   void didUpdateWidget(NativeScrim old) {
     super.didUpdateWidget(old);
-    if (old.alpha != widget.alpha) SchedulerBinding.instance.ensureVisualUpdate();
+    if (old.alpha != widget.alpha || old.blocksTouches != widget.blocksTouches) {
+      SchedulerBinding.instance.ensureVisualUpdate();
+    }
   }
 
   @override
   void dispose() {
     NativeScrim._live.remove(this);
+    SchedulerBinding.instance.ensureVisualUpdate();
     super.dispose();
   }
 

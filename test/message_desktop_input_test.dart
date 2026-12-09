@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:monkeyhub/backend/chat_api.dart';
 import 'package:monkeyhub/backend/convex_client.dart';
 import 'package:monkeyhub/l10n/generated/app_localizations.dart';
@@ -199,6 +200,11 @@ void main() {
         onLongPress: () => longPresses++,
         onContextMenu: (p) => at = p,
       )));
+      // The first test in the file to draw themed text: the theme's bundled
+      // fonts finish loading after teardown otherwise, and their
+      // fontsChange message schedules a frame ("an animation is still
+      // running"). See captioned_bubble_test.
+      await tester.runAsync(() => GoogleFonts.pendingFonts());
       final target = tester.getCenter(find.textContaining('hello there'));
       final g = await tester.startGesture(target,
           kind: PointerDeviceKind.mouse, buttons: kSecondaryMouseButton);

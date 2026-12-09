@@ -10,6 +10,7 @@ import '../glass_reveal.dart';
 import '../glass_surface.dart';
 import '../spring_press.dart';
 import 'keycaps.dart';
+import '../../ui/native/native_control.dart';
 
 /// The card that appears while ⌘ (Ctrl off Apple) is held: every shortcut the
 /// screen on display answers, grouped, at a glance. The iPadOS
@@ -36,13 +37,15 @@ class ShortcutPeek {
     final actionKey = GlobalKey();
     late final ShortcutPeek peek;
     final entry = OverlayEntry(
-      builder: (_) => _PeekCard(
+      // Its veil covers the whole screen (an iPad with a keyboard shows it
+      // too): no native control may show through.
+      builder: (_) => NativeAbove(child: _PeekCard(
         key: key,
         actionKey: actionKey,
         sectionLabels: sectionLabels,
         onGone: () => peek._remove(),
         onDismissForGood: () => peek.hide(),
-      ),
+      )),
     );
     peek = ShortcutPeek._(entry, key, actionKey);
     overlay.insert(entry);

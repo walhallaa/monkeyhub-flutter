@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import '../ui/foundation/ui_kit.dart';
+import '../ui/native/native_control.dart';
 
 /// The page behind a modal overlay, captured once at press time and blurred
 /// once.
@@ -121,8 +122,17 @@ class BlurScrim extends StatelessWidget {
         ],
       ),
     );
+    // The snapshot (or the live blur) covers the whole screen, so no native
+    // control under it may show: a native view is above every Flutter pixel
+    // and drew crisp over the frosted page. They show their Flutter
+    // stand-ins, under the scrim, until it has faded out. Controls inside the
+    // overlay itself are its [NativeLayer] (OverlayModalScope) and stay.
     return Positioned.fill(
-      child: GestureDetector(
+      child: AnimatedBuilder(
+        animation: t,
+        builder: (_, child) =>
+            NativeOccluder(enabled: t.value > 0.01, child: child!),
+        child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: snap != null || !blurs
@@ -143,6 +153,7 @@ class BlurScrim extends StatelessWidget {
                   Positioned.fill(child: tint),
                 ],
               ),
+        ),
       ),
     );
   }

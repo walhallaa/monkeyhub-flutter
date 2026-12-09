@@ -214,6 +214,9 @@ final class NativeOverlaySlot {
     return v
   }()
   private var dim: CGFloat = 0
+  /// A Flutter overlay above takes the touches here (an open menu's
+  /// tap-to-close layer): drawn, but a tap belongs to that overlay.
+  private var blocked = false
 
   private var kindName: String { model.spec.kind }
 
@@ -244,10 +247,11 @@ final class NativeOverlaySlot {
   }
 
   /// Touches go to the control only when it is shown, not a draw-only one,
-  /// and not under a scrim: a tap there belongs to the barrier (it closes
-  /// the sheet), exactly as on the Flutter side.
+  /// and not under a scrim or a menu's tap-to-close layer: a tap there
+  /// belongs to the barrier (it closes the sheet or menu), exactly as on the
+  /// Flutter side.
   private func applyInteraction() {
-    clip.isUserInteractionEnabled = revealed && !passthrough && dim <= 0
+    clip.isUserInteractionEnabled = revealed && !passthrough && dim <= 0 && !blocked
   }
 
   /// The control's outline for the scrim: capsules and discs are round on
@@ -269,6 +273,7 @@ final class NativeOverlaySlot {
     let rect = CGRect(x: num("x"), y: num("y"), width: num("w"), height: num("h"))
     host.view.frame = rect.offsetBy(dx: -clipRect.minX, dy: -clipRect.minY)
     dim = CGFloat((item["dim"] as? NSNumber)?.doubleValue ?? 0)
+    blocked = item["block"] as? Bool ?? false
     dimView.frame = host.view.frame
     dimView.layer.cornerRadius = dimRadius(rect.size)
     dimView.alpha = dim

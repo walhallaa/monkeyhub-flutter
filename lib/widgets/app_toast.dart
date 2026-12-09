@@ -9,6 +9,7 @@ import '../theme/motion.dart';
 import '../theme/theme_scope.dart';
 import 'ios_kit.dart' show FitLabel, PressSpec, SpringPress, quietFill;
 import '../l10n/text_case.dart';
+import '../ui/native/native_control.dart';
 
 /// What a toast is *about*, which decides its glyph and its accent.
 ///
@@ -474,7 +475,9 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                   // A tap dismisses only when there is nothing else to hit. With
                   // an action on board, a stray tap would take the offer away.
                   onTap: spec.onAction == null ? _leave : null,
-                  child: _Pill(spec: spec, onAction: _act),
+                  // Inside the drop's transforms, so it covers exactly the
+                  // pill: the native header buttons under it drew over it.
+                  child: NativeAbove(child: _Pill(spec: spec, onAction: _act)),
                 ),
               ),
             ),

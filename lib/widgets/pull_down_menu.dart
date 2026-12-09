@@ -11,6 +11,7 @@ import 'glass_reveal.dart';
 import 'glass_surface.dart';
 import 'ios_kit.dart';
 import 'menu_row.dart';
+import '../ui/native/native_control.dart';
 
 /// One choice in a [showPullDownMenu].
 class PullDownItem<T> {
@@ -173,7 +174,8 @@ class _PullDownOverlayState<T> extends State<_PullDownOverlay<T>>
                 alignment: origin,
                 child: child!,
               ),
-              child: _panel(context),
+              // A native control under the panel would draw over it.
+              child: NativeOccluder(child: _panel(context)),
             ),
           ),
         ],

@@ -7,6 +7,7 @@ import 'capture_glyphs.dart' show glyphSpan;
 import 'message_bubble.dart' show kCaptionPadding;
 import 'send_flight.dart';
 import '../theme/motion.dart';
+import '../ui/native/native_control.dart';
 
 /// The photo preview's Send: the picture itself flies down out of the
 /// preview into the bubble it becomes, the way a video note's circle does
@@ -296,14 +297,30 @@ class _PhotoFlightState extends State<_PhotoFlight>
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-        child: SizedBox.expand(
-          child: CustomPaint(
-            painter: _FlightPainter(
-              image: widget.image,
-              src: widget.src,
-              frame: _frame,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            CustomPaint(
+              painter: _FlightPainter(
+                image: widget.image,
+                src: widget.src,
+                frame: _frame,
+              ),
             ),
-          ),
+            // The photo crosses the native composer on its way up, and a
+            // native view draws above Flutter: the field covered the photo.
+            // Each control under the photo's current box steps aside.
+            ValueListenableBuilder<_Frame>(
+              valueListenable: _frame,
+              builder: (_, f, _) => Positioned.fromRect(
+                rect: f.rect,
+                child: NativeAbove(
+                  enabled: f.opacity > 0.01,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ],
         ),
       );
 }

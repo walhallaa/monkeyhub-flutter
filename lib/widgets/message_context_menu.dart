@@ -18,6 +18,7 @@ import 'glass_surface.dart';
 import 'ios_kit.dart' show quietFill;
 import 'message_action_menu.dart';
 import 'segmented_control.dart';
+import '../ui/native/native_control.dart';
 
 /// The mouse's message menu: a compact popover at the point that was
 /// right-clicked, the way every Mac and Windows app answers a secondary click.
@@ -445,11 +446,12 @@ class _MessageContextMenuState extends State<MessageContextMenu>
                     from: 0.9,
                     child: child!,
                   ),
-                  child: GlassSurface(
+                  // A native control under the card would draw over it.
+                  child: NativeOccluder(child: GlassSurface(
                     radius: 12,
                     padding: const EdgeInsets.all(MessageContextMenu.inset),
                     child: body,
-                  ),
+                  )),
                 ),
               ),
             ],
