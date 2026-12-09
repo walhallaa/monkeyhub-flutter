@@ -6,6 +6,7 @@
 #
 #   ./tool/release_ci.sh                       # every platform
 #   ./tool/release_ci.sh ios android           # just these
+#   ./tool/release_ci.sh --same web windows    # retry these at the CURRENT version
 #   platforms: ios macos android web windows linux
 #
 # A tag rather than workflow_dispatch: dispatch only works for workflows on the
@@ -14,6 +15,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 all="ios macos android web windows linux"
+suffix=""
+if [ "${1:-}" = "--same" ]; then suffix="/same"; shift; fi
 picked="${*:-$all}"
 for p in $picked; do
   case " $all " in *" $p "*) ;; *) echo "❌ unknown platform: $p ($all)"; exit 1 ;; esac
@@ -22,7 +25,7 @@ platforms=$(printf '%s' "$picked" | tr ' ' '+')
 branch=$(git rev-parse --abbrev-ref HEAD)
 
 git push -q origin "$branch"
-tag="release/$platforms/$(date +%s)"
+tag="release/$platforms/$(date +%s)$suffix"
 git tag "$tag" HEAD
 git push -q origin "refs/tags/$tag"
 git tag -d "$tag" >/dev/null

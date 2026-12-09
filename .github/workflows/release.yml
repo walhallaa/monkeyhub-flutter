@@ -11,7 +11,11 @@
 # differ. The keys come from repo secrets written by tool/ci_secrets.sh.
 #
 #   prepare      bump the patch version once, commit it to the branch
-#   ios, macos   Blacksmith macOS (Apple Silicon): archive, export, App Store Connect
+#   ios, macos   GitHub macOS (Apple Silicon): archive, export, App Store Connect.
+#                Not Blacksmith: a Blacksmith macOS minute counts as 20 of the
+#                org's 3,000 free minutes, while GitHub's macOS runners are free
+#                and unlimited for this public repo. Everything Linux stays on
+#                Blacksmith (~60 counted minutes a release).
 #   android      Blacksmith Linux: AAB, Google Play internal track
 #   web          Blacksmith Linux: wasm build, rsync to the VM, refresh the site
 #   desktop      Windows + Linux builds (desktop.yml, its own GitHub runners)
@@ -53,8 +57,11 @@ jobs:
     steps:
       - id: meta
         run: |
-          IFS=/ read -r _ platforms _ <<< "$GITHUB_REF_NAME"
+          IFS=/ read -r _ platforms _ mode <<< "$GITHUB_REF_NAME"
           echo "platforms=$platforms" >> "$GITHUB_OUTPUT"
+          # release/<platforms>/<epoch>/same: re-ship the current version (a
+          # retry of platforms that failed), no bump.
+          echo "mode=${mode:-bump}" >> "$GITHUB_OUTPUT"
           # The branch whose tip the tag points at (dev for every real release).
           echo "branch=dev" >> "$GITHUB_OUTPUT"
           echo "Shipping: $platforms"
@@ -70,14 +77,18 @@ jobs:
           tagged=$(git rev-list -n 1 "$GITHUB_SHA")
           [ "$(git rev-parse HEAD)" = "$tagged" ] || { echo "::error::dev moved past the tagged commit"; exit 1; }
           v=$(grep '^version:' pubspec.yaml | sed 's/version: //')
-          base=${v%%+*}; build=${v##*+}
-          IFS=. read -r ma mi pa <<< "$base"
-          new="$ma.$mi.$((pa + 1))+$build"
-          sed -i "s/^version: .*/version: $new/" pubspec.yaml
-          git config user.name 'monkeyhub-release'
-          git config user.email 'release@users.noreply.github.com'
-          git commit -qam "chore: bump version to $new"
-          git push -q origin HEAD:${{ steps.meta.outputs.branch }}
+          if [ "${{ steps.meta.outputs.mode }}" = same ]; then
+            new="$v"
+          else
+            base=${v%%+*}; build=${v##*+}
+            IFS=. read -r ma mi pa <<< "$base"
+            new="$ma.$mi.$((pa + 1))+$build"
+            sed -i "s/^version: .*/version: $new/" pubspec.yaml
+            git config user.name 'monkeyhub-release'
+            git config user.email 'release@users.noreply.github.com'
+            git commit -qam "chore: bump version to $new"
+            git push -q origin HEAD:${{ steps.meta.outputs.branch }}
+          fi
           echo "version=$new" >> "$GITHUB_OUTPUT"
           echo "display=${new%%+*}" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -86,7 +97,7 @@ jobs:
   ios:
     needs: prepare
     if: contains(needs.prepare.outputs.platforms, 'ios')
-    runs-on: blacksmith-6vcpu-macos-latest
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -103,7 +114,7 @@ jobs:
   macos:
     needs: prepare
     if: contains(needs.prepare.outputs.platforms, 'macos')
-    runs-on: blacksmith-6vcpu-macos-latest
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -171,7 +182,8 @@ jobs:
   desktop-ship:
     # After web: both refresh the landing/downloads pages on the VM.
     needs: [prepare, desktop, web]
-    if: always() && needs.desktop.result == 'success' && needs.web.result != 'failure'
+    # web is only for ordering; a failed web build must not hold back the stores.
+    if: always() && needs.desktop.result == 'success'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:

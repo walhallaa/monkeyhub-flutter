@@ -58,11 +58,15 @@ The repo lives in the `walhallaa` org, which has the Blacksmith GitHub app.
 `.github/workflows/release.yml` then bumps the patch version once and commits
 it to dev, and every platform job runs `deploy.sh` itself with the keys put
 back at the same paths (`.github/actions/deploy-setup`): iOS and macOS on
-Blacksmith macOS (Apple Silicon, newest non-beta Xcode, signing through the ASC
-API key exactly as locally), Android and web on Blacksmith Linux, Windows and
+GitHub's macOS runners (Apple Silicon, newest non-beta Xcode, signing through
+the ASC API key exactly as locally; free and unlimited for this public repo,
+where a Blacksmith macOS minute would count as 20 of the org's 3,000 free
+ones), Android and web on Blacksmith Linux, Windows and
 Linux through `desktop.yml` on its own GitHub runners, then a Blacksmith Linux
 job uploads those to the Microsoft Store and /downloads/. `git pull` afterwards
 to get the bump. Keep `FLUTTER_VERSION` in both workflows equal to the Mac's.
+A platform that failed can be retried without a new version:
+`./tool/release_ci.sh --same web windows linux` (pull the bump first).
 
 ## Windows and Linux
 
