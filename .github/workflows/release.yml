@@ -184,7 +184,9 @@ jobs:
     # After web: both refresh the landing/downloads pages on the VM.
     needs: [prepare, desktop, web]
     # web is only for ordering; a failed web build must not hold back the stores.
-    if: always() && needs.desktop.result == 'success'
+    # Ships whichever desktop build finished: a failed Linux build must not
+    # hold back a good Windows one (or the reverse).
+    if: always() && needs.prepare.result == 'success' && needs.desktop.result != 'skipped' && needs.desktop.result != 'cancelled'
     runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 30
     steps:
@@ -198,6 +200,7 @@ jobs:
           vm-ssh-key: ${{ secrets.VM_SSH_KEY }}
           flutter-version: ''
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with: { path: build/desktop-ci }
       - name: Put the builds where deploy.sh's upload stages look
         run: |
@@ -209,7 +212,7 @@ jobs:
           if [ -n "$t" ]; then mkdir -p build/linux-release && mv "$t" build/linux-release/; fi
           rm -rf build/desktop-ci
       - name: msstore CLI
-        if: contains(needs.prepare.outputs.platforms, 'windows')
+        if: hashFiles('build/windows-store/MonkeyHub.msix') != ''
         run: |
           url=$(curl -fsSL https://api.github.com/repos/microsoft/msstore-cli/releases/latest \
             | jq -r '.assets[].browser_download_url' | grep -i 'linux-x64' | head -n 1)
@@ -219,6 +222,7 @@ jobs:
       - name: Ship
         run: |
           flags=""
-          case "${{ needs.prepare.outputs.platforms }}" in *windows*) flags="$flags --windows-upload" ;; esac
-          case "${{ needs.prepare.outputs.platforms }}" in *linux*) flags="$flags --linux-upload" ;; esac
+          [ -f build/windows-store/MonkeyHub.msix ] && flags="$flags --windows-upload"
+          ls build/linux-release/*.tar.gz >/dev/null 2>&1 && flags="$flags --linux-upload"
+          [ -n "$flags" ] || { echo "::error::no desktop build to ship"; exit 1; }
           ./deploy.sh $flags --no-convex --no-git --skip-version-bump < /dev/null
