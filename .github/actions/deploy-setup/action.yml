@@ -45,6 +45,10 @@ runs:
           [ -n "$dir" ] || dir="$HOME/.appstoreconnect/private_keys"
           mkdir -p "$dir"
           printf '%s\n' "$ASC_P8" > "$dir/AuthKey_$(val APP_STORE_CONNECT_KEY_ID).p8"
+          # altool (the upload) only searches its own fixed folders, never
+          # APP_STORE_CONNECT_KEY_DIR; xcodebuild takes the path above.
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s\n' "$ASC_P8" > "$HOME/.appstoreconnect/private_keys/AuthKey_$(val APP_STORE_CONNECT_KEY_ID).p8"
         fi
         if [ -n "$PLAY_JSON" ]; then
           f=$(expand "$(val PLAY_SERVICE_ACCOUNT_JSON)")
