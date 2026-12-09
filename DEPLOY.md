@@ -128,6 +128,12 @@ Its PKGBUILD downloads the tarball from `/downloads/` and is generated from
 `SRCINFO.template`, kept in step by hand because there is no `makepkg` on a Mac.
 Without the key the AUR step is skipped with a note.
 
+**Gamepads on Linux:** the smoke test aborted (`terminate called after
+throwing 'char const*'`) on a runner with `/dev/input/js0` (Hyper-V mouse).
+`gamepads_linux` is vendored in `third_party/` with its threads
+exception-proofed and non-gamepad js devices skipped; see its `PATCHES.md`.
+Not yet proven on Linux: the next CI smoke run is the check.
+
 Snap Store/Flathub aren't wired up. Snap is the natural next one (Canonical
 maintains Flutter's snap tooling, and `snapcraft upload` takes a login token).
 

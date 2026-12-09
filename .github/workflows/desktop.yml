@@ -185,7 +185,13 @@ jobs:
           timeout 20 dbus-run-session -- xvfb-run -a "$b/monkeyhub" > smoke.log 2>&1
           rc=$?
           tail -n 40 smoke.log
-          [ $rc -eq 124 ] || { echo "monkeyhub exited with $rc before 20s"; exit 1; }
+          if [ $rc -ne 124 ]; then
+            echo "monkeyhub exited with $rc before 20s"
+            # Same launch under gdb, so a crash names the frame that threw.
+            sudo apt-get install -y gdb > /dev/null
+            timeout 60 dbus-run-session -- xvfb-run -a gdb -batch -ex 'catch throw' -ex run -ex 'thread apply all bt 25' "$b/monkeyhub" 2>&1 | tail -n 120
+            exit 1
+          fi
       # The number the app will report is the one the update check compares,
       # so it is checked against the tag before anything ships. A mismatch
       # here is an install that never stops asking to update.

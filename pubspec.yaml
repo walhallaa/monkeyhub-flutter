@@ -364,6 +364,11 @@ dependencies:
   purchases_flutter: ^11.0.4
 
 dependency_overrides:
+  # gamepads_linux 0.1.4 with its threads exception-proofed and non-gamepad
+  # js devices skipped. See third_party/gamepads_linux/PATCHES.md.
+  gamepads_linux:
+    path: third_party/gamepads_linux
+
   # record 5.x ships with a stale record_linux that doesn't implement the
   # newer platform-interface contract; pin to the fixed line.
   record_linux: ^1.3.0
