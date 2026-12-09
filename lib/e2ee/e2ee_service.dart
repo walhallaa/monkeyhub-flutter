@@ -11,6 +11,7 @@ import 'e2ee_media.dart';
 import 'e2ee_plain_cache.dart';
 import 'e2ee_safety.dart';
 import 'e2ee_wire.dart';
+import 'e2ee_int.dart';
 
 part 'e2ee_maintenance.dart';
 
@@ -693,7 +694,7 @@ class E2eeService extends ChangeNotifier {
           await _healRoom(roomId, convexId);
           return;
         }
-        local = applied.newEpoch;
+        local = i64(applied.newEpoch);
         _failed.clear();
         if (applied.selfRemoved) {
           // This device lost its leaf: the group is dead here. Forget it; a
@@ -817,7 +818,7 @@ class E2eeService extends ChangeNotifier {
           roomId: roomId,
           ct: enc.ciphertext,
           mlsGroupId: g.groupId,
-          epoch: enc.epoch,
+          epoch: i64(enc.epoch),
           clientId: clientId,
           replyToId: replyToId,
           mentionedUserIds: mentionedUserIds,
@@ -879,7 +880,7 @@ class E2eeService extends ChangeNotifier {
           messageId: messageId,
           ct: enc.ciphertext,
           mlsGroupId: g.groupId,
-          epoch: enc.epoch,
+          epoch: i64(enc.epoch),
         );
         if (res == 'OK') {
           await plain.load(roomId);

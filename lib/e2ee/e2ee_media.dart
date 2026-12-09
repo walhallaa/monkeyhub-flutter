@@ -8,6 +8,7 @@ import 'package:image/image.dart' as img;
 
 import 'e2ee.dart';
 import 'e2ee_wire.dart';
+import 'e2ee_int.dart';
 
 /// Encrypted media (docs/design/e2ee.html 12).
 ///
@@ -103,7 +104,7 @@ class E2eeMedia {
       blob: enc.blob,
       key: E2eeBlobKey(
         key: key,
-        plainLen: enc.info.plainLen,
+        plainLen: i64(enc.info.plainLen),
         cipherSha256: enc.info.cipherSha256,
       ),
     );
@@ -136,14 +137,14 @@ class E2eeMedia {
       if (resp.statusCode != 200) {
         throw E2eeMediaException('status ${resp.statusCode}');
       }
-      final cipherLen = layout.cipherLen;
+      final cipherLen = i64(layout.cipherLen);
       final declared = resp.contentLength;
       if (declared != null && declared != cipherLen) {
         throw const E2eeMediaException('unexpected length');
       }
-      final full = layout.fullSegmentCipherLen;
-      final segments = layout.segments;
-      final header = layout.headerLen;
+      final full = i64(layout.fullSegmentCipherLen);
+      final segments = i64(layout.segments);
+      final header = i64(layout.headerLen);
       final lastLen = cipherLen - header - (segments - 1) * full;
 
       final digestSink = _DigestSink();

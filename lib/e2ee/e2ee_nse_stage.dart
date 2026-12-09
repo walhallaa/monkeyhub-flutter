@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:convex_flutter/convex_flutter.dart' show E2eeDecrypted;
 import 'package:crypto/crypto.dart' show sha256;
+import 'e2ee_int.dart';
 
 /// Messages a notification extension (iOS/macOS NSE, Android `CallFcmService`)
 /// already decrypted (docs/design/e2ee.html 10.2 and 24).
@@ -112,7 +113,7 @@ class E2eeNseStage {
         plaintext: Uint8List.fromList(r.sublist(48 + slen)),
         senderUserId: utf8.decode(r.sublist(48, 48 + slen), allowMalformed: true),
         senderLeafIndex: bd.getUint32(40),
-        epoch: bd.getUint64(32),
+        epoch: p64(bd.getUint64(32)),
       ),
     );
   }

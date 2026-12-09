@@ -174,7 +174,7 @@ extension _E2eeMaintenance on E2eeService {
         );
         await api.e2eeCommit(
           groupId: ref.groupId,
-          epoch: commit.epochBefore,
+          epoch: i64(commit.epochBefore),
           senderDeviceKeyId: mine,
           commit: commit.commit,
           groupInfo: info,

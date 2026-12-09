@@ -39,6 +39,7 @@ import 'e2ee_nse_stage.dart';
 // the lockfile does not move; promote it if a pub upgrade ever drops it.
 // ignore: depend_on_referenced_packages
 import 'package:path_provider_foundation/path_provider_foundation.dart';
+import 'e2ee_int.dart';
 
 export 'package:convex_flutter/convex_flutter.dart'
     show
@@ -366,7 +367,7 @@ class E2ee {
     userId: userId,
     deviceSigPub: deviceSigPub,
     deviceHpkePub: deviceHpkePub,
-    createdAt: createdAt,
+    createdAt: p64(createdAt),
   );
 
   Future<Uint8List> issueOwnCredential({
@@ -374,7 +375,7 @@ class E2ee {
     required int createdAt,
   }) async => (await _open()).issueOwnCredential(
     userId: userId,
-    createdAt: createdAt,
+    createdAt: p64(createdAt),
   );
 
   Future<void> installCredential({
@@ -426,7 +427,7 @@ class E2ee {
   Future<bool> groupExists(Uint8List groupId) async =>
       (await _open()).groupExists(groupId: groupId);
   Future<int> groupEpoch(Uint8List groupId) async =>
-      (await _open()).groupEpoch(groupId: groupId);
+      i64(await (await _open()).groupEpoch(groupId: groupId));
   Future<List<E2eeMember>> groupMembers(Uint8List groupId) async =>
       (await _open()).groupMembers(groupId: groupId);
 
@@ -473,7 +474,7 @@ class E2ee {
 
   /// Returns the new epoch.
   Future<int> mergePendingCommit(Uint8List groupId) async =>
-      (await _open()).mergePendingCommit(groupId: groupId);
+      i64(await (await _open()).mergePendingCommit(groupId: groupId));
   Future<void> discardPendingCommit(Uint8List groupId) async =>
       (await _open()).discardPendingCommit(groupId: groupId);
 
@@ -595,7 +596,7 @@ class E2ee {
   /// Blob geometry for a plaintext of [plainLen] bytes.
   Future<E2eeMediaLayout> mediaLayout(int plainLen) async {
     await _mediaReady();
-    return e2EeMediaLayout(plainLen: plainLen);
+    return e2EeMediaLayout(plainLen: p64(plainLen));
   }
 
   /// Opens segment [index] alone and strips Padme zeros from the last one.
@@ -612,8 +613,8 @@ class E2ee {
     return e2EeMediaDecryptSegmentTrimmed(
       key: key,
       header: header,
-      plainLen: plainLen,
-      index: index,
+      plainLen: p64(plainLen),
+      index: p64(index),
       segmentCt: segmentCt,
     );
   }
