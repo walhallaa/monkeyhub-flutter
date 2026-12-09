@@ -11,11 +11,12 @@
 # differ. The keys come from repo secrets written by tool/ci_secrets.sh.
 #
 #   prepare      bump the patch version once, commit it to the branch
-#   ios, macos   GitHub macOS (Apple Silicon): archive, export, App Store Connect.
-#                Not Blacksmith: a Blacksmith macOS minute counts as 20 of the
-#                org's 3,000 free minutes, while GitHub's macOS runners are free
-#                and unlimited for this public repo. Everything Linux stays on
-#                Blacksmith (~60 counted minutes a release).
+#   ios, macos   Blacksmith macOS (Apple Silicon M4): archive, export, App Store
+#                Connect. A Blacksmith macOS minute counts as 20 of the org's
+#                3,000 free monthly minutes: ~10 min each, so a full release is
+#                ~440 counted minutes, about 6 releases a month inside the free
+#                tier. GitHub's own macOS runners (free, but they queue) are the
+#                fallback: swap runs-on to macos-26.
 #   android      Blacksmith Linux: AAB, Google Play internal track
 #   web          Blacksmith Linux: wasm build, rsync to the VM, refresh the site
 #   desktop      Windows + Linux builds (desktop.yml, its own GitHub runners)
@@ -97,7 +98,7 @@ jobs:
   ios:
     needs: prepare
     if: contains(needs.prepare.outputs.platforms, 'ios')
-    runs-on: macos-26
+    runs-on: blacksmith-6vcpu-macos-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -114,7 +115,7 @@ jobs:
   macos:
     needs: prepare
     if: contains(needs.prepare.outputs.platforms, 'macos')
-    runs-on: macos-26
+    runs-on: blacksmith-6vcpu-macos-latest
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
