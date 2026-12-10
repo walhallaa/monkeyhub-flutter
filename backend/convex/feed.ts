@@ -21,6 +21,7 @@ import { deleteMomentCore } from "./momentCleanup";
 import { lensFor } from "./visibility";
 import { profileOf, userLikeOfProfile } from "./profileView";
 import { byNameThenId, competitionPlaces } from "./ranking";
+import { LINK_PREVIEW_CAPS } from "./messages";
 
 /**
  * The Feed board — "TODAY".
@@ -81,6 +82,37 @@ export const MAX_MOMENT_REACTIONS_PER_PERSON = 5;
 
 /** Longest caption we will store. Matches the composer's own counter. */
 const MAX_CAPTION = 280;
+
+/**
+ * The stored form of a highlight's link, or undefined when it may not be
+ * kept: an http(s) url within the message caps, every string trimmed and
+ * clipped to them. Built ONCE by the author's device, like a message's link
+ * preview, so no viewer ever fetches the linked page and hands it their IP.
+ * The picture rides as the row's `posterStorageId` (see `moments.link`).
+ */
+export function cleanMomentLink(
+  link:
+    | { url: string; title?: string; description?: string; siteName?: string }
+    | undefined
+) {
+  if (!link) return undefined;
+  const url = link.url.trim();
+  if (url.length === 0 || url.length > LINK_PREVIEW_CAPS.url) return undefined;
+  if (!/^https?:\/\/[^\s]+$/i.test(url)) return undefined;
+  const clip = (s: string | undefined, n: number) => {
+    const t = s?.trim();
+    return t ? t.slice(0, n) : undefined;
+  };
+  const title = clip(link.title, LINK_PREVIEW_CAPS.title);
+  const description = clip(link.description, LINK_PREVIEW_CAPS.description);
+  const siteName = clip(link.siteName, LINK_PREVIEW_CAPS.siteName);
+  return {
+    url,
+    ...(title !== undefined ? { title } : {}),
+    ...(description !== undefined ? { description } : {}),
+    ...(siteName !== undefined ? { siteName } : {}),
+  };
+}
 
 /**
  * How many friends the board will fan out over.
@@ -147,7 +179,12 @@ function momentView(
     userId: m.userId,
     dayKey: m.dayKey,
     tag: m.tag,
-    caption: m.caption,
+    // A link-only highlight has no caption of its own. Builds from before
+    // `link` existed never read that field, so they get the url as the
+    // caption (they linkify it) rather than an empty card; current builds
+    // drop a caption that is exactly the link's url.
+    caption: m.caption ?? m.link?.url,
+    link: m.link,
     mediaStorageId: m.mediaStorageId,
     posterStorageId: m.posterStorageId,
     mediaKind: m.mediaKind,
@@ -712,10 +749,21 @@ export const post = mutation({
     mediaStorageId: v.optional(v.id("_storage")),
     posterStorageId: v.optional(v.id("_storage")),
     mediaKind: v.optional(v.string()),
+    // A link the highlight carries, with the preview the author's device
+    // built for it. Its picture is `posterStorageId` (not on a video, whose
+    // poster is the frame). Additive: older builds never send it.
+    link: v.optional(
+      v.object({
+        url: v.string(),
+        title: v.optional(v.string()),
+        description: v.optional(v.string()),
+        siteName: v.optional(v.string()),
+      })
+    ),
   },
   handler: async (
     ctx,
-    { userId, dayKey, tag, caption, mediaStorageId, posterStorageId, mediaKind }
+    { userId, dayKey, tag, caption, mediaStorageId, posterStorageId, mediaKind, link }
   ) => {
     const user = await getLiveUser(ctx, userId);
     if (!user) throw new Error("USER_NOT_FOUND");
@@ -727,7 +775,9 @@ export const post = mutation({
     // A moment has to be *something*. Media-less tagged points are legitimate
     // ("washed the car, it rained" needs no photo) but an empty row is not.
     let text = caption?.trim();
-    if (!mediaStorageId && !text) throw new Error("EMPTY_MOMENT");
+    const cleanLink = cleanMomentLink(link);
+    if (link && !cleanLink) throw new Error("BAD_LINK");
+    if (!mediaStorageId && !text && !cleanLink) throw new Error("EMPTY_MOMENT");
     if (text && text.length > MAX_CAPTION) throw new Error("CAPTION_TOO_LONG");
 
     // The objectionable-text filter. A moment reaches the author's friends,
@@ -770,6 +820,7 @@ export const post = mutation({
       ...(mediaStorageId ? { mediaStorageId } : {}),
       ...(posterStorageId ? { posterStorageId } : {}),
       ...(mediaKind ? { mediaKind } : {}),
+      ...(cleanLink ? { link: cleanLink } : {}),
       createdAt: now,
       expiresAt: now + VISIBLE_MS,
     });

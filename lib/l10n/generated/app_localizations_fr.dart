@@ -18102,4 +18102,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String callEmojiBody(String name) {
     return 'Si ces emojis sont les mêmes sur l\'écran de $name, cet appel est chiffré de bout en bout.';
   }
+
+  @override
+  String get momentComposerAddLink => 'Ajouter un lien';
+
+  @override
+  String get momentComposerRemoveLink => 'Retirer le lien';
+
+  @override
+  String get momentComposerErrorBadLink =>
+      'Ce lien ne semble pas correct. Vérifie-le et réessaie.';
+
+  @override
+  String get momentViewerOpenLink => 'Ouvrir le lien';
 }

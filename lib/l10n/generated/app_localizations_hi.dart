@@ -17838,4 +17838,17 @@ class AppLocalizationsHi extends AppLocalizations {
   String callEmojiBody(String name) {
     return 'अगर ये इमोजी $name की स्क्रीन पर भी यही हैं, तो यह कॉल एंड-टू-एंड एन्क्रिप्टेड है।';
   }
+
+  @override
+  String get momentComposerAddLink => 'लिंक जोड़ें';
+
+  @override
+  String get momentComposerRemoveLink => 'लिंक हटाएं';
+
+  @override
+  String get momentComposerErrorBadLink =>
+      'यह लिंक सही नहीं लगता। जांचें और फिर से कोशिश करें।';
+
+  @override
+  String get momentViewerOpenLink => 'लिंक खोलें';
 }

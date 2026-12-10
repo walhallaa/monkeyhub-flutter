@@ -25,15 +25,24 @@ class LinkInputResult {
 Future<LinkInputResult?> showLinkInputSheet(
   BuildContext context, {
   String? initialUrl,
+  bool selectionNote = true,
 }) =>
     showAdaptiveSheet<LinkInputResult>(
       context,
-      builder: (_) => _LinkInputSheet(initialUrl: initialUrl),
+      builder: (_) => _LinkInputSheet(
+        initialUrl: initialUrl,
+        selectionNote: selectionNote,
+      ),
     );
 
 class _LinkInputSheet extends StatefulWidget {
-  const _LinkInputSheet({this.initialUrl});
+  const _LinkInputSheet({this.initialUrl, this.selectionNote = true});
   final String? initialUrl;
+
+  /// The "selected text will open this address" line, which only means
+  /// something to the composer's link-a-selection. A highlight's link has no
+  /// selection, so its caller turns it off.
+  final bool selectionNote;
 
   @override
   State<_LinkInputSheet> createState() => _LinkInputSheetState();
@@ -101,13 +110,14 @@ class _LinkInputSheetState extends State<_LinkInputSheet> {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _apply(),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Text(
-              l10n.linkInputSheetApplySub,
-              style: theme.caption.copyWith(fontSize: 13, color: theme.inkMuted),
+          if (widget.selectionNote)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                l10n.linkInputSheetApplySub,
+                style: theme.caption.copyWith(fontSize: 13, color: theme.inkMuted),
+              ),
             ),
-          ),
           if (widget.initialUrl != null) ...[
             const SizedBox(height: 18),
             SheetActionButton(

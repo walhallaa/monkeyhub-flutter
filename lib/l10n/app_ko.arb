@@ -4879,5 +4879,9 @@
   "safetyScanNoCamera": "여기에는 카메라가 없습니다. 번호를 눈으로 비교하세요.",
   "callEmojiSemantic": "통화 확인 이모지",
   "callEmojiTitle": "종단 간 암호화됨",
-  "callEmojiBody": "이 이모지가 {name}님의 화면에서도 같다면 이 통화는 종단 간 암호화되어 있습니다."
+  "callEmojiBody": "이 이모지가 {name}님의 화면에서도 같다면 이 통화는 종단 간 암호화되어 있습니다.",
+  "momentComposerAddLink": "링크 추가",
+  "momentComposerRemoveLink": "링크 삭제",
+  "momentComposerErrorBadLink": "링크가 올바르지 않은 것 같아요. 확인 후 다시 시도하세요.",
+  "momentViewerOpenLink": "링크 열기"
 }

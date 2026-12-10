@@ -725,7 +725,9 @@ export const _momentAudience = internalQuery({
       authorAvatarUrl: await actorFace(ctx, author),
       dayKey: m.dayKey,
       tag: m.tag ?? null,
-      caption: m.caption ?? null,
+      // A link-only highlight quotes the page's title, so the push says what
+      // was shared rather than just that something was.
+      caption: m.caption ?? m.link?.title ?? null,
       countToday: today.length,
       recipients,
     };

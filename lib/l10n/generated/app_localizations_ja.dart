@@ -17107,4 +17107,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String callEmojiBody(String name) {
     return 'この絵文字が$nameさんの画面と同じなら、この通話はエンドツーエンドで暗号化されています。';
   }
+
+  @override
+  String get momentComposerAddLink => 'リンクを追加';
+
+  @override
+  String get momentComposerRemoveLink => 'リンクを削除';
+
+  @override
+  String get momentComposerErrorBadLink => 'このリンクは正しくないようです。確認してもう一度お試しください。';
+
+  @override
+  String get momentViewerOpenLink => 'リンクを開く';
 }

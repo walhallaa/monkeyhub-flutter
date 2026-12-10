@@ -4879,5 +4879,9 @@
   "safetyScanNoCamera": "Sem câmara aqui. Compare os números a olho.",
   "callEmojiSemantic": "Emojis de verificação da chamada",
   "callEmojiTitle": "Encriptada de ponta a ponta",
-  "callEmojiBody": "Se estes emojis forem iguais no ecrã de {name}, esta chamada está encriptada de ponta a ponta."
+  "callEmojiBody": "Se estes emojis forem iguais no ecrã de {name}, esta chamada está encriptada de ponta a ponta.",
+  "momentComposerAddLink": "Adicionar ligação",
+  "momentComposerRemoveLink": "Remover ligação",
+  "momentComposerErrorBadLink": "Essa ligação não parece correta. Verifica e tenta de novo.",
+  "momentViewerOpenLink": "Abrir ligação"
 }

@@ -4879,5 +4879,9 @@
   "safetyScanNoCamera": "此处没有相机。请用眼睛比对号码。",
   "callEmojiSemantic": "通话验证表情",
   "callEmojiTitle": "端到端加密",
-  "callEmojiBody": "如果这些表情符号与{name}屏幕上的相同，则此通话已端到端加密。"
+  "callEmojiBody": "如果这些表情符号与{name}屏幕上的相同，则此通话已端到端加密。",
+  "momentComposerAddLink": "添加链接",
+  "momentComposerRemoveLink": "移除链接",
+  "momentComposerErrorBadLink": "这个链接似乎不正确。请检查后重试。",
+  "momentViewerOpenLink": "打开链接"
 }

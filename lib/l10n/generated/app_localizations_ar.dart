@@ -18118,4 +18118,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String callEmojiBody(String name) {
     return 'إذا كانت هذه الرموز التعبيرية نفسها على شاشة $name، فهذه المكالمة مشفّرة من طرف إلى طرف.';
   }
+
+  @override
+  String get momentComposerAddLink => 'إضافة رابط';
+
+  @override
+  String get momentComposerRemoveLink => 'إزالة الرابط';
+
+  @override
+  String get momentComposerErrorBadLink =>
+      'يبدو أن هذا الرابط غير صحيح. تحقق منه وحاول مرة أخرى.';
+
+  @override
+  String get momentViewerOpenLink => 'فتح الرابط';
 }

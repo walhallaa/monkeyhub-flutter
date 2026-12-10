@@ -20833,5 +20833,21 @@
         "type": "String"
       }
     }
+  },
+  "momentComposerAddLink": "Add link",
+  "@momentComposerAddLink": {
+    "description": "Highlight composer: button that attaches a link (a Reddit thread, an article) to the highlight; its preview card shows in the composer and on the story."
+  },
+  "momentComposerRemoveLink": "Remove link",
+  "@momentComposerRemoveLink": {
+    "description": "Highlight composer: accessibility label of the x on the attached link's preview card; removes the link."
+  },
+  "momentComposerErrorBadLink": "That link doesn't look right. Check it and try again.",
+  "@momentComposerErrorBadLink": {
+    "description": "Highlight composer error: the server refused the attached link (not an http or https address, or too long)."
+  },
+  "momentViewerOpenLink": "Open link",
+  "@momentViewerOpenLink": {
+    "description": "Highlight viewer: accessibility label of the link sticker over a story; opens the linked page."
   }
 }

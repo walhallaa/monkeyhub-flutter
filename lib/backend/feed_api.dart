@@ -4,6 +4,7 @@ import '../models/game_play.dart';
 import '../models/moment.dart';
 import '../models/moment_comment.dart';
 import '../models/puzzle.dart';
+import '../services/link_preview_service.dart' show LinkPreview;
 import 'convex_client.dart';
 
 /// Every Convex call the Feed board makes.
@@ -62,6 +63,7 @@ class FeedApi {
     String? mediaStorageId,
     String? posterStorageId,
     MomentMedia mediaKind = MomentMedia.none,
+    LinkPreview? link,
   }) async {
     final res = await _cv.mutation('feed:post', {
       'userId': userId,
@@ -71,6 +73,7 @@ class FeedApi {
       'mediaStorageId': ?mediaStorageId,
       'posterStorageId': ?posterStorageId,
       if (mediaKind != MomentMedia.none) 'mediaKind': mediaKind.name,
+      if (link != null) 'link': link.toJson(),
     }).timeout(const Duration(seconds: 30));
     return res.toString();
   }

@@ -15,6 +15,7 @@ import 'package:flutter/widgets.dart' show BuildContext;
 import '../data/profile_scope.dart';
 
 import '../games/ranking.dart';
+import '../services/link_preview_service.dart' show LinkPreview;
 
 /// The scoring categories.
 ///
@@ -133,6 +134,7 @@ class Moment {
     this.myReactions = const {},
     this.reactors = const [],
     this.commentCount = 0,
+    this.link,
   });
 
   final String id;
@@ -181,6 +183,15 @@ class Moment {
   final String? mediaStorageId;
   final String? posterStorageId;
   final MomentMedia mediaKind;
+
+  /// A link the author attached (a Reddit thread, an article), with the
+  /// preview their device built when posting. Viewers never fetch the page.
+  final LinkPreview? link;
+
+  /// The link preview's picture: the row's poster on a photo or words-only
+  /// moment. A video's poster is its frame, so a video's link has none.
+  String? get linkImageStorageId =>
+      link == null || mediaKind == MomentMedia.video ? null : posterStorageId;
 
   /// emoji → how many people reacted with it.
   final Map<String, int> reactionCounts;
@@ -260,6 +271,11 @@ class Moment {
         if (emoji != null && emoji.isNotEmpty && n > 0) counts[emoji] = n;
       }
     }
+    final link = LinkPreview.fromJson(j['link']);
+    var caption = j['caption']?.toString();
+    // The server ships a link-only moment's url as its caption for builds that
+    // predate `link`; here the card says it, so the words would repeat it.
+    if (link != null && caption?.trim() == link.url) caption = null;
     return Moment(
       id: j['_id'].toString(),
       userId: j['userId'].toString(),
@@ -281,7 +297,8 @@ class Moment {
       mine: j['mine'] == true,
       seen: j['seen'] == true,
       tag: MomentTag.parse(j['tag']?.toString()),
-      caption: j['caption']?.toString(),
+      caption: caption,
+      link: link,
       mediaStorageId: j['mediaStorageId']?.toString(),
       posterStorageId: j['posterStorageId']?.toString(),
       mediaKind: MomentMedia.parse(j['mediaKind']?.toString()),

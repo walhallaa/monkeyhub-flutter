@@ -6,6 +6,7 @@ import 'package:monkeyhub/backend/feed_api.dart';
 import 'package:monkeyhub/l10n/generated/app_localizations.dart';
 import 'package:monkeyhub/models/moment.dart';
 import 'package:monkeyhub/screens/feed/moment_viewer.dart';
+import 'package:monkeyhub/services/link_preview_service.dart';
 import 'package:monkeyhub/theme/basic_theme.dart';
 import 'package:monkeyhub/theme/theme_scope.dart';
 import 'package:monkeyhub/widgets/moment_comments_sheet.dart';
@@ -60,6 +61,7 @@ Moment _moment({
   String? caption,
   MomentTag? tag,
   String userId = 'u1',
+  LinkPreview? link,
 }) => Moment(
   id: id,
   userId: userId,
@@ -76,6 +78,7 @@ Moment _moment({
   tag: tag,
   mediaStorageId: media,
   mediaKind: media == null ? MomentMedia.none : MomentMedia.image,
+  link: link,
 );
 
 /// ThemeScope sits ABOVE MaterialApp because the viewer is a route on the app's

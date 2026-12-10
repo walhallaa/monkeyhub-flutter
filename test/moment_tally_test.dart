@@ -29,6 +29,54 @@ Moment _m({
 }
 
 void main() {
+  group('Moment.fromJson link', () {
+    Map<String, dynamic> row(Map<String, dynamic> extra) => {
+      '_id': 'm1',
+      'userId': 'u1',
+      'dayKey': '2026-12-10',
+      'createdAt': 0,
+      'expiresAt': 1,
+      ...extra,
+    };
+    const url = 'https://www.reddit.com/r/aww/';
+
+    test('a caption that is only the old-build url fallback is dropped', () {
+      final m = Moment.fromJson(row({
+        'caption': url,
+        'link': {'url': url, 'title': 'r/aww'},
+      }));
+      expect(m.caption, isNull);
+      expect(m.link?.title, 'r/aww');
+    });
+
+    test('a caption of its own is kept beside the link', () {
+      final m = Moment.fromJson(row({
+        'caption': 'look',
+        'link': {'url': url},
+      }));
+      expect(m.caption, 'look');
+      expect(m.link?.url, url);
+    });
+
+    test("the link's picture is the poster, never a video's frame", () {
+      final photo = Moment.fromJson(row({
+        'mediaKind': 'image',
+        'mediaStorageId': 's1',
+        'posterStorageId': 'p1',
+        'link': {'url': url},
+      }));
+      expect(photo.linkImageStorageId, 'p1');
+      final video = Moment.fromJson(row({
+        'mediaKind': 'video',
+        'mediaStorageId': 's1',
+        'posterStorageId': 'p1',
+        'link': {'url': url},
+      }));
+      expect(video.linkImageStorageId, isNull);
+      expect(Moment.fromJson(row({'posterStorageId': 'p1'})).link, isNull);
+    });
+  });
+
   group('MomentTally.from', () {
     test('ignores untagged moments — a highlight is not a point', () {
       final t = MomentTally.from([

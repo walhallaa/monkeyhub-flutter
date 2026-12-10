@@ -17908,4 +17908,17 @@ class AppLocalizationsSv extends AppLocalizations {
   String callEmojiBody(String name) {
     return 'Om de här emojierna är likadana på ${name}s skärm är samtalet end-to-end-krypterat.';
   }
+
+  @override
+  String get momentComposerAddLink => 'Lägg till länk';
+
+  @override
+  String get momentComposerRemoveLink => 'Ta bort länk';
+
+  @override
+  String get momentComposerErrorBadLink =>
+      'Länken ser inte rätt ut. Kontrollera den och försök igen.';
+
+  @override
+  String get momentViewerOpenLink => 'Öppna länk';
 }

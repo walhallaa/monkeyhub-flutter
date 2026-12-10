@@ -4879,5 +4879,9 @@
   "safetyScanNoCamera": "ここではカメラを使えません。番号を目で見比べてください。",
   "callEmojiSemantic": "通話確認用の絵文字",
   "callEmojiTitle": "エンドツーエンドで暗号化",
-  "callEmojiBody": "この絵文字が{name}さんの画面と同じなら、この通話はエンドツーエンドで暗号化されています。"
+  "callEmojiBody": "この絵文字が{name}さんの画面と同じなら、この通話はエンドツーエンドで暗号化されています。",
+  "momentComposerAddLink": "リンクを追加",
+  "momentComposerRemoveLink": "リンクを削除",
+  "momentComposerErrorBadLink": "このリンクは正しくないようです。確認してもう一度お試しください。",
+  "momentViewerOpenLink": "リンクを開く"
 }

@@ -1,3 +1,5 @@
+import 'dart:typed_data' show Uint8List;
+
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 
 import 'package:flutter/material.dart';
@@ -40,6 +42,7 @@ class LinkPreviewCard extends StatelessWidget {
     required this.isMine,
     required this.onTap,
     this.imageStorageId,
+    this.imageBytes,
     this.insideBubble = true,
     this.borderRadius,
   });
@@ -53,6 +56,10 @@ class LinkPreviewCard extends StatelessWidget {
   /// The picture the sender uploaded with the message (its poster file), or
   /// null for a card without one.
   final String? imageStorageId;
+
+  /// The picture as local bytes, for a preview not uploaded yet (a composer
+  /// showing what will be posted). Wins over [imageStorageId].
+  final Uint8List? imageBytes;
   final bool isMine;
   final void Function(String url) onTap;
 
@@ -81,7 +88,8 @@ class LinkPreviewCard extends StatelessWidget {
         BorderRadius.circular(
           insideBubble ? theme.radiusMd : theme.radiusLg,
         );
-    final hasImage = imageStorageId != null && imageStorageId!.isNotEmpty;
+    final hasImage = imageBytes != null ||
+        (imageStorageId != null && imageStorageId!.isNotEmpty);
     final hasContent = preview.hasContent;
 
     final card = ClipRRect(
@@ -92,7 +100,8 @@ class LinkPreviewCard extends StatelessWidget {
                     theme: theme,
                     preview: preview,
                     api: api,
-                    imageStorageId: imageStorageId!,
+                    imageStorageId: imageStorageId,
+                    imageBytes: imageBytes,
                     domain: _domain,
                     isMine: isMine,
                     insideBubble: insideBubble,
@@ -145,6 +154,7 @@ class _HeroLayout extends StatelessWidget {
     required this.preview,
     required this.api,
     required this.imageStorageId,
+    required this.imageBytes,
     required this.domain,
     required this.isMine,
     required this.insideBubble,
@@ -153,7 +163,8 @@ class _HeroLayout extends StatelessWidget {
   final AppTheme theme;
   final LinkPreview preview;
   final ChatApi api;
-  final String imageStorageId;
+  final String? imageStorageId;
+  final Uint8List? imageBytes;
   final String domain;
   final bool isMine;
   final bool insideBubble;
@@ -179,6 +190,7 @@ class _HeroLayout extends StatelessWidget {
               children: [
                 _HeroImage(
                   storageId: imageStorageId,
+                  bytes: imageBytes,
                   api: api,
                   tone: tone,
                 ),
@@ -223,11 +235,13 @@ class _HeroLayout extends StatelessWidget {
 class _HeroImage extends StatelessWidget {
   const _HeroImage({
     required this.storageId,
+    required this.bytes,
     required this.api,
     required this.tone,
   });
 
-  final String storageId;
+  final String? storageId;
+  final Uint8List? bytes;
   final ChatApi api;
   final _CardTones tone;
 
@@ -235,10 +249,17 @@ class _HeroImage extends StatelessWidget {
   Widget build(BuildContext context) {
     // The sender's own upload, through the same file path as every other
     // picture in the chat: cached, decode-capped, never a third-party fetch.
+    final local = bytes;
+    if (local != null) {
+      return ColoredBox(
+        color: tone.surface,
+        child: Image.memory(local, fit: BoxFit.cover, gaplessPlayback: true),
+      );
+    }
     return ColoredBox(
       color: tone.surface,
       child: RemoteImage(
-        storageId: storageId,
+        storageId: storageId!,
         api: api,
         fit: BoxFit.cover,
         quiet: true,

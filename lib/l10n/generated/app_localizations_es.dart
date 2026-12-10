@@ -18027,4 +18027,17 @@ class AppLocalizationsEs extends AppLocalizations {
   String callEmojiBody(String name) {
     return 'Si estos emojis son los mismos en la pantalla de $name, esta llamada está cifrada de extremo a extremo.';
   }
+
+  @override
+  String get momentComposerAddLink => 'Añadir enlace';
+
+  @override
+  String get momentComposerRemoveLink => 'Quitar enlace';
+
+  @override
+  String get momentComposerErrorBadLink =>
+      'Ese enlace no parece correcto. Revísalo y vuelve a intentarlo.';
+
+  @override
+  String get momentViewerOpenLink => 'Abrir enlace';
 }

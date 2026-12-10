@@ -1,3 +1,4 @@
+import 'dart:async' show Timer;
 import 'dart:io' show File;
 import 'dart:typed_data';
 
@@ -19,9 +20,13 @@ import '../../media/video_poster.dart';
 import '../../media/video_shrink.dart';
 import '../../media/web_video_poster.dart';
 import '../../models/moment.dart';
+import '../../services/link_preview_service.dart';
 import '../../theme/theme_scope.dart';
 import '../../widgets/adaptive_sheet.dart';
+import '../../widgets/app_spinner.dart';
 import '../../widgets/ios_kit.dart';
+import '../../widgets/link_input_sheet.dart';
+import '../../widgets/link_preview_card.dart';
 import '../../widgets/meta_text.dart';
 import '../../widgets/photo_chrome.dart' show MediaOverlayChip, MediaPlayDisc;
 import '../../widgets/sheet_kit.dart';
@@ -90,6 +95,25 @@ class _MomentComposerState extends State<_MomentComposer> {
   /// A server limit's own wording, shown when [_errorCode] is 'LIMIT'.
   String? _limitText;
 
+  /// The link this highlight carries, with the preview built on THIS device
+  /// (viewers draw what is posted; they never fetch the page). Set from
+  /// "Add link", or adopted from the first url typed or pasted into the
+  /// caption, the way iMessage picks one up.
+  LinkPreview? _link;
+
+  /// The preview's picture, already shrunk for the wire. Posted as the
+  /// moment's poster, so not with a video (whose poster is its frame).
+  CroppedImage? _linkImage;
+  bool _linkLoading = false;
+
+  /// Bumped by every attach and removal, so a slow fetch for a link that has
+  /// since been replaced or removed lands on nothing.
+  int _linkGen = 0;
+
+  /// A url the author removed: the caption must not adopt it straight back.
+  String? _dismissedUrl;
+  Timer? _linkDebounce;
+
   /// Matches `MAX_CAPTION` in backend/convex/feed.ts. Duplicated rather than
   /// shared because this repo has no Dart↔TypeScript constants mechanism —
   /// error codes are literals on both sides too.
@@ -103,6 +127,7 @@ class _MomentComposerState extends State<_MomentComposer> {
 
   @override
   void dispose() {
+    _linkDebounce?.cancel();
     _caption.removeListener(_onTyped);
     _caption.dispose();
     super.dispose();
@@ -112,11 +137,73 @@ class _MomentComposerState extends State<_MomentComposer> {
     // Only the counter and the enabled-ness of Post depend on this, so rebuild
     // rather than tracking a finer-grained listenable for two glyphs.
     setState(() {});
+    // A url in the caption becomes the link once typing pauses: a paste is
+    // adopted at once, a url typed by hand is not fetched letter by letter.
+    if (_link != null) return;
+    _linkDebounce?.cancel();
+    _linkDebounce = Timer(const Duration(milliseconds: 600), () {
+      if (!mounted || _link != null) return;
+      final urls = UrlDetector.extract(_caption.text);
+      final url = urls.isEmpty ? null : urls.first;
+      if (url != null && url != _dismissedUrl) _attachLink(url);
+    });
   }
 
   bool get _canPost =>
       !_busy &&
-      (_image != null || _video != null || _caption.text.trim().isNotEmpty);
+      !_linkLoading &&
+      (_image != null ||
+          _video != null ||
+          _link != null ||
+          _caption.text.trim().isNotEmpty);
+
+  /// Shows [url] at once as a bare card and fills it in when the preview
+  /// arrives. A page that answers with nothing keeps the bare card: the link
+  /// still posts, and viewers get the domain.
+  Future<void> _attachLink(String url) async {
+    final gen = ++_linkGen;
+    setState(() {
+      _link = LinkPreview(url: url);
+      _linkImage = null;
+      _linkLoading = true;
+      if (_errorCode == 'BAD_LINK') _errorCode = null;
+    });
+    final built = await LinkPreviewService.instance.buildForSend(
+      url,
+      budget: const Duration(seconds: 6),
+    );
+    if (!mounted || gen != _linkGen) return;
+    setState(() {
+      _link = built?.preview ?? LinkPreview(url: url);
+      _linkImage = built?.image;
+      _linkLoading = false;
+    });
+  }
+
+  void _removeLink() {
+    _linkGen++;
+    setState(() {
+      _dismissedUrl = _link?.url;
+      _link = null;
+      _linkImage = null;
+      _linkLoading = false;
+    });
+  }
+
+  Future<void> _askLink() async {
+    final result = await showLinkInputSheet(
+      context,
+      initialUrl: _link?.url,
+      selectionNote: false,
+    );
+    if (!mounted || result == null) return;
+    final url = result.url;
+    if (result.removed || url == null) {
+      _removeLink();
+    } else if (url != _link?.url) {
+      _attachLink(url);
+    }
+  }
 
   Future<void> _capture() async {
     // Resolved before the first await: everything below crosses an async gap,
@@ -439,6 +526,22 @@ class _MomentComposerState extends State<_MomentComposer> {
         );
         kind = MomentMedia.video;
       }
+      // The link's picture rides as the poster on a photo or words-only
+      // highlight, as a message's preview picture does. Best-effort: a card
+      // without it is still the link.
+      final link = _link;
+      final linkImage = _linkImage;
+      if (link != null && linkImage != null && video == null) {
+        try {
+          posterId = await uploader.uploadFile(
+            bytes: linkImage.bytes,
+            contentType: linkImage.contentType,
+            onProgress: (_, _) {},
+          );
+        } catch (_) {
+          /* the card falls back to its picture-less layout */
+        }
+      }
       await widget.feedApi.post(
         userId: widget.userId,
         // The AUTHOR's local day — the server cannot derive it, and assuming
@@ -448,6 +551,7 @@ class _MomentComposerState extends State<_MomentComposer> {
         mediaStorageId: storageId,
         posterStorageId: posterId,
         mediaKind: kind,
+        link: link,
       );
       if (!mounted) return;
       navigator.pop(true);
@@ -469,6 +573,7 @@ class _MomentComposerState extends State<_MomentComposer> {
           'CAPTION_TOO_LONG',
           'EMPTY_MOMENT',
           'MESSAGE_FILTER_BLOCKED',
+          'BAD_LINK',
         ].firstWhere(s.contains, orElse: () => 'UNKNOWN');
       });
     }
@@ -480,6 +585,7 @@ class _MomentComposerState extends State<_MomentComposer> {
     'CAPTION_TOO_LONG' => l10n.momentComposerErrorTooLong,
     'EMPTY_MOMENT' => l10n.momentComposerErrorEmpty,
     'MESSAGE_FILTER_BLOCKED' => l10n.messageFilterBlocked,
+    'BAD_LINK' => l10n.momentComposerErrorBadLink,
     'TOO_BIG' => l10n.momentComposerErrorTooBig,
     'PICK_FAILED' => l10n.mediaPickFailedMessage,
     'LIMIT' => _limitText ?? l10n.momentComposerErrorGeneric,
@@ -551,6 +657,19 @@ class _MomentComposerState extends State<_MomentComposer> {
                     ),
                   ),
               ],
+            ),
+            const SizedBox(height: 6),
+            _LinkSlot(
+              link: _link,
+              image: _linkImage,
+              // A video's poster is its frame, so its link posts without
+              // the picture: show the card the way friends will see it.
+              showImage: _video == null,
+              loading: _linkLoading,
+              busy: _busy,
+              api: widget.api,
+              onAdd: _askLink,
+              onRemove: _removeLink,
             ),
             if (_errorCode != null) ...[
               const SizedBox(height: 12),
@@ -687,6 +806,102 @@ class _MediaSlot extends StatelessWidget {
             icon: CupertinoIcons.photo_fill_on_rectangle_fill,
             label: l10n.momentComposerLibrary,
             onTap: busy ? null : onLibrary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The highlight's link: an "Add link" row when there is none, the preview
+/// card friends will see when there is, with an × to take it off and a tap
+/// to change the address.
+class _LinkSlot extends StatelessWidget {
+  const _LinkSlot({
+    required this.link,
+    required this.image,
+    required this.showImage,
+    required this.loading,
+    required this.busy,
+    required this.api,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  final LinkPreview? link;
+  final CroppedImage? image;
+  final bool showImage;
+  final bool loading;
+  final bool busy;
+  final ChatApi api;
+  final VoidCallback onAdd;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ThemeScope.of(context);
+    final l10n = AppLocalizations.of(context);
+    final l = link;
+    if (l == null) {
+      return Opacity(
+        opacity: busy ? 0.45 : 1,
+        child: SpringPress(
+          onTap: busy ? null : onAdd,
+          semanticLabel: l10n.momentComposerAddLink,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: quietFill(theme),
+              borderRadius: BorderRadius.circular(theme.radiusMd),
+            ),
+            child: Row(
+              children: [
+                Icon(CupertinoIcons.link, size: 18, color: theme.accent),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    sentenceCaseOf(context, l10n.momentComposerAddLink),
+                    style: groupedTitleStyle(theme).copyWith(
+                      color: theme.accent,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    final img = showImage ? image : null;
+    return Stack(
+      children: [
+        AnimatedOpacity(
+          opacity: loading ? 0.6 : 1,
+          duration: const Duration(milliseconds: 180),
+          child: LinkPreviewCard(
+            preview: l,
+            api: api,
+            imageBytes: img?.bytes,
+            isMine: false,
+            insideBubble: false,
+            onTap: (_) {
+              if (!busy) onAdd();
+            },
+          ),
+        ),
+        if (loading)
+          const Positioned(
+            left: 12,
+            bottom: 12,
+            child: AppSpinner(radius: 8),
+          ),
+        Positioned(
+          right: 8,
+          top: 8,
+          child: MediaOverlayChip(
+            icon: CupertinoIcons.xmark,
+            semanticLabel: l10n.momentComposerRemoveLink,
+            onTap: busy ? null : onRemove,
           ),
         ),
       ],

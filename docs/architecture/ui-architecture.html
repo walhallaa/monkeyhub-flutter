@@ -668,6 +668,14 @@ settings migration from <code>GlassEngine</code>, Lite skin in <code>LiquidGlass
 <!-- ======================================================================= -->
 <h2 id="decisions">11. Decisions log</h2>
 <ul>
+  <li><strong>2026-12-10</strong> A highlight can carry a link (<code>moments.link</code>). The author's device builds the
+  preview once (<code>LinkPreviewService.buildForSend</code>); viewers never fetch the page. Its picture is the row's
+  <code>posterStorageId</code>, as with a message's preview, so a video's link card has no picture. Composer: an Add link row,
+  and a url pasted in the caption is adopted after 600 ms (a removed one is not re-adopted). Viewer: a solid light sticker
+  over the foot of a story (never a blur, it rides the chrome's fade); the full <code>LinkPreviewCard</code> on a words-only
+  card. Builds before this read the url as the caption (<code>momentView</code> ships <code>caption ?? link.url</code>).
+  Cost: post +0 reads, +0 writes, no new index or table; board payload up to ~3 KB more per linked highlight; idle 0.
+  Backend deploys before any app build that sends <code>link</code>.</li>
   <li><strong>2026-12-10</strong> Closing a search always empties its field, the iOS way: the shared <code>SearchField</code>'s
   Cancel, a leaving Cancel (text emptied without reporting '', so nothing reloads on the way out), a custom <code>onClear</code>
   (the field empties itself first; callers only add to it) and the chat list pull panel's &times;. A collapse over a live query

@@ -4879,5 +4879,9 @@
   "safetyScanNoCamera": "لا توجد كاميرا هنا. قارن الأرقام بالعين.",
   "callEmojiSemantic": "رموز التحقق من المكالمة",
   "callEmojiTitle": "مشفّرة من طرف إلى طرف",
-  "callEmojiBody": "إذا كانت هذه الرموز التعبيرية نفسها على شاشة {name}، فهذه المكالمة مشفّرة من طرف إلى طرف."
+  "callEmojiBody": "إذا كانت هذه الرموز التعبيرية نفسها على شاشة {name}، فهذه المكالمة مشفّرة من طرف إلى طرف.",
+  "momentComposerAddLink": "إضافة رابط",
+  "momentComposerRemoveLink": "إزالة الرابط",
+  "momentComposerErrorBadLink": "يبدو أن هذا الرابط غير صحيح. تحقق منه وحاول مرة أخرى.",
+  "momentViewerOpenLink": "فتح الرابط"
 }

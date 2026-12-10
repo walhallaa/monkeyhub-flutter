@@ -17862,4 +17862,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String callEmojiBody(String name) {
     return 'If these emoji are the same on $name\'s screen, this call is end-to-end encrypted.';
   }
+
+  @override
+  String get momentComposerAddLink => 'Add link';
+
+  @override
+  String get momentComposerRemoveLink => 'Remove link';
+
+  @override
+  String get momentComposerErrorBadLink =>
+      'That link doesn\'t look right. Check it and try again.';
+
+  @override
+  String get momentViewerOpenLink => 'Open link';
 }

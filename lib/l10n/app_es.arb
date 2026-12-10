@@ -4879,5 +4879,9 @@
   "safetyScanNoCamera": "No hay cámara. Compara los números a simple vista.",
   "callEmojiSemantic": "Emojis de verificación de la llamada",
   "callEmojiTitle": "Cifrado de extremo a extremo",
-  "callEmojiBody": "Si estos emojis son los mismos en la pantalla de {name}, esta llamada está cifrada de extremo a extremo."
+  "callEmojiBody": "Si estos emojis son los mismos en la pantalla de {name}, esta llamada está cifrada de extremo a extremo.",
+  "momentComposerAddLink": "Añadir enlace",
+  "momentComposerRemoveLink": "Quitar enlace",
+  "momentComposerErrorBadLink": "Ese enlace no parece correcto. Revísalo y vuelve a intentarlo.",
+  "momentViewerOpenLink": "Abrir enlace"
 }

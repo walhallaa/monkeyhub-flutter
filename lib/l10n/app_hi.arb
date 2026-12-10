@@ -4879,5 +4879,9 @@
   "safetyScanNoCamera": "यहाँ कैमरा नहीं है। नंबरों को आँख से मिलाएँ।",
   "callEmojiSemantic": "कॉल सत्यापन इमोजी",
   "callEmojiTitle": "एंड-टू-एंड एन्क्रिप्टेड",
-  "callEmojiBody": "अगर ये इमोजी {name} की स्क्रीन पर भी यही हैं, तो यह कॉल एंड-टू-एंड एन्क्रिप्टेड है।"
+  "callEmojiBody": "अगर ये इमोजी {name} की स्क्रीन पर भी यही हैं, तो यह कॉल एंड-टू-एंड एन्क्रिप्टेड है।",
+  "momentComposerAddLink": "लिंक जोड़ें",
+  "momentComposerRemoveLink": "लिंक हटाएं",
+  "momentComposerErrorBadLink": "यह लिंक सही नहीं लगता। जांचें और फिर से कोशिश करें।",
+  "momentViewerOpenLink": "लिंक खोलें"
 }

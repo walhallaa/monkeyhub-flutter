@@ -29436,6 +29436,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'If these emoji are the same on {name}\'s screen, this call is end-to-end encrypted.'**
   String callEmojiBody(String name);
+
+  /// Highlight composer: button that attaches a link (a Reddit thread, an article) to the highlight; its preview card shows in the composer and on the story.
+  ///
+  /// In en, this message translates to:
+  /// **'Add link'**
+  String get momentComposerAddLink;
+
+  /// Highlight composer: accessibility label of the x on the attached link's preview card; removes the link.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove link'**
+  String get momentComposerRemoveLink;
+
+  /// Highlight composer error: the server refused the attached link (not an http or https address, or too long).
+  ///
+  /// In en, this message translates to:
+  /// **'That link doesn\'t look right. Check it and try again.'**
+  String get momentComposerErrorBadLink;
+
+  /// Highlight viewer: accessibility label of the link sticker over a story; opens the linked page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open link'**
+  String get momentViewerOpenLink;
 }
 
 class _AppLocalizationsDelegate

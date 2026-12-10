@@ -4879,5 +4879,9 @@
   "safetyScanNoCamera": "Ingen kamera här. Jämför numren med blotta ögat.",
   "callEmojiSemantic": "Emojier för samtalsverifiering",
   "callEmojiTitle": "End-to-end-krypterat",
-  "callEmojiBody": "Om de här emojierna är likadana på {name}s skärm är samtalet end-to-end-krypterat."
+  "callEmojiBody": "Om de här emojierna är likadana på {name}s skärm är samtalet end-to-end-krypterat.",
+  "momentComposerAddLink": "Lägg till länk",
+  "momentComposerRemoveLink": "Ta bort länk",
+  "momentComposerErrorBadLink": "Länken ser inte rätt ut. Kontrollera den och försök igen.",
+  "momentViewerOpenLink": "Öppna länk"
 }

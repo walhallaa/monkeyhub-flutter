@@ -17788,4 +17788,17 @@ class AppLocalizationsTr extends AppLocalizations {
   String callEmojiBody(String name) {
     return 'Bu emojiler $name kişisinin ekranında da aynıysa bu arama uçtan uca şifrelidir.';
   }
+
+  @override
+  String get momentComposerAddLink => 'Bağlantı ekle';
+
+  @override
+  String get momentComposerRemoveLink => 'Bağlantıyı kaldır';
+
+  @override
+  String get momentComposerErrorBadLink =>
+      'Bu bağlantı doğru görünmüyor. Kontrol edip tekrar dene.';
+
+  @override
+  String get momentViewerOpenLink => 'Bağlantıyı aç';
 }

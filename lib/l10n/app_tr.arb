@@ -4879,5 +4879,9 @@
   "safetyScanNoCamera": "Burada kamera yok. Numaraları gözle karşılaştırın.",
   "callEmojiSemantic": "Arama doğrulama emojileri",
   "callEmojiTitle": "Uçtan uca şifreli",
-  "callEmojiBody": "Bu emojiler {name} kişisinin ekranında da aynıysa bu arama uçtan uca şifrelidir."
+  "callEmojiBody": "Bu emojiler {name} kişisinin ekranında da aynıysa bu arama uçtan uca şifrelidir.",
+  "momentComposerAddLink": "Bağlantı ekle",
+  "momentComposerRemoveLink": "Bağlantıyı kaldır",
+  "momentComposerErrorBadLink": "Bu bağlantı doğru görünmüyor. Kontrol edip tekrar dene.",
+  "momentViewerOpenLink": "Bağlantıyı aç"
 }

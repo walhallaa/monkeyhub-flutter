@@ -17136,4 +17136,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String callEmojiBody(String name) {
     return '이 이모지가 $name님의 화면에서도 같다면 이 통화는 종단 간 암호화되어 있습니다.';
   }
+
+  @override
+  String get momentComposerAddLink => '링크 추가';
+
+  @override
+  String get momentComposerRemoveLink => '링크 삭제';
+
+  @override
+  String get momentComposerErrorBadLink => '링크가 올바르지 않은 것 같아요. 확인 후 다시 시도하세요.';
+
+  @override
+  String get momentViewerOpenLink => '링크 열기';
 }

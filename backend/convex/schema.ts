@@ -2409,6 +2409,20 @@ export default defineSchema({
     // permanently, exactly as `messages.posterStorageId` does.
     posterStorageId: v.optional(v.id("_storage")),
     mediaKind: v.optional(v.string()), // "image" | "video"
+    // A link the highlight carries (a Reddit thread, an article), with the
+    // preview its AUTHOR's device built once: no viewer fetches the page and
+    // leaks their IP to it, the message `linkPreview` rule. The preview's
+    // picture is `posterStorageId` on a photo or words-only row; a video's
+    // poster is its frame, so a video's link card has no picture. Strings are
+    // capped by `LINK_PREVIEW_CAPS` (messages.ts) in `feed.post`.
+    link: v.optional(
+      v.object({
+        url: v.string(),
+        title: v.optional(v.string()),
+        description: v.optional(v.string()),
+        siteName: v.optional(v.string()),
+      })
+    ),
     createdAt: v.number(),
     // When this drops off friends' boards. The row and the blob both survive:
     // the author keeps it in their archive forever. So this is a LISTING rule,

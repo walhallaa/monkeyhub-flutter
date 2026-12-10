@@ -4879,5 +4879,9 @@
   "safetyScanNoCamera": "Pas de caméra ici. Comparez les numéros à l'œil.",
   "callEmojiSemantic": "Emojis de vérification de l'appel",
   "callEmojiTitle": "Chiffré de bout en bout",
-  "callEmojiBody": "Si ces emojis sont les mêmes sur l'écran de {name}, cet appel est chiffré de bout en bout."
+  "callEmojiBody": "Si ces emojis sont les mêmes sur l'écran de {name}, cet appel est chiffré de bout en bout.",
+  "momentComposerAddLink": "Ajouter un lien",
+  "momentComposerRemoveLink": "Retirer le lien",
+  "momentComposerErrorBadLink": "Ce lien ne semble pas correct. Vérifie-le et réessaie.",
+  "momentViewerOpenLink": "Ouvrir le lien"
 }

@@ -55,6 +55,8 @@ import '../../models/reaction_limits.dart';
 import '../../ui/foundation/caps.dart';
 import '../../l10n/text_case.dart';
 import '../../widgets/liquid_glass.dart';
+import '../../widgets/link_preview_card.dart';
+import '../../services/link_opener.dart';
 
 /// Reactions offered on a moment.
 ///
@@ -1683,12 +1685,15 @@ class _MomentStageState extends State<_MomentStage>
                         _StageScrim(
                           show:
                               current.tag != null ||
+                              current.link != null ||
                               (current.caption?.isNotEmpty ?? false) ||
                               _book.of(current).reactors.isNotEmpty,
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
+                              if (current.link != null)
+                                _StageLink(moment: current, api: widget.api),
                               _StageCaption(moment: current),
                               // Who reacted: faces wearing their emoji, newest
                               // first.
@@ -3013,6 +3018,123 @@ class _StageCaption extends StatelessWidget {
   }
 }
 
+/// The highlight's link over the foot of a story: a light sticker, the way
+/// stories apps put a link on a photo. The preview picture (when it has one),
+/// the page's title and its domain; a tap opens the page.
+///
+/// Solid, never a blur: it rides the chrome's fade and every frame of a drag,
+/// and an animated backdrop blur would re-blur the photograph under it.
+class _StageLink extends StatelessWidget {
+  const _StageLink({required this.moment, required this.api});
+
+  final Moment moment;
+  final ChatApi api;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ThemeScope.of(context);
+    final l10n = AppLocalizations.of(context);
+    final link = moment.link!;
+    final title = link.title?.trim();
+    final image = moment.linkImageStorageId;
+    const ink = Color(0xFF111114);
+    const muted = Color(0x99111114);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: SpringPress(
+            onTap: () => LinkOpener.open(context, link.url),
+            semanticLabel: l10n.momentViewerOpenLink,
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xF2FFFFFF),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x40000000), blurRadius: 18),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: image != null
+                          ? RemoteImage(
+                              storageId: image,
+                              api: api,
+                              fit: BoxFit.cover,
+                              quiet: true,
+                              decodeWidth: 132,
+                            )
+                          : ColoredBox(
+                              color: theme.accent.withValues(alpha: 0.14),
+                              child: Icon(
+                                CupertinoIcons.link,
+                                size: 20,
+                                color: theme.accent,
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title != null && title.isNotEmpty
+                              ? title
+                              : link.domain,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.body.copyWith(
+                            color: ink,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                            height: 1.2,
+                            decoration: TextDecoration.none,
+                          ),
+                        ),
+                        if (title != null && title.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            link.domain,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.caption.copyWith(
+                              color: muted,
+                              decoration: TextDecoration.none,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    CupertinoIcons.arrow_up_right,
+                    size: 16,
+                    color: muted,
+                  ),
+                  const SizedBox(width: 4),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A dark fade from clear to nearly black, behind whatever is written over the
 /// photograph at the foot of a story.
 ///
@@ -3960,6 +4082,19 @@ class _MomentCardViewerState extends State<_MomentCardViewer>
                   // The line of text IS the point, so it gets the readable
                   // style and the room. Everything above it is metadata.
                   Text(m.caption!, style: theme.body),
+                ],
+                if (m.link != null) ...[
+                  const SizedBox(height: 12),
+                  // The preview the author's device built: viewers never
+                  // fetch the page itself.
+                  LinkPreviewCard(
+                    preview: m.link!,
+                    api: widget.api,
+                    imageStorageId: m.linkImageStorageId,
+                    isMine: false,
+                    insideBubble: false,
+                    onTap: (u) => LinkOpener.open(context, u),
+                  ),
                 ],
                 const SizedBox(height: 16),
                 _CardReactionRow(

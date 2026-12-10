@@ -16951,4 +16951,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String callEmojiBody(String name) {
     return '如果这些表情符号与$name屏幕上的相同，则此通话已端到端加密。';
   }
+
+  @override
+  String get momentComposerAddLink => '添加链接';
+
+  @override
+  String get momentComposerRemoveLink => '移除链接';
+
+  @override
+  String get momentComposerErrorBadLink => '这个链接似乎不正确。请检查后重试。';
+
+  @override
+  String get momentViewerOpenLink => '打开链接';
 }

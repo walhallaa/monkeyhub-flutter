@@ -18036,6 +18036,19 @@ class AppLocalizationsPt extends AppLocalizations {
   String callEmojiBody(String name) {
     return 'Se estes emojis forem iguais no ecrã de $name, esta chamada está encriptada de ponta a ponta.';
   }
+
+  @override
+  String get momentComposerAddLink => 'Adicionar ligação';
+
+  @override
+  String get momentComposerRemoveLink => 'Remover ligação';
+
+  @override
+  String get momentComposerErrorBadLink =>
+      'Essa ligação não parece correta. Verifica e tenta de novo.';
+
+  @override
+  String get momentViewerOpenLink => 'Abrir ligação';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -36051,4 +36064,17 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String callEmojiBody(String name) {
     return 'Se estes emojis forem iguais na tela de $name, esta chamada é criptografada de ponta a ponta.';
   }
+
+  @override
+  String get momentComposerAddLink => 'Adicionar link';
+
+  @override
+  String get momentComposerRemoveLink => 'Remover link';
+
+  @override
+  String get momentComposerErrorBadLink =>
+      'Esse link não parece certo. Confira e tente de novo.';
+
+  @override
+  String get momentViewerOpenLink => 'Abrir link';
 }
