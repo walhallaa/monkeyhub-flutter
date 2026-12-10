@@ -668,6 +668,10 @@ settings migration from <code>GlassEngine</code>, Lite skin in <code>LiquidGlass
 <!-- ======================================================================= -->
 <h2 id="decisions">11. Decisions log</h2>
 <ul>
+  <li><strong>2026-12-10</strong> Closing a search always empties its field, the iOS way: the shared <code>SearchField</code>'s
+  Cancel, a leaving Cancel (text emptied without reporting '', so nothing reloads on the way out), a custom <code>onClear</code>
+  (the field empties itself first; callers only add to it) and the chat list pull panel's &times;. A collapse over a live query
+  had left the list silently filtered.</li>
   <li><strong>2026-12-09</strong> Native controls stay in the sibling overlay above the Flutter view; no move back to
   <code>UiKitView</code>. Checked: stable 3.50.2 (2026-12-04) and beta 3.51.0-0.3.pre (2026-12-02) have no iOS platform view change;
   master has a platform view compositing refactor since 2026-11-12 (mutators, frames, overlay layer pool, e.g. #196753, #197411) that

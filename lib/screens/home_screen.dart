@@ -422,8 +422,12 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  /// The panel's × is the search's way out, so like iOS's Cancel it also
+  /// empties the field: collapsing over a live query left the chat list
+  /// silently filtered with nothing on screen to explain it.
   void _collapsePullPanel() {
     _searchFocus.unfocus();
+    if (_searchCtrl.text.isNotEmpty || _searchQuery.isNotEmpty) _clearSearch();
     setState(() => _pullPanelOpen = false);
   }
 

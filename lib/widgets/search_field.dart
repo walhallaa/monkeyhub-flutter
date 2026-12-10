@@ -251,23 +251,33 @@ class _SearchFieldState extends State<SearchField> with RouteLanding {
     super.dispose();
   }
 
+  /// The field is emptied here whatever the caller supplies: a custom
+  /// [SearchField.onClear] only adds to it. Callers that reset their own
+  /// query and forgot the controller left the typed text in the bar over
+  /// an unfiltered list (chat folders' picker did, after three others).
   void _clear() {
+    widget.controller!.clear();
     final custom = widget.onClear;
     if (custom != null) {
       custom();
       return;
     }
-    widget.controller!.clear();
     widget.onChanged!('');
   }
 
-  /// Clears only when the bar stays on screen. A Cancel that leaves (the
-  /// search screen pops in [SearchField.onCancel]) keeps its query: clearing
-  /// it reported an empty query on the way out, and the rooms list reloaded
-  /// behind a spinner for the whole flight back to the door.
+  /// Cancel always empties the field, the way iOS does. A Cancel that leaves
+  /// (the search screen pops in [SearchField.onCancel]) empties the text
+  /// only, without reporting '' through onChanged: that report reloaded the
+  /// rooms list behind a spinner for the whole flight back to the door.
   void _cancel() {
     final leave = widget.onCancel;
-    if (leave == null && widget.controller!.text.isNotEmpty) _clear();
+    if (widget.controller!.text.isNotEmpty) {
+      if (leave == null) {
+        _clear();
+      } else {
+        widget.controller!.clear();
+      }
+    }
     _node.unfocus();
     leave?.call();
   }

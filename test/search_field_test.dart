@@ -143,7 +143,7 @@ void main() {
       );
     });
 
-    testWidgets("a caller's own clear replaces the default entirely", (
+    testWidgets("a caller's own clear replaces the reporting, never the emptying", (
       tester,
     ) async {
       final c = TextEditingController(text: 'ada');
@@ -159,6 +159,7 @@ void main() {
       await tester.pump();
 
       expect(custom, 1);
+      expect(c.text, isEmpty, reason: 'the field empties whatever the caller adds');
       expect(
         changed,
         0,
@@ -251,10 +252,12 @@ void main() {
       expect(cancel, findsNothing);
     });
 
-    testWidgets('a Cancel that leaves keeps the query', (tester) async {
-      // The search screen pops in onCancel. Clearing on the way out reported
-      // an empty query, and the rooms list reloaded behind a spinner for the
-      // whole flight back to the door.
+    testWidgets('a Cancel that leaves empties the field silently', (
+      tester,
+    ) async {
+      // The search screen pops in onCancel. Cancel empties the text like iOS,
+      // but reporting '' on the way out reloaded the rooms list behind a
+      // spinner for the whole flight back to the door, so nothing is reported.
       final c = TextEditingController();
       addTearDown(c.dispose);
       var cancelled = 0;
@@ -280,7 +283,7 @@ void main() {
       await tester.tap(find.byIcon(CupertinoIcons.xmark));
       await tester.pumpAndSettle();
       expect(cancelled, 1);
-      expect(c.text, 'ada');
+      expect(c.text, isEmpty);
       expect(reported, isEmpty);
       expect(
         tester.widget<TextField>(find.byType(TextField)).focusNode?.hasFocus,
