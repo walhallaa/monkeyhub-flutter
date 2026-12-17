@@ -20976,5 +20976,282 @@
         "type": "String"
       }
     }
+  },
+  "fileViewerSheetRows": "{count, plural, one{1 row} other{{count} rows}}",
+  "@fileViewerSheetRows": {
+    "description": "Status line of the spreadsheet viewer: how many rows.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "fileViewerSheetColumns": "{count, plural, one{1 column} other{{count} columns}}",
+  "@fileViewerSheetColumns": {
+    "description": "Status line of the spreadsheet viewer: how many columns.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "fileViewerSheetFirstRowHeader": "First row is header",
+  "@fileViewerSheetFirstRowHeader": {
+    "description": "Menu toggle in the spreadsheet viewer: treat the first row as column headers."
+  },
+  "fileViewerSheetAddRow": "Add row",
+  "@fileViewerSheetAddRow": {
+    "description": "Button under the last row of an editable spreadsheet: appends an empty row."
+  },
+  "fileViewerSheetEmpty": "This file is empty",
+  "@fileViewerSheetEmpty": {
+    "description": "Shown when a CSV file has no rows."
+  },
+  "fileViewerJsonTree": "Tree",
+  "@fileViewerJsonTree": {
+    "description": "Segment label in the JSON viewer: the collapsible tree."
+  },
+  "fileViewerJsonSource": "Source",
+  "@fileViewerJsonSource": {
+    "description": "Segment label in the JSON viewer: the raw text."
+  },
+  "fileViewerJsonExpandAll": "Expand all",
+  "@fileViewerJsonExpandAll": {
+    "description": "Menu action in the JSON viewer."
+  },
+  "fileViewerJsonCollapseAll": "Collapse all",
+  "@fileViewerJsonCollapseAll": {
+    "description": "Menu action in the JSON viewer."
+  },
+  "fileViewerJsonCopyValue": "Copy value",
+  "@fileViewerJsonCopyValue": {
+    "description": "Menu entry on a JSON node: copy its value."
+  },
+  "fileViewerJsonCopyPath": "Copy path",
+  "@fileViewerJsonCopyPath": {
+    "description": "Menu entry on a JSON node: copy its path such as $.items[0].name."
+  },
+  "fileViewerJsonCopied": "Copied",
+  "@fileViewerJsonCopied": {
+    "description": "Toast after copying from the JSON viewer."
+  },
+  "fileViewerJsonInvalid": "Not valid JSON",
+  "@fileViewerJsonInvalid": {
+    "description": "Title of the error shown when a JSON file does not parse."
+  },
+  "fileViewerJsonInvalidAt": "{message} (line {line}, column {column})",
+  "@fileViewerJsonInvalidAt": {
+    "description": "Detail under the invalid-JSON title: the parser's message and where it stopped.",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      },
+      "line": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
+  "fileViewerArchiveFiles": "{count, plural, one{1 file} other{{count} files}}",
+  "@fileViewerArchiveFiles": {
+    "description": "Status line of the archive viewer: how many files it holds.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "fileViewerArchiveItems": "{count, plural, one{1 item} other{{count} items}}",
+  "@fileViewerArchiveItems": {
+    "description": "Under a folder row in the archive viewer: how many entries it holds.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "fileViewerArchiveRoot": "Archive",
+  "@fileViewerArchiveRoot": {
+    "description": "First crumb of the archive viewer's path bar: the archive's top level."
+  },
+  "fileViewerArchiveEmpty": "This archive is empty",
+  "@fileViewerArchiveEmpty": {
+    "description": "Shown when an archive holds nothing."
+  },
+  "fileViewerArchiveNoMatch": "No files match",
+  "@fileViewerArchiveNoMatch": {
+    "description": "Shown when the find filter matches no entry in the archive."
+  },
+  "fileViewerArchiveCorrupt": "Couldn't read this archive",
+  "@fileViewerArchiveCorrupt": {
+    "description": "Error title when an archive cannot be read."
+  },
+  "fileViewerArchiveTooBig": "This file is too large to open here",
+  "@fileViewerArchiveTooBig": {
+    "description": "Toast when an archive entry is larger than the 50 MB the viewer opens."
+  },
+  "fileViewerArchiveBomb": "Not opened: this file expands far beyond its compressed size",
+  "@fileViewerArchiveBomb": {
+    "description": "Toast when an entry expands to far more than its compressed size, a decompression bomb."
+  },
+  "fileViewerArchiveEncrypted": "This file is password protected and can't be opened yet",
+  "@fileViewerArchiveEncrypted": {
+    "description": "Toast when tapping a password-protected zip entry."
+  },
+  "fileViewerArchiveOpenFailed": "Couldn't open this file",
+  "@fileViewerArchiveOpenFailed": {
+    "description": "Toast when decompressing an archive entry failed."
+  },
+  "fileViewerPdfPageOfTotal": "Page {page} of {total}",
+  "@fileViewerPdfPageOfTotal": {
+    "description": "PDF viewer status line under the title: current page out of all pages.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "fileViewerPdfContents": "Contents",
+  "@fileViewerPdfContents": {
+    "description": "PDF viewer menu entry that opens the document's table of contents (outline)."
+  },
+  "fileViewerPdfPages": "Pages",
+  "@fileViewerPdfPages": {
+    "description": "PDF viewer menu entry and sheet title: a grid of page thumbnails."
+  },
+  "fileViewerPdfPasswordTitle": "Password required",
+  "@fileViewerPdfPasswordTitle": {
+    "description": "Title of the sheet asking for a PDF's password."
+  },
+  "fileViewerPdfPasswordBody": "This PDF is protected. Enter its password to open it.",
+  "@fileViewerPdfPasswordBody": {
+    "description": "Explains why the PDF password sheet appeared."
+  },
+  "fileViewerPdfPasswordHint": "Password",
+  "@fileViewerPdfPasswordHint": {
+    "description": "Placeholder of the PDF password field."
+  },
+  "fileViewerPdfPasswordOpen": "Open",
+  "@fileViewerPdfPasswordOpen": {
+    "description": "Button that submits the PDF password."
+  },
+  "fileViewerPdfPasswordWrong": "That password is not right. Try again.",
+  "@fileViewerPdfPasswordWrong": {
+    "description": "Shown under the password field after a wrong PDF password."
+  },
+  "fileViewerPdfCantOpenTitle": "Can’t open this PDF",
+  "@fileViewerPdfCantOpenTitle": {
+    "description": "Error title when a PDF cannot be opened."
+  },
+  "fileViewerPdfCantOpenBody": "The file may be damaged or in a format that isn’t supported.",
+  "@fileViewerPdfCantOpenBody": {
+    "description": "Error body when a PDF cannot be opened."
+  },
+  "fileViewerPdfEnterPassword": "Enter password",
+  "@fileViewerPdfEnterPassword": {
+    "description": "Button on the PDF error screen to try a password again."
+  },
+  "fileViewerPdfScrubber": "Scroll through pages",
+  "@fileViewerPdfScrubber": {
+    "description": "Accessibility label of the draggable page scrubber at the edge of a PDF."
+  },
+  "fileViewerPdfPageLabel": "Page {page}",
+  "@fileViewerPdfPageLabel": {
+    "description": "Accessibility label of one page thumbnail in the PDF page grid.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "fileViewerTextWrapOn": "Wrap lines",
+  "@fileViewerTextWrapOn": {
+    "description": "Menu entry in the text/code viewer: turn soft line wrapping on."
+  },
+  "fileViewerTextWrapOff": "Don't wrap lines",
+  "@fileViewerTextWrapOff": {
+    "description": "Menu entry in the text/code viewer: turn soft line wrapping off (long lines scroll sideways)."
+  },
+  "fileViewerTextStatus": "{encoding} · {lines, plural, =1{1 line} other{{lines} lines}}",
+  "@fileViewerTextStatus": {
+    "description": "Status line under the title of the text viewer: encoding and number of lines, e.g. 'UTF-8 · 1,204 lines'.",
+    "placeholders": {
+      "encoding": {
+        "type": "String"
+      },
+      "lines": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "fileViewerMdContents": "Contents",
+  "@fileViewerMdContents": {
+    "description": "Menu entry in the markdown viewer that lists the document's headings."
+  },
+  "fileViewerMdWrite": "Write",
+  "@fileViewerMdWrite": {
+    "description": "Segment in markdown edit mode on phones: the source editor."
+  },
+  "fileViewerMdPreview": "Preview",
+  "@fileViewerMdPreview": {
+    "description": "Segment in markdown edit mode on phones: the rendered preview."
+  },
+  "fileViewerMdImageUnavailable": "Image unavailable",
+  "@fileViewerMdImageUnavailable": {
+    "description": "Placeholder in rendered markdown for an image that cannot be shown (relative path or failed to load)."
+  },
+  "fileViewerMdToolBold": "Bold",
+  "@fileViewerMdToolBold": {
+    "description": "Accessibility label of the markdown formatting toolbar button: Bold."
+  },
+  "fileViewerMdToolItalic": "Italic",
+  "@fileViewerMdToolItalic": {
+    "description": "Accessibility label of the markdown formatting toolbar button: Italic."
+  },
+  "fileViewerMdToolHeading": "Heading",
+  "@fileViewerMdToolHeading": {
+    "description": "Accessibility label of the markdown formatting toolbar button: Heading."
+  },
+  "fileViewerMdToolBullets": "Bulleted list",
+  "@fileViewerMdToolBullets": {
+    "description": "Accessibility label of the markdown formatting toolbar button: Bulleted list."
+  },
+  "fileViewerMdToolNumbered": "Numbered list",
+  "@fileViewerMdToolNumbered": {
+    "description": "Accessibility label of the markdown formatting toolbar button: Numbered list."
+  },
+  "fileViewerMdToolTasks": "Task list",
+  "@fileViewerMdToolTasks": {
+    "description": "Accessibility label of the markdown formatting toolbar button: Task list."
+  },
+  "fileViewerMdToolLink": "Link",
+  "@fileViewerMdToolLink": {
+    "description": "Accessibility label of the markdown formatting toolbar button: Link."
+  },
+  "fileViewerMdToolCode": "Code",
+  "@fileViewerMdToolCode": {
+    "description": "Accessibility label of the markdown formatting toolbar button: Code."
+  },
+  "fileViewerMdToolQuote": "Quote",
+  "@fileViewerMdToolQuote": {
+    "description": "Accessibility label of the markdown formatting toolbar button: Quote."
+  },
+  "fileViewerMdToolUndo": "Undo",
+  "@fileViewerMdToolUndo": {
+    "description": "Accessibility label of the markdown formatting toolbar button: Undo."
+  },
+  "fileViewerMdToolRedo": "Redo",
+  "@fileViewerMdToolRedo": {
+    "description": "Accessibility label of the markdown formatting toolbar button: Redo."
   }
 }

@@ -17050,4 +17050,225 @@ class AppLocalizationsZh extends AppLocalizations {
   String fileViewerCopyTooBig(String size) {
     return '编辑后的副本超过 $size，太大无法发送。';
   }
+
+  @override
+  String fileViewerSheetRows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 行',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileViewerSheetColumns(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 列',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileViewerSheetFirstRowHeader => '首行为表头';
+
+  @override
+  String get fileViewerSheetAddRow => '添加行';
+
+  @override
+  String get fileViewerSheetEmpty => '此文件为空';
+
+  @override
+  String get fileViewerJsonTree => '树';
+
+  @override
+  String get fileViewerJsonSource => '源码';
+
+  @override
+  String get fileViewerJsonExpandAll => '全部展开';
+
+  @override
+  String get fileViewerJsonCollapseAll => '全部折叠';
+
+  @override
+  String get fileViewerJsonCopyValue => '复制值';
+
+  @override
+  String get fileViewerJsonCopyPath => '复制路径';
+
+  @override
+  String get fileViewerJsonCopied => '已复制';
+
+  @override
+  String get fileViewerJsonInvalid => '不是有效的 JSON';
+
+  @override
+  String fileViewerJsonInvalidAt(String message, int line, int column) {
+    return '$message(第 $line 行,第 $column 列)';
+  }
+
+  @override
+  String fileViewerArchiveFiles(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 个文件',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileViewerArchiveItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 项',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileViewerArchiveRoot => '压缩包';
+
+  @override
+  String get fileViewerArchiveEmpty => '此压缩包为空';
+
+  @override
+  String get fileViewerArchiveNoMatch => '没有匹配的文件';
+
+  @override
+  String get fileViewerArchiveCorrupt => '无法读取此压缩包';
+
+  @override
+  String get fileViewerArchiveTooBig => '此文件太大,无法在此打开';
+
+  @override
+  String get fileViewerArchiveBomb => '未打开:此文件解压后远大于压缩大小';
+
+  @override
+  String get fileViewerArchiveEncrypted => '此文件受密码保护,暂时无法打开';
+
+  @override
+  String get fileViewerArchiveOpenFailed => '无法打开此文件';
+
+  @override
+  String fileViewerPdfPageOfTotal(int page, int total) {
+    return '第 $page 页，共 $total 页';
+  }
+
+  @override
+  String get fileViewerPdfContents => '目录';
+
+  @override
+  String get fileViewerPdfPages => '页面';
+
+  @override
+  String get fileViewerPdfPasswordTitle => '需要密码';
+
+  @override
+  String get fileViewerPdfPasswordBody => '此 PDF 已受保护。输入密码以打开。';
+
+  @override
+  String get fileViewerPdfPasswordHint => '密码';
+
+  @override
+  String get fileViewerPdfPasswordOpen => '打开';
+
+  @override
+  String get fileViewerPdfPasswordWrong => '密码不正确，请重试。';
+
+  @override
+  String get fileViewerPdfCantOpenTitle => '无法打开此 PDF';
+
+  @override
+  String get fileViewerPdfCantOpenBody => '文件可能已损坏，或格式不受支持。';
+
+  @override
+  String get fileViewerPdfEnterPassword => '输入密码';
+
+  @override
+  String get fileViewerPdfScrubber => '滚动浏览页面';
+
+  @override
+  String fileViewerPdfPageLabel(int page) {
+    return '第 $page 页';
+  }
+
+  @override
+  String get fileViewerTextWrapOn => '自动换行';
+
+  @override
+  String get fileViewerTextWrapOff => '不自动换行';
+
+  @override
+  String fileViewerTextStatus(String encoding, int lines) {
+    final intl.NumberFormat linesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String linesString = linesNumberFormat.format(lines);
+
+    return '$encoding · $linesString 行';
+  }
+
+  @override
+  String get fileViewerMdContents => '目录';
+
+  @override
+  String get fileViewerMdWrite => '编写';
+
+  @override
+  String get fileViewerMdPreview => '预览';
+
+  @override
+  String get fileViewerMdImageUnavailable => '无法显示图片';
+
+  @override
+  String get fileViewerMdToolBold => '加粗';
+
+  @override
+  String get fileViewerMdToolItalic => '斜体';
+
+  @override
+  String get fileViewerMdToolHeading => '标题';
+
+  @override
+  String get fileViewerMdToolBullets => '项目符号列表';
+
+  @override
+  String get fileViewerMdToolNumbered => '编号列表';
+
+  @override
+  String get fileViewerMdToolTasks => '任务列表';
+
+  @override
+  String get fileViewerMdToolLink => '链接';
+
+  @override
+  String get fileViewerMdToolCode => '代码';
+
+  @override
+  String get fileViewerMdToolQuote => '引用';
+
+  @override
+  String get fileViewerMdToolUndo => '撤销';
+
+  @override
+  String get fileViewerMdToolRedo => '重做';
 }

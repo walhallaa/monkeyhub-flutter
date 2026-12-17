@@ -29616,6 +29616,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The edited copy is over {size}, too big to send.'**
   String fileViewerCopyTooBig(String size);
+
+  /// Status line of the spreadsheet viewer: how many rows.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 row} other{{count} rows}}'**
+  String fileViewerSheetRows(int count);
+
+  /// Status line of the spreadsheet viewer: how many columns.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 column} other{{count} columns}}'**
+  String fileViewerSheetColumns(int count);
+
+  /// Menu toggle in the spreadsheet viewer: treat the first row as column headers.
+  ///
+  /// In en, this message translates to:
+  /// **'First row is header'**
+  String get fileViewerSheetFirstRowHeader;
+
+  /// Button under the last row of an editable spreadsheet: appends an empty row.
+  ///
+  /// In en, this message translates to:
+  /// **'Add row'**
+  String get fileViewerSheetAddRow;
+
+  /// Shown when a CSV file has no rows.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is empty'**
+  String get fileViewerSheetEmpty;
+
+  /// Segment label in the JSON viewer: the collapsible tree.
+  ///
+  /// In en, this message translates to:
+  /// **'Tree'**
+  String get fileViewerJsonTree;
+
+  /// Segment label in the JSON viewer: the raw text.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get fileViewerJsonSource;
+
+  /// Menu action in the JSON viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand all'**
+  String get fileViewerJsonExpandAll;
+
+  /// Menu action in the JSON viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse all'**
+  String get fileViewerJsonCollapseAll;
+
+  /// Menu entry on a JSON node: copy its value.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy value'**
+  String get fileViewerJsonCopyValue;
+
+  /// Menu entry on a JSON node: copy its path such as $.items[0].name.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy path'**
+  String get fileViewerJsonCopyPath;
+
+  /// Toast after copying from the JSON viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get fileViewerJsonCopied;
+
+  /// Title of the error shown when a JSON file does not parse.
+  ///
+  /// In en, this message translates to:
+  /// **'Not valid JSON'**
+  String get fileViewerJsonInvalid;
+
+  /// Detail under the invalid-JSON title: the parser's message and where it stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'{message} (line {line}, column {column})'**
+  String fileViewerJsonInvalidAt(String message, int line, int column);
+
+  /// Status line of the archive viewer: how many files it holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 file} other{{count} files}}'**
+  String fileViewerArchiveFiles(int count);
+
+  /// Under a folder row in the archive viewer: how many entries it holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 item} other{{count} items}}'**
+  String fileViewerArchiveItems(int count);
+
+  /// First crumb of the archive viewer's path bar: the archive's top level.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get fileViewerArchiveRoot;
+
+  /// Shown when an archive holds nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'This archive is empty'**
+  String get fileViewerArchiveEmpty;
+
+  /// Shown when the find filter matches no entry in the archive.
+  ///
+  /// In en, this message translates to:
+  /// **'No files match'**
+  String get fileViewerArchiveNoMatch;
+
+  /// Error title when an archive cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read this archive'**
+  String get fileViewerArchiveCorrupt;
+
+  /// Toast when an archive entry is larger than the 50 MB the viewer opens.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too large to open here'**
+  String get fileViewerArchiveTooBig;
+
+  /// Toast when an entry expands to far more than its compressed size, a decompression bomb.
+  ///
+  /// In en, this message translates to:
+  /// **'Not opened: this file expands far beyond its compressed size'**
+  String get fileViewerArchiveBomb;
+
+  /// Toast when tapping a password-protected zip entry.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is password protected and can\'t be opened yet'**
+  String get fileViewerArchiveEncrypted;
+
+  /// Toast when decompressing an archive entry failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open this file'**
+  String get fileViewerArchiveOpenFailed;
+
+  /// PDF viewer status line under the title: current page out of all pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {total}'**
+  String fileViewerPdfPageOfTotal(int page, int total);
+
+  /// PDF viewer menu entry that opens the document's table of contents (outline).
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get fileViewerPdfContents;
+
+  /// PDF viewer menu entry and sheet title: a grid of page thumbnails.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get fileViewerPdfPages;
+
+  /// Title of the sheet asking for a PDF's password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password required'**
+  String get fileViewerPdfPasswordTitle;
+
+  /// Explains why the PDF password sheet appeared.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is protected. Enter its password to open it.'**
+  String get fileViewerPdfPasswordBody;
+
+  /// Placeholder of the PDF password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get fileViewerPdfPasswordHint;
+
+  /// Button that submits the PDF password.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get fileViewerPdfPasswordOpen;
+
+  /// Shown under the password field after a wrong PDF password.
+  ///
+  /// In en, this message translates to:
+  /// **'That password is not right. Try again.'**
+  String get fileViewerPdfPasswordWrong;
+
+  /// Error title when a PDF cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t open this PDF'**
+  String get fileViewerPdfCantOpenTitle;
+
+  /// Error body when a PDF cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'The file may be damaged or in a format that isn’t supported.'**
+  String get fileViewerPdfCantOpenBody;
+
+  /// Button on the PDF error screen to try a password again.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter password'**
+  String get fileViewerPdfEnterPassword;
+
+  /// Accessibility label of the draggable page scrubber at the edge of a PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll through pages'**
+  String get fileViewerPdfScrubber;
+
+  /// Accessibility label of one page thumbnail in the PDF page grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String fileViewerPdfPageLabel(int page);
+
+  /// Menu entry in the text/code viewer: turn soft line wrapping on.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrap lines'**
+  String get fileViewerTextWrapOn;
+
+  /// Menu entry in the text/code viewer: turn soft line wrapping off (long lines scroll sideways).
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t wrap lines'**
+  String get fileViewerTextWrapOff;
+
+  /// Status line under the title of the text viewer: encoding and number of lines, e.g. 'UTF-8 · 1,204 lines'.
+  ///
+  /// In en, this message translates to:
+  /// **'{encoding} · {lines, plural, =1{1 line} other{{lines} lines}}'**
+  String fileViewerTextStatus(String encoding, int lines);
+
+  /// Menu entry in the markdown viewer that lists the document's headings.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get fileViewerMdContents;
+
+  /// Segment in markdown edit mode on phones: the source editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get fileViewerMdWrite;
+
+  /// Segment in markdown edit mode on phones: the rendered preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get fileViewerMdPreview;
+
+  /// Placeholder in rendered markdown for an image that cannot be shown (relative path or failed to load).
+  ///
+  /// In en, this message translates to:
+  /// **'Image unavailable'**
+  String get fileViewerMdImageUnavailable;
+
+  /// Accessibility label of the markdown formatting toolbar button: Bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get fileViewerMdToolBold;
+
+  /// Accessibility label of the markdown formatting toolbar button: Italic.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic'**
+  String get fileViewerMdToolItalic;
+
+  /// Accessibility label of the markdown formatting toolbar button: Heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading'**
+  String get fileViewerMdToolHeading;
+
+  /// Accessibility label of the markdown formatting toolbar button: Bulleted list.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulleted list'**
+  String get fileViewerMdToolBullets;
+
+  /// Accessibility label of the markdown formatting toolbar button: Numbered list.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbered list'**
+  String get fileViewerMdToolNumbered;
+
+  /// Accessibility label of the markdown formatting toolbar button: Task list.
+  ///
+  /// In en, this message translates to:
+  /// **'Task list'**
+  String get fileViewerMdToolTasks;
+
+  /// Accessibility label of the markdown formatting toolbar button: Link.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get fileViewerMdToolLink;
+
+  /// Accessibility label of the markdown formatting toolbar button: Code.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get fileViewerMdToolCode;
+
+  /// Accessibility label of the markdown formatting toolbar button: Quote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get fileViewerMdToolQuote;
+
+  /// Accessibility label of the markdown formatting toolbar button: Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get fileViewerMdToolUndo;
+
+  /// Accessibility label of the markdown formatting toolbar button: Redo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get fileViewerMdToolRedo;
 }
 
 class _AppLocalizationsDelegate

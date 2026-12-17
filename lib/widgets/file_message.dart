@@ -9,8 +9,9 @@ import '../media/document_saver.dart';
 import '../media/file_meta.dart';
 import '../media/file_url_cache.dart';
 import '../models/chat_message.dart';
-import '../screens/fullscreen_image_viewer.dart';
-import '../screens/text_file_viewer_screen.dart';
+import '../viewers/file_send_scope.dart';
+import '../viewers/file_viewer_screen.dart';
+import '../viewers/viewer_source.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_scope.dart';
 import 'app_toast.dart';
@@ -26,18 +27,13 @@ import 'teardown_safe.dart';
 /// disk cache and carried through `copyWith` rather than treated as metadata
 /// the way `mediaWidth` is.
 ///
-/// Tapping hands the bytes to the OS via [DocumentSaver]. There is deliberately
-/// no in-app viewer: a chat app that renders PDFs is a chat app that renders
-/// PDFs badly, and every platform this ships on already has a better one.
-///
-/// Plain text is the one exception — see [isPlainTextFile]. There is nothing
-/// for a `.txt` to mis-render, and the receiving end of a bug report is
-/// exactly the case where "download it, then open it" is friction for no
-/// reason. The row's own tap opens [TextFileViewerScreen] instead; a second,
-/// separately tappable disc next to the type badge — the one carrying an
-/// arrow, not an eye — still downloads. That split is deliberate: this is the
-/// one attachment shape with two genuinely different things a tap could mean,
-/// so it is the one shape with two tap targets instead of an overloaded one.
+/// Tapping opens the file viewer ([FileViewerScreen], lib/viewers/; design in
+/// docs/design/file-viewers.html). It used to hand everything but plain text
+/// to the OS, on the grounds that "a chat app that renders PDFs renders them
+/// badly"; 2026-12-17 reversed that (see the design doc's decisions). A
+/// second, separately tappable disc carrying an arrow, not an eye, still
+/// downloads: the one attachment shape with two genuinely different things a
+/// tap could mean gets two tap targets instead of an overloaded one.
 class FileMessage extends StatefulWidget {
   const FileMessage({
     super.key,
@@ -92,72 +88,44 @@ class _FileMessageState extends State<FileMessage>
         fileName: widget.fileName ?? '',
       );
 
-  /// Whether the row opens something instead of going straight to
-  /// [DocumentSaver]. Drives the eye/arrow split in the trailing chips.
-  bool get _viewable => _previewKind != DocumentPreviewKind.none;
-
-  /// The row's own tap. Opens the document for a viewable attachment,
-  /// downloads for everything else — for a viewable one, downloading is
-  /// [_download]'s job alone, reached through its own button rather than the
-  /// row.
+  /// The row's own tap: the file viewer, for every document. It has a body
+  /// for most formats, routes pictures to the photo viewer and Office/iWork to
+  /// QuickLook on Apple, and gives the rest an honest "no preview" panel with
+  /// Share, which beats a share sheet opening before you know what you
+  /// received. The arrow disc beside the eye still downloads in one tap.
   Future<void> _open() async {
     final id = widget.storageId;
     if (id == null || _busy) return;
 
     final l10n = AppLocalizations.of(context);
     final name = widget.fileName ?? l10n.fileMessageDefaultName;
-
-    switch (_previewKind) {
-      case DocumentPreviewKind.text:
-        await TextFileViewerScreen.open(
-          context,
-          api: widget.api,
-          storageId: id,
-          fileName: name,
-        );
-        return;
-      case DocumentPreviewKind.image:
-        // A picture sent as a document is still a picture. It used to render
-        // as a grey plate with a `PNG` chip on it, and the only way to see it
-        // was to download it.
-        await FullscreenImageViewer.open(
-          context,
-          storageId: id,
-          api: widget.api,
-          // Share only: it is a document, so Save to Photos is not offered —
-          // the share sheet's own "Save Image" covers it.
-          message: widget.message,
-        );
-        return;
-      case DocumentPreviewKind.native:
-        // The fetch is the slow part and the spinner belongs to it, exactly as
-        // it does for a download.
-        setState(() => _busy = true);
-        try {
-          final shown = await DocumentPreview.openNative(
-            api: widget.api,
-            storageId: id,
-            fileName: name,
-          );
-          if (shown) return;
-        } on FileUnavailable {
-          if (!mounted) return;
-          AppToast.of(context).show(l10n.fileMessageUnavailable,
-              tone: ToastTone.danger);
-          return;
-        } catch (_) {
-          // Falls through to the hand-off below rather than reporting: a
-          // preview that could not open is not a failure the user has to hear
-          // about when the thing they asked for can still happen.
-        } finally {
-          if (mounted) setState(() => _busy = false);
-        }
-        if (!mounted) return;
-        await _download();
-        return;
-      case DocumentPreviewKind.none:
-        await _download();
-        return;
+    // Read before the push: the viewer lives on the root navigator, outside
+    // the room's scope.
+    final sendCopy = FileSendScope.maybeOf(context);
+    final source = ViewerSource.attachment(
+      api: widget.api,
+      storageId: id,
+      fileName: name,
+      mimeType: widget.mimeType,
+      size: widget.fileSize,
+      message: widget.message,
+    );
+    // The spinner covers QuickLook's fetch, which happens before anything is
+    // on screen; the in-app viewer shows its own loading state at once.
+    final native = _previewKind == DocumentPreviewKind.native;
+    if (native) setState(() => _busy = true);
+    try {
+      await FileViewerScreen.open(context, source, sendCopy: sendCopy);
+    } on FileUnavailable {
+      if (!mounted) return;
+      AppToast.of(context).show(l10n.fileMessageUnavailable,
+          tone: ToastTone.danger);
+    } catch (_) {
+      if (!mounted) return;
+      AppToast.of(context).show(l10n.fileMessageOpenFailed,
+          tone: ToastTone.danger);
+    } finally {
+      if (native && mounted) setState(() => _busy = false);
     }
   }
 
@@ -247,26 +215,23 @@ class _FileMessageState extends State<FileMessage>
           ),
         ),
         const SizedBox(width: 10),
-        if (_viewable) ...[
-          // Decorative — part of the row's own tap target below, not its own
-          // button. It says what the row does, nothing more.
-          _SaveChip(theme: theme, ink: ink, enabled: enabled, busy: false, viewable: true),
-          const SizedBox(width: 8),
-          // The one thing that actually downloads. Its own `FocusableTap`
-          // nested inside the row's wins the tap for a press landing on it —
-          // Flutter resolves a tap in favour of the innermost recognizer when
-          // more than one shares the same pointer — so this and the row below
-          // can disagree about what a tap on THIS 28pt circle does.
-          _SaveChip(
-            theme: theme,
-            ink: ink,
-            enabled: enabled,
-            busy: _busy,
-            onTap: _download,
-            semanticLabel: l10n.fileMessageSaveSemanticLabel(name),
-          ),
-        ] else
-          _SaveChip(theme: theme, ink: ink, enabled: enabled, busy: _busy),
+        // Decorative — part of the row's own tap target below, not its own
+        // button. It says what the row does, nothing more.
+        _SaveChip(theme: theme, ink: ink, enabled: enabled, busy: false, viewable: true),
+        const SizedBox(width: 8),
+        // The one thing that actually downloads. Its own `FocusableTap`
+        // nested inside the row's wins the tap for a press landing on it —
+        // Flutter resolves a tap in favour of the innermost recognizer when
+        // more than one shares the same pointer — so this and the row below
+        // can disagree about what a tap on THIS 28pt circle does.
+        _SaveChip(
+          theme: theme,
+          ink: ink,
+          enabled: enabled,
+          busy: _busy,
+          onTap: _download,
+          semanticLabel: l10n.fileMessageSaveSemanticLabel(name),
+        ),
       ],
     );
 
@@ -277,9 +242,7 @@ class _FileMessageState extends State<FileMessage>
       scale: 0.97,
       haptic: false,
       hover: HoverEffect.none,
-      semanticLabel: _viewable
-          ? l10n.fileMessageViewSemanticLabel(name)
-          : l10n.fileMessageSaveSemanticLabel(name),
+      semanticLabel: l10n.fileMessageViewSemanticLabel(name),
       focusRadius: 12,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: widget.maxWidth ?? 260),

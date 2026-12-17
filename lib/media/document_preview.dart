@@ -9,8 +9,8 @@ import '../ui/foundation/caps.dart';
 
 /// How a received document can be looked at without leaving the app.
 enum DocumentPreviewKind {
-  /// Decoded and laid out by [TextFileViewerScreen]. The oldest of these and
-  /// the only one that predates the rest.
+  /// Plain text. The file viewer (lib/viewers/) draws it; kept as its own
+  /// value because older callers branch on it.
   text,
 
   /// Opened in the app's own fullscreen photo viewer — pinch, pan, save.
@@ -31,23 +31,15 @@ enum DocumentPreviewKind {
   none,
 }
 
-/// Decides what a tap on a document does, and does it.
+/// The OS document previewer (QuickLook on iOS and macOS), and the decision
+/// of when to reach for it.
 ///
-/// ### Why this is not "add a PDF renderer"
-///
-/// [FileMessage] used to state flatly that there is no in-app viewer, because
-/// "a chat app that renders PDFs is a chat app that renders PDFs badly". That
-/// reasoning is still right about *carrying a renderer* — a PDF engine is
-/// megabytes of dependency and a permanent stream of layout bugs in somebody
-/// else's format. It is not right about refusing to preview at all, which is
-/// what it had become: receiving a book meant downloading it to find out what
-/// it was.
-///
-/// So nothing here renders anything. Two of the three kinds are viewers this
-/// app already had and was not reaching for, and the third is the previewer
-/// Apple already ships in the OS, reached over a channel. There is no new
-/// dependency and no new format support to maintain — [kindFor] is a routing
-/// decision, not a parser.
+/// Since 2026-12-17 the file viewer (lib/viewers/, docs/design/file-viewers.html)
+/// renders most formats in-app and calls [openNative] only for what it has no
+/// body for, on Apple, where QuickLook shows Office and iWork documents better
+/// than anything this app could carry. The earlier stance here, "carry no
+/// renderer at all", was reversed then; its reasoning about fidelity still
+/// holds for those formats, which is why they stay with QuickLook.
 class DocumentPreview {
   const DocumentPreview._();
 
@@ -103,6 +95,17 @@ class DocumentPreview {
     final Uint8List bytes =
         await DocumentSaver.fetchBytes(
             api: api, storageId: storageId, fileName: fileName);
+    return showBytes(bytes, fileName: fileName);
+  }
+
+  /// [openNative] for bytes already in hand: the file viewer's "Open in
+  /// Quick Look", an archive entry, an edited copy. Same false-not-throw
+  /// contract.
+  static Future<bool> showBytes(
+    Uint8List bytes, {
+    required String fileName,
+  }) async {
+    if (!nativeAvailable) return false;
     try {
       final shown = await _channel.invokeMethod<bool>('show', {
         'bytes': bytes,

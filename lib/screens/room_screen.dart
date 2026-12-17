@@ -38,6 +38,7 @@ import '../calls/huddle_outcome.dart' show LocalHuddleNotes;
 import '../calls/live_calls_store.dart';
 import '../calls/call_service.dart';
 import '../backend/server_limits.dart';
+import '../viewers/file_send_scope.dart';
 import '../widgets/swipe_fork.dart';
 import '../data/chat_repository.dart';
 import '../data/room_suggestion_queue.dart';
@@ -6337,9 +6338,27 @@ class _RoomScreenState extends State<_RoomView>
     // over the app-wide ones for as long as it is open.
     return ShortcutBindings(
       bindings: _roomShortcuts(room),
-      child: Caps.hover
-          ? MessageHoverScope(controller: _hover, child: screen)
-          : screen,
+      child: FileSendScope(
+        send: _sendFileCopy,
+        child: Caps.hover
+            ? MessageHoverScope(controller: _hover, child: screen)
+            : screen,
+      ),
+    );
+  }
+
+  /// The file viewer's "Send edited copy": a document into this room,
+  /// answering the file it was made from. A method tear-off, so the scope's
+  /// value is stable across builds and never notifies.
+  void _sendFileCopy(Uint8List bytes, String fileName, {ChatMessage? replyTo}) {
+    if (!mounted) return;
+    _sendMedia(
+      bytes: bytes,
+      type: MessageType.file,
+      contentType: mimeTypeForFileName(fileName),
+      fileName: fileName,
+      fileSize: bytes.length,
+      replyTo: replyTo,
     );
   }
 

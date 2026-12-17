@@ -256,6 +256,28 @@ dependencies:
   #
   share_plus: ^13.3.0
 
+  # The file viewer suite (lib/viewers/, docs/design/file-viewers.html).
+  # Every one of these is pure Dart except pdfrx, which carries PDFium (and a
+  # PDFium WASM build for web). pdfrx is pinned to 2.13: 3.x needs Dart 3.14,
+  # and the Linux release still builds on Flutter 3.47 / Dart 3.13 (see
+  # .github/workflows/desktop.yml). Move to 3.x when Linux leaves 3.47.
+  pdfrx: ^2.13.1
+  # Text, code and markdown source: a render-object editor (not a TextField),
+  # so a 5 MB log scrolls and finds without laying out every line.
+  re_editor: ^0.10.0
+  re_highlight: ^0.0.3
+  # flutter_markdown was discontinued in 2025; this is its handed-over fork.
+  flutter_markdown_plus: ^1.1.0
+  markdown: ^7.3.0
+  # The lazy 2D grid the sheet viewer draws in. CSV parsing is our own
+  # (lib/viewers/sheet/sheet_data.dart): it keeps the delimiter, BOM, line
+  # endings and encoding so an edit writes back the file it read.
+  two_dimensional_scrollables: ^0.5.9
+  # Were transitive (through image); named because the viewers read zip
+  # containers (archives, EPUB, OOXML) and their XML directly.
+  archive: ^4.0.9
+  xml: ^6.5.0
+
   # Splash-screen plugin. MUST live in `dependencies`, not dev_dependencies:
   # its Android platform class ends up referenced in the generated plugin
   # registrant, but Flutter's release Gradle builds EXCLUDE dev-dependency

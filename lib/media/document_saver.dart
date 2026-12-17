@@ -69,6 +69,22 @@ class DocumentSaver {
   /// [originRect] must be the tapped tile's rect in global coordinates. iPads
   /// and Macs anchor the share popover to it; passing null there leaves the
   /// sheet pinned to the middle of the screen with no arrow pointing anywhere.
+  /// [save] for bytes already in hand (an edited copy, an archive entry).
+  static Future<void> shareBytes(
+    Uint8List bytes, {
+    required String fileName,
+    required String mimeType,
+    Rect? originRect,
+  }) async {
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile.fromData(bytes, name: fileName, mimeType: mimeType)],
+        fileNameOverrides: [fileName],
+        sharePositionOrigin: originRect,
+      ),
+    );
+  }
+
   static Future<void> save({
     required ChatApi api,
     required String storageId,

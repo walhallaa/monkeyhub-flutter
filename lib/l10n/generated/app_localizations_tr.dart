@@ -17889,4 +17889,240 @@ class AppLocalizationsTr extends AppLocalizations {
   String fileViewerCopyTooBig(String size) {
     return 'Düzenlenmiş kopya $size boyutunu aşıyor, gönderilemeyecek kadar büyük.';
   }
+
+  @override
+  String fileViewerSheetRows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString satır',
+      one: '1 satır',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileViewerSheetColumns(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString sütun',
+      one: '1 sütun',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileViewerSheetFirstRowHeader => 'İlk satır başlıktır';
+
+  @override
+  String get fileViewerSheetAddRow => 'Satır ekle';
+
+  @override
+  String get fileViewerSheetEmpty => 'Bu dosya boş';
+
+  @override
+  String get fileViewerJsonTree => 'Ağaç';
+
+  @override
+  String get fileViewerJsonSource => 'Kaynak';
+
+  @override
+  String get fileViewerJsonExpandAll => 'Tümünü genişlet';
+
+  @override
+  String get fileViewerJsonCollapseAll => 'Tümünü daralt';
+
+  @override
+  String get fileViewerJsonCopyValue => 'Değeri kopyala';
+
+  @override
+  String get fileViewerJsonCopyPath => 'Yolu kopyala';
+
+  @override
+  String get fileViewerJsonCopied => 'Kopyalandı';
+
+  @override
+  String get fileViewerJsonInvalid => 'Geçerli bir JSON değil';
+
+  @override
+  String fileViewerJsonInvalidAt(String message, int line, int column) {
+    return '$message (satır $line, sütun $column)';
+  }
+
+  @override
+  String fileViewerArchiveFiles(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString dosya',
+      one: '1 dosya',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileViewerArchiveItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString öğe',
+      one: '1 öğe',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileViewerArchiveRoot => 'Arşiv';
+
+  @override
+  String get fileViewerArchiveEmpty => 'Bu arşiv boş';
+
+  @override
+  String get fileViewerArchiveNoMatch => 'Eşleşen dosya yok';
+
+  @override
+  String get fileViewerArchiveCorrupt => 'Bu arşiv okunamadı';
+
+  @override
+  String get fileViewerArchiveTooBig =>
+      'Bu dosya burada açılamayacak kadar büyük';
+
+  @override
+  String get fileViewerArchiveBomb =>
+      'Açılmadı: bu dosya sıkıştırılmış boyutunun çok ötesine açılıyor';
+
+  @override
+  String get fileViewerArchiveEncrypted =>
+      'Bu dosya parolalı ve henüz açılamıyor';
+
+  @override
+  String get fileViewerArchiveOpenFailed => 'Bu dosya açılamadı';
+
+  @override
+  String fileViewerPdfPageOfTotal(int page, int total) {
+    return 'Sayfa $page / $total';
+  }
+
+  @override
+  String get fileViewerPdfContents => 'İçindekiler';
+
+  @override
+  String get fileViewerPdfPages => 'Sayfalar';
+
+  @override
+  String get fileViewerPdfPasswordTitle => 'Parola gerekli';
+
+  @override
+  String get fileViewerPdfPasswordBody =>
+      'Bu PDF korumalı. Açmak için parolasını gir.';
+
+  @override
+  String get fileViewerPdfPasswordHint => 'Parola';
+
+  @override
+  String get fileViewerPdfPasswordOpen => 'Aç';
+
+  @override
+  String get fileViewerPdfPasswordWrong => 'Parola yanlış. Tekrar dene.';
+
+  @override
+  String get fileViewerPdfCantOpenTitle => 'Bu PDF açılamıyor';
+
+  @override
+  String get fileViewerPdfCantOpenBody =>
+      'Dosya hasarlı olabilir ya da desteklenmeyen bir biçimde olabilir.';
+
+  @override
+  String get fileViewerPdfEnterPassword => 'Parola gir';
+
+  @override
+  String get fileViewerPdfScrubber => 'Sayfalar arasında kaydır';
+
+  @override
+  String fileViewerPdfPageLabel(int page) {
+    return 'Sayfa $page';
+  }
+
+  @override
+  String get fileViewerTextWrapOn => 'Satırları kaydır';
+
+  @override
+  String get fileViewerTextWrapOff => 'Satırları kaydırma';
+
+  @override
+  String fileViewerTextStatus(String encoding, int lines) {
+    final intl.NumberFormat linesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String linesString = linesNumberFormat.format(lines);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      lines,
+      locale: localeName,
+      other: '$linesString satır',
+      one: '1 satır',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get fileViewerMdContents => 'İçindekiler';
+
+  @override
+  String get fileViewerMdWrite => 'Yaz';
+
+  @override
+  String get fileViewerMdPreview => 'Önizleme';
+
+  @override
+  String get fileViewerMdImageUnavailable => 'Görsel kullanılamıyor';
+
+  @override
+  String get fileViewerMdToolBold => 'Kalın';
+
+  @override
+  String get fileViewerMdToolItalic => 'İtalik';
+
+  @override
+  String get fileViewerMdToolHeading => 'Başlık';
+
+  @override
+  String get fileViewerMdToolBullets => 'Madde işaretli liste';
+
+  @override
+  String get fileViewerMdToolNumbered => 'Numaralı liste';
+
+  @override
+  String get fileViewerMdToolTasks => 'Görev listesi';
+
+  @override
+  String get fileViewerMdToolLink => 'Bağlantı';
+
+  @override
+  String get fileViewerMdToolCode => 'Kod';
+
+  @override
+  String get fileViewerMdToolQuote => 'Alıntı';
+
+  @override
+  String get fileViewerMdToolUndo => 'Geri al';
+
+  @override
+  String get fileViewerMdToolRedo => 'Yinele';
 }

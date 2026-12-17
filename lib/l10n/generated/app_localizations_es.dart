@@ -18128,4 +18128,243 @@ class AppLocalizationsEs extends AppLocalizations {
   String fileViewerCopyTooBig(String size) {
     return 'La copia editada supera $size y es demasiado grande para enviarla.';
   }
+
+  @override
+  String fileViewerSheetRows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString filas',
+      one: '1 fila',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileViewerSheetColumns(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString columnas',
+      one: '1 columna',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileViewerSheetFirstRowHeader =>
+      'La primera fila es el encabezado';
+
+  @override
+  String get fileViewerSheetAddRow => 'Añadir fila';
+
+  @override
+  String get fileViewerSheetEmpty => 'Este archivo está vacío';
+
+  @override
+  String get fileViewerJsonTree => 'Árbol';
+
+  @override
+  String get fileViewerJsonSource => 'Código';
+
+  @override
+  String get fileViewerJsonExpandAll => 'Expandir todo';
+
+  @override
+  String get fileViewerJsonCollapseAll => 'Contraer todo';
+
+  @override
+  String get fileViewerJsonCopyValue => 'Copiar valor';
+
+  @override
+  String get fileViewerJsonCopyPath => 'Copiar ruta';
+
+  @override
+  String get fileViewerJsonCopied => 'Copiado';
+
+  @override
+  String get fileViewerJsonInvalid => 'JSON no válido';
+
+  @override
+  String fileViewerJsonInvalidAt(String message, int line, int column) {
+    return '$message (línea $line, columna $column)';
+  }
+
+  @override
+  String fileViewerArchiveFiles(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString archivos',
+      one: '1 archivo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileViewerArchiveItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString elementos',
+      one: '1 elemento',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileViewerArchiveRoot => 'Archivo';
+
+  @override
+  String get fileViewerArchiveEmpty => 'Este archivo comprimido está vacío';
+
+  @override
+  String get fileViewerArchiveNoMatch => 'Ningún archivo coincide';
+
+  @override
+  String get fileViewerArchiveCorrupt =>
+      'No se pudo leer este archivo comprimido';
+
+  @override
+  String get fileViewerArchiveTooBig =>
+      'Este archivo es demasiado grande para abrirlo aquí';
+
+  @override
+  String get fileViewerArchiveBomb =>
+      'No se abrió: este archivo se expande muy por encima de su tamaño comprimido';
+
+  @override
+  String get fileViewerArchiveEncrypted =>
+      'Este archivo está protegido con contraseña y aún no se puede abrir';
+
+  @override
+  String get fileViewerArchiveOpenFailed => 'No se pudo abrir este archivo';
+
+  @override
+  String fileViewerPdfPageOfTotal(int page, int total) {
+    return 'Página $page de $total';
+  }
+
+  @override
+  String get fileViewerPdfContents => 'Contenido';
+
+  @override
+  String get fileViewerPdfPages => 'Páginas';
+
+  @override
+  String get fileViewerPdfPasswordTitle => 'Se necesita contraseña';
+
+  @override
+  String get fileViewerPdfPasswordBody =>
+      'Este PDF está protegido. Introduce su contraseña para abrirlo.';
+
+  @override
+  String get fileViewerPdfPasswordHint => 'Contraseña';
+
+  @override
+  String get fileViewerPdfPasswordOpen => 'Abrir';
+
+  @override
+  String get fileViewerPdfPasswordWrong =>
+      'Esa contraseña no es correcta. Inténtalo de nuevo.';
+
+  @override
+  String get fileViewerPdfCantOpenTitle => 'No se puede abrir este PDF';
+
+  @override
+  String get fileViewerPdfCantOpenBody =>
+      'Puede que el archivo esté dañado o tenga un formato no compatible.';
+
+  @override
+  String get fileViewerPdfEnterPassword => 'Introducir contraseña';
+
+  @override
+  String get fileViewerPdfScrubber => 'Desplazarse por las páginas';
+
+  @override
+  String fileViewerPdfPageLabel(int page) {
+    return 'Página $page';
+  }
+
+  @override
+  String get fileViewerTextWrapOn => 'Ajustar líneas';
+
+  @override
+  String get fileViewerTextWrapOff => 'No ajustar líneas';
+
+  @override
+  String fileViewerTextStatus(String encoding, int lines) {
+    final intl.NumberFormat linesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String linesString = linesNumberFormat.format(lines);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      lines,
+      locale: localeName,
+      other: '$linesString líneas',
+      one: '1 línea',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get fileViewerMdContents => 'Contenido';
+
+  @override
+  String get fileViewerMdWrite => 'Escribir';
+
+  @override
+  String get fileViewerMdPreview => 'Vista previa';
+
+  @override
+  String get fileViewerMdImageUnavailable => 'Imagen no disponible';
+
+  @override
+  String get fileViewerMdToolBold => 'Negrita';
+
+  @override
+  String get fileViewerMdToolItalic => 'Cursiva';
+
+  @override
+  String get fileViewerMdToolHeading => 'Título';
+
+  @override
+  String get fileViewerMdToolBullets => 'Lista con viñetas';
+
+  @override
+  String get fileViewerMdToolNumbered => 'Lista numerada';
+
+  @override
+  String get fileViewerMdToolTasks => 'Lista de tareas';
+
+  @override
+  String get fileViewerMdToolLink => 'Enlace';
+
+  @override
+  String get fileViewerMdToolCode => 'Código';
+
+  @override
+  String get fileViewerMdToolQuote => 'Cita';
+
+  @override
+  String get fileViewerMdToolUndo => 'Deshacer';
+
+  @override
+  String get fileViewerMdToolRedo => 'Rehacer';
 }

@@ -9,7 +9,6 @@ import '../data/room_content_controller.dart';
 import '../data/room_content_selection.dart';
 import '../keyboard/focusable_tap.dart';
 import '../l10n/generated/app_localizations.dart';
-import '../media/document_saver.dart';
 import '../media/file_meta.dart';
 import '../models/chat_message.dart';
 import '../models/enums.dart';
@@ -39,6 +38,8 @@ import 'fullscreen_video_viewer.dart';
 import 'media_pager_screen.dart';
 import 'room_content_actions.dart';
 import 'room_items.dart' show transcriptDay;
+import '../viewers/file_viewer_screen.dart';
+import '../viewers/viewer_source.dart';
 
 /// Everything a room has shared, by kind, with multi-select.
 ///
@@ -225,7 +226,7 @@ class _RoomContentScreenState extends State<RoomContentScreen> {
       case MessageType.videoNote:
         _openVideo(m);
       case MessageType.file:
-        _saveOne(m);
+        _openFile(m);
       case MessageType.audio:
         // Nothing. A voice row carries a real player, and that player's own
         // button is what starts it — routing the row's tap anywhere would
@@ -428,24 +429,36 @@ class _RoomContentScreenState extends State<RoomContentScreen> {
     Navigator.of(context).pop(m);
   }
 
-  Future<void> _saveOne(ChatMessage m) async {
+  /// The file viewer, as a tap on the bubble opens it. An edited copy goes
+  /// into this room as a reply to the original, the same as from the chat.
+  Future<void> _openFile(ChatMessage m) async {
     final id = m.mediaStorageId;
     if (id == null) return;
     final l10n = AppLocalizations.of(context);
-    final name = m.fileName ?? l10n.roomContentScreenDefaultDocumentName;
     final toast = AppToast.of(context);
     try {
-      await DocumentSaver.save(
-        api: widget.api,
-        storageId: id,
-        fileName: name,
-        mimeType: m.mimeType ?? mimeTypeForFileName(name),
+      await FileViewerScreen.open(
+        context,
+        ViewerSource.attachment(
+          api: widget.api,
+          storageId: id,
+          fileName: m.fileName ?? l10n.roomContentScreenDefaultDocumentName,
+          mimeType: m.mimeType,
+          size: m.fileSize,
+          message: m,
+        ),
+        sendCopy: (bytes, fileName, {replyTo}) => widget.repo.sendMediaLocal(
+          roomId: widget.roomId,
+          bytes: bytes,
+          contentType: mimeTypeForFileName(fileName),
+          type: MessageType.file,
+          fileName: fileName,
+          fileSize: bytes.length,
+          replyToId: replyTo?.id,
+        ),
       );
     } catch (_) {
-      toast.show(
-        l10n.roomContentScreenCouldntOpenFile,
-        tone: ToastTone.danger,
-      );
+      toast.show(l10n.roomContentScreenCouldntOpenFile, tone: ToastTone.danger);
     }
   }
 

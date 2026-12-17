@@ -17963,4 +17963,240 @@ class AppLocalizationsEn extends AppLocalizations {
   String fileViewerCopyTooBig(String size) {
     return 'The edited copy is over $size, too big to send.';
   }
+
+  @override
+  String fileViewerSheetRows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString rows',
+      one: '1 row',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileViewerSheetColumns(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString columns',
+      one: '1 column',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileViewerSheetFirstRowHeader => 'First row is header';
+
+  @override
+  String get fileViewerSheetAddRow => 'Add row';
+
+  @override
+  String get fileViewerSheetEmpty => 'This file is empty';
+
+  @override
+  String get fileViewerJsonTree => 'Tree';
+
+  @override
+  String get fileViewerJsonSource => 'Source';
+
+  @override
+  String get fileViewerJsonExpandAll => 'Expand all';
+
+  @override
+  String get fileViewerJsonCollapseAll => 'Collapse all';
+
+  @override
+  String get fileViewerJsonCopyValue => 'Copy value';
+
+  @override
+  String get fileViewerJsonCopyPath => 'Copy path';
+
+  @override
+  String get fileViewerJsonCopied => 'Copied';
+
+  @override
+  String get fileViewerJsonInvalid => 'Not valid JSON';
+
+  @override
+  String fileViewerJsonInvalidAt(String message, int line, int column) {
+    return '$message (line $line, column $column)';
+  }
+
+  @override
+  String fileViewerArchiveFiles(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString files',
+      one: '1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileViewerArchiveItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileViewerArchiveRoot => 'Archive';
+
+  @override
+  String get fileViewerArchiveEmpty => 'This archive is empty';
+
+  @override
+  String get fileViewerArchiveNoMatch => 'No files match';
+
+  @override
+  String get fileViewerArchiveCorrupt => 'Couldn\'t read this archive';
+
+  @override
+  String get fileViewerArchiveTooBig => 'This file is too large to open here';
+
+  @override
+  String get fileViewerArchiveBomb =>
+      'Not opened: this file expands far beyond its compressed size';
+
+  @override
+  String get fileViewerArchiveEncrypted =>
+      'This file is password protected and can\'t be opened yet';
+
+  @override
+  String get fileViewerArchiveOpenFailed => 'Couldn\'t open this file';
+
+  @override
+  String fileViewerPdfPageOfTotal(int page, int total) {
+    return 'Page $page of $total';
+  }
+
+  @override
+  String get fileViewerPdfContents => 'Contents';
+
+  @override
+  String get fileViewerPdfPages => 'Pages';
+
+  @override
+  String get fileViewerPdfPasswordTitle => 'Password required';
+
+  @override
+  String get fileViewerPdfPasswordBody =>
+      'This PDF is protected. Enter its password to open it.';
+
+  @override
+  String get fileViewerPdfPasswordHint => 'Password';
+
+  @override
+  String get fileViewerPdfPasswordOpen => 'Open';
+
+  @override
+  String get fileViewerPdfPasswordWrong =>
+      'That password is not right. Try again.';
+
+  @override
+  String get fileViewerPdfCantOpenTitle => 'Can’t open this PDF';
+
+  @override
+  String get fileViewerPdfCantOpenBody =>
+      'The file may be damaged or in a format that isn’t supported.';
+
+  @override
+  String get fileViewerPdfEnterPassword => 'Enter password';
+
+  @override
+  String get fileViewerPdfScrubber => 'Scroll through pages';
+
+  @override
+  String fileViewerPdfPageLabel(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get fileViewerTextWrapOn => 'Wrap lines';
+
+  @override
+  String get fileViewerTextWrapOff => 'Don\'t wrap lines';
+
+  @override
+  String fileViewerTextStatus(String encoding, int lines) {
+    final intl.NumberFormat linesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String linesString = linesNumberFormat.format(lines);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      lines,
+      locale: localeName,
+      other: '$linesString lines',
+      one: '1 line',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get fileViewerMdContents => 'Contents';
+
+  @override
+  String get fileViewerMdWrite => 'Write';
+
+  @override
+  String get fileViewerMdPreview => 'Preview';
+
+  @override
+  String get fileViewerMdImageUnavailable => 'Image unavailable';
+
+  @override
+  String get fileViewerMdToolBold => 'Bold';
+
+  @override
+  String get fileViewerMdToolItalic => 'Italic';
+
+  @override
+  String get fileViewerMdToolHeading => 'Heading';
+
+  @override
+  String get fileViewerMdToolBullets => 'Bulleted list';
+
+  @override
+  String get fileViewerMdToolNumbered => 'Numbered list';
+
+  @override
+  String get fileViewerMdToolTasks => 'Task list';
+
+  @override
+  String get fileViewerMdToolLink => 'Link';
+
+  @override
+  String get fileViewerMdToolCode => 'Code';
+
+  @override
+  String get fileViewerMdToolQuote => 'Quote';
+
+  @override
+  String get fileViewerMdToolUndo => 'Undo';
+
+  @override
+  String get fileViewerMdToolRedo => 'Redo';
 }

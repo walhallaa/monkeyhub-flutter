@@ -17236,4 +17236,225 @@ class AppLocalizationsKo extends AppLocalizations {
   String fileViewerCopyTooBig(String size) {
     return '편집한 사본이 $size를 넘어 보낼 수 없습니다.';
   }
+
+  @override
+  String fileViewerSheetRows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString개 행',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileViewerSheetColumns(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString개 열',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileViewerSheetFirstRowHeader => '첫 행을 머리글로 사용';
+
+  @override
+  String get fileViewerSheetAddRow => '행 추가';
+
+  @override
+  String get fileViewerSheetEmpty => '이 파일은 비어 있습니다';
+
+  @override
+  String get fileViewerJsonTree => '트리';
+
+  @override
+  String get fileViewerJsonSource => '소스';
+
+  @override
+  String get fileViewerJsonExpandAll => '모두 펼치기';
+
+  @override
+  String get fileViewerJsonCollapseAll => '모두 접기';
+
+  @override
+  String get fileViewerJsonCopyValue => '값 복사';
+
+  @override
+  String get fileViewerJsonCopyPath => '경로 복사';
+
+  @override
+  String get fileViewerJsonCopied => '복사됨';
+
+  @override
+  String get fileViewerJsonInvalid => '올바른 JSON이 아닙니다';
+
+  @override
+  String fileViewerJsonInvalidAt(String message, int line, int column) {
+    return '$message ($line행 $column열)';
+  }
+
+  @override
+  String fileViewerArchiveFiles(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '파일 $countString개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileViewerArchiveItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '항목 $countString개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileViewerArchiveRoot => '압축 파일';
+
+  @override
+  String get fileViewerArchiveEmpty => '압축 파일이 비어 있습니다';
+
+  @override
+  String get fileViewerArchiveNoMatch => '일치하는 파일이 없습니다';
+
+  @override
+  String get fileViewerArchiveCorrupt => '압축 파일을 읽을 수 없습니다';
+
+  @override
+  String get fileViewerArchiveTooBig => '이 파일은 너무 커서 여기서 열 수 없습니다';
+
+  @override
+  String get fileViewerArchiveBomb => '열지 않음: 이 파일은 압축 크기보다 훨씬 크게 풀립니다';
+
+  @override
+  String get fileViewerArchiveEncrypted => '이 파일은 암호로 보호되어 아직 열 수 없습니다';
+
+  @override
+  String get fileViewerArchiveOpenFailed => '이 파일을 열 수 없습니다';
+
+  @override
+  String fileViewerPdfPageOfTotal(int page, int total) {
+    return '$total페이지 중 $page페이지';
+  }
+
+  @override
+  String get fileViewerPdfContents => '목차';
+
+  @override
+  String get fileViewerPdfPages => '페이지';
+
+  @override
+  String get fileViewerPdfPasswordTitle => '비밀번호 필요';
+
+  @override
+  String get fileViewerPdfPasswordBody => '보호된 PDF입니다. 열려면 비밀번호를 입력하세요.';
+
+  @override
+  String get fileViewerPdfPasswordHint => '비밀번호';
+
+  @override
+  String get fileViewerPdfPasswordOpen => '열기';
+
+  @override
+  String get fileViewerPdfPasswordWrong => '비밀번호가 맞지 않습니다. 다시 시도하세요.';
+
+  @override
+  String get fileViewerPdfCantOpenTitle => '이 PDF를 열 수 없습니다';
+
+  @override
+  String get fileViewerPdfCantOpenBody => '파일이 손상되었거나 지원되지 않는 형식일 수 있습니다.';
+
+  @override
+  String get fileViewerPdfEnterPassword => '비밀번호 입력';
+
+  @override
+  String get fileViewerPdfScrubber => '페이지 넘겨보기';
+
+  @override
+  String fileViewerPdfPageLabel(int page) {
+    return '$page페이지';
+  }
+
+  @override
+  String get fileViewerTextWrapOn => '줄 바꿈';
+
+  @override
+  String get fileViewerTextWrapOff => '줄 바꿈 끄기';
+
+  @override
+  String fileViewerTextStatus(String encoding, int lines) {
+    final intl.NumberFormat linesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String linesString = linesNumberFormat.format(lines);
+
+    return '$encoding · $linesString줄';
+  }
+
+  @override
+  String get fileViewerMdContents => '목차';
+
+  @override
+  String get fileViewerMdWrite => '작성';
+
+  @override
+  String get fileViewerMdPreview => '미리보기';
+
+  @override
+  String get fileViewerMdImageUnavailable => '이미지를 표시할 수 없음';
+
+  @override
+  String get fileViewerMdToolBold => '굵게';
+
+  @override
+  String get fileViewerMdToolItalic => '기울임';
+
+  @override
+  String get fileViewerMdToolHeading => '제목';
+
+  @override
+  String get fileViewerMdToolBullets => '글머리 기호 목록';
+
+  @override
+  String get fileViewerMdToolNumbered => '번호 목록';
+
+  @override
+  String get fileViewerMdToolTasks => '작업 목록';
+
+  @override
+  String get fileViewerMdToolLink => '링크';
+
+  @override
+  String get fileViewerMdToolCode => '코드';
+
+  @override
+  String get fileViewerMdToolQuote => '인용';
+
+  @override
+  String get fileViewerMdToolUndo => '실행 취소';
+
+  @override
+  String get fileViewerMdToolRedo => '다시 실행';
 }

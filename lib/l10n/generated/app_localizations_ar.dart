@@ -18219,4 +18219,243 @@ class AppLocalizationsAr extends AppLocalizations {
   String fileViewerCopyTooBig(String size) {
     return 'النسخة المعدلة أكبر من $size، وهي كبيرة جدًا للإرسال.';
   }
+
+  @override
+  String fileViewerSheetRows(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString صفوف',
+      one: 'صف واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileViewerSheetColumns(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString أعمدة',
+      one: 'عمود واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileViewerSheetFirstRowHeader => 'الصف الأول هو العنوان';
+
+  @override
+  String get fileViewerSheetAddRow => 'إضافة صف';
+
+  @override
+  String get fileViewerSheetEmpty => 'هذا الملف فارغ';
+
+  @override
+  String get fileViewerJsonTree => 'شجرة';
+
+  @override
+  String get fileViewerJsonSource => 'المصدر';
+
+  @override
+  String get fileViewerJsonExpandAll => 'توسيع الكل';
+
+  @override
+  String get fileViewerJsonCollapseAll => 'طي الكل';
+
+  @override
+  String get fileViewerJsonCopyValue => 'نسخ القيمة';
+
+  @override
+  String get fileViewerJsonCopyPath => 'نسخ المسار';
+
+  @override
+  String get fileViewerJsonCopied => 'تم النسخ';
+
+  @override
+  String get fileViewerJsonInvalid => 'JSON غير صالح';
+
+  @override
+  String fileViewerJsonInvalidAt(String message, int line, int column) {
+    return '$message (السطر $line، العمود $column)';
+  }
+
+  @override
+  String fileViewerArchiveFiles(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString ملفات',
+      one: 'ملف واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String fileViewerArchiveItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString عناصر',
+      one: 'عنصر واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get fileViewerArchiveRoot => 'الأرشيف';
+
+  @override
+  String get fileViewerArchiveEmpty => 'هذا الأرشيف فارغ';
+
+  @override
+  String get fileViewerArchiveNoMatch => 'لا توجد ملفات مطابقة';
+
+  @override
+  String get fileViewerArchiveCorrupt => 'تعذرت قراءة هذا الأرشيف';
+
+  @override
+  String get fileViewerArchiveTooBig => 'هذا الملف أكبر من أن يُفتح هنا';
+
+  @override
+  String get fileViewerArchiveBomb =>
+      'لم يُفتح: يتضخم هذا الملف كثيرًا عن حجمه المضغوط';
+
+  @override
+  String get fileViewerArchiveEncrypted =>
+      'هذا الملف محمي بكلمة مرور ولا يمكن فتحه بعد';
+
+  @override
+  String get fileViewerArchiveOpenFailed => 'تعذر فتح هذا الملف';
+
+  @override
+  String fileViewerPdfPageOfTotal(int page, int total) {
+    return 'الصفحة $page من $total';
+  }
+
+  @override
+  String get fileViewerPdfContents => 'المحتويات';
+
+  @override
+  String get fileViewerPdfPages => 'الصفحات';
+
+  @override
+  String get fileViewerPdfPasswordTitle => 'كلمة المرور مطلوبة';
+
+  @override
+  String get fileViewerPdfPasswordBody =>
+      'هذا الملف محمي. أدخل كلمة المرور لفتحه.';
+
+  @override
+  String get fileViewerPdfPasswordHint => 'كلمة المرور';
+
+  @override
+  String get fileViewerPdfPasswordOpen => 'فتح';
+
+  @override
+  String get fileViewerPdfPasswordWrong =>
+      'كلمة المرور غير صحيحة. حاول مرة أخرى.';
+
+  @override
+  String get fileViewerPdfCantOpenTitle => 'تعذّر فتح ملف PDF هذا';
+
+  @override
+  String get fileViewerPdfCantOpenBody =>
+      'قد يكون الملف تالفًا أو بتنسيق غير مدعوم.';
+
+  @override
+  String get fileViewerPdfEnterPassword => 'أدخل كلمة المرور';
+
+  @override
+  String get fileViewerPdfScrubber => 'التمرير بين الصفحات';
+
+  @override
+  String fileViewerPdfPageLabel(int page) {
+    return 'الصفحة $page';
+  }
+
+  @override
+  String get fileViewerTextWrapOn => 'التفاف الأسطر';
+
+  @override
+  String get fileViewerTextWrapOff => 'عدم التفاف الأسطر';
+
+  @override
+  String fileViewerTextStatus(String encoding, int lines) {
+    final intl.NumberFormat linesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String linesString = linesNumberFormat.format(lines);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      lines,
+      locale: localeName,
+      other: '$linesString سطر',
+      many: '$linesString سطرًا',
+      few: '$linesString أسطر',
+      two: 'سطران',
+      one: 'سطر واحد',
+    );
+    return '$encoding · $_temp0';
+  }
+
+  @override
+  String get fileViewerMdContents => 'المحتويات';
+
+  @override
+  String get fileViewerMdWrite => 'كتابة';
+
+  @override
+  String get fileViewerMdPreview => 'معاينة';
+
+  @override
+  String get fileViewerMdImageUnavailable => 'الصورة غير متاحة';
+
+  @override
+  String get fileViewerMdToolBold => 'غامق';
+
+  @override
+  String get fileViewerMdToolItalic => 'مائل';
+
+  @override
+  String get fileViewerMdToolHeading => 'عنوان';
+
+  @override
+  String get fileViewerMdToolBullets => 'قائمة نقطية';
+
+  @override
+  String get fileViewerMdToolNumbered => 'قائمة مرقمة';
+
+  @override
+  String get fileViewerMdToolTasks => 'قائمة مهام';
+
+  @override
+  String get fileViewerMdToolLink => 'رابط';
+
+  @override
+  String get fileViewerMdToolCode => 'شيفرة';
+
+  @override
+  String get fileViewerMdToolQuote => 'اقتباس';
+
+  @override
+  String get fileViewerMdToolUndo => 'تراجع';
+
+  @override
+  String get fileViewerMdToolRedo => 'إعادة';
 }

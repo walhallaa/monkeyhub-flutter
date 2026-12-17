@@ -152,7 +152,7 @@ void main() {
 
       final chip = tester.getRect(find.descendant(
         of: find.byType(FileMessage),
-        matching: find.byType(Icon),
+        matching: find.byIcon(CupertinoIcons.arrow_down),
       ));
       expect(chip.right, lessThanOrEqualTo(rowRect(tester).right + 0.5));
       expect(chip.right, lessThanOrEqualTo(390));
@@ -462,13 +462,6 @@ void main() {
   // has no place hanging off a widget test.
   testWidgets('the download button is its own tap target, not the row\'s',
       (tester) async {
-    await tester.pumpWidget(host(bubble(doc(), isMine: false)));
-    expect(
-      find.descendant(of: find.byType(FileMessage), matching: find.byType(FocusableTap)),
-      findsOneWidget,
-      reason: 'a non-text attachment has exactly one tap target: the row',
-    );
-
     await tester.pumpWidget(host(bubble(reportLogDoc(), isMine: false)));
     final tapTargets = find.descendant(
       of: find.byType(FileMessage),
@@ -489,10 +482,11 @@ void main() {
     expect(rowRect(tester).contains(buttonRect.center), isTrue);
   });
 
-  // An ordinary document (an .epub, same as every other test in this file)
-  // must keep tapping straight to a download — the viewer is scoped to plain
-  // text only, not every attachment.
-  testWidgets('a non-text attachment keeps its single download affordance', (tester) async {
+  // Since the file viewer (2026-12-17) every document opens in-app, so an
+  // ordinary one (an .epub, same as every other test in this file) has the
+  // same two affordances as plain text: the row views, the arrow downloads.
+  testWidgets('every document views on the row and downloads on its own button',
+      (tester) async {
     await tester.pumpWidget(host(bubble(doc(), isMine: false)));
     expect(tester.takeException(), isNull);
     expect(
@@ -504,7 +498,11 @@ void main() {
     );
     expect(
       find.descendant(of: find.byType(FileMessage), matching: find.byIcon(CupertinoIcons.eye)),
-      findsNothing,
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byType(FileMessage), matching: find.byType(FocusableTap)),
+      findsNWidgets(2),
     );
   });
 }

@@ -472,6 +472,8 @@ no exact native form (an icon without an SF Symbol in <code>sfSymbolFor</code>, 
 <tr><td>Empty state</td><td><code>EmptyState</code> / <code>EmptyLine</code></td><td>widgets/empty_state.dart</td><td>~11 private <code>_EmptyState</code>/<code>_Empty</code></td></tr>
 <tr><td>Skeleton</td><td><code>SkeletonBox</code> family</td><td>widgets/skeleton_rows.dart</td><td>~9 private shimmers</td></tr>
 <tr><td>Progress ring</td><td><code>ProgressRing</code> (+ <code>.spinner</code>)</td><td>widgets/progress_ring.dart</td><td>the same-named class in glass_progress_dialog.dart</td></tr>
+<tr><td>Document viewer (any file)</td><td><code>FileViewerScreen.open</code> (shell; one body per format, contract in <code>viewer_controller.dart</code>)</td><td>viewers/file_viewer_screen.dart</td><td>text_file_viewer_screen (deleted). See docs/design/file-viewers.html</td></tr>
+<tr><td>File type tile</td><td><code>FileTypeTile</code> (extension badge tinted by file family)</td><td>viewers/file_type_tile.dart</td><td>New. Open: file_message <code>_TypeBadge</code> (keeps the bubble ink)</td></tr>
 <tr><td>Spinner</td><td><code>AppSpinner</code> (Cupertino in glass kits, <code>CircularProgressIndicator</code> in Material)</td><td>widgets/app_spinner.dart</td><td>8 Material spinners; ~94 bare <code>CupertinoActivityIndicator</code> call sites still to migrate (they keep the iOS spinner on Android until then)</td></tr>
 </table></div>
 
@@ -668,6 +670,10 @@ settings migration from <code>GlassEngine</code>, Lite skin in <code>LiquidGlass
 <!-- ======================================================================= -->
 <h2 id="decisions">11. Decisions log</h2>
 <ul>
+  <li><strong>2026-12-17</strong> Documents open in one in-app viewer (<code>lib/viewers/</code>, design in docs/design/file-viewers.html):
+  a shell that owns every piece of chrome (bar, find bar, Edit/Done, More, keys, close guard) and one body per format behind
+  <code>ViewerController</code>. Read-only first; edits leave as a copy (sent back as a reply, or saved), never over the original.
+  Office and iWork stay with QuickLook on Apple. Reverses the "no in-app renderer" stance in <code>FileMessage</code>.</li>
   <li><strong>2026-12-10</strong> A highlight can carry a link (<code>moments.link</code>). The author's device builds the
   preview once (<code>LinkPreviewService.buildForSend</code>); viewers never fetch the page. Its picture is the row's
   <code>posterStorageId</code>, as with a message's preview, so a video's link card has no picture. Composer: an Add link row,
