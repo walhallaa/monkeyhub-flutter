@@ -313,6 +313,12 @@ badge, mention dot, push, "typing", read ticks, reactions, media tabs, search, p
 </table></div>
 <p>All of it snaps to rest under Calm (<code>MotionScope</code>). Kits: the lane and field use <code>LiquidGlass</code>, and Material/Lite get their own paint through the existing skins. Render a PNG in every kit before calling it done (checklist §10).</p>
 
+<h3>4.7b Look options (Settings → Chats → Whispers)</h3>
+<ul>
+<li><b>Whisper icon</b>, saved in <code>SettingsStore.whisperGlyph</code>: <i>Leaning bubbles</i> (the default) · <i>Ear</i> · <i>Hush</i> (finger to lips). It's used everywhere the glyph appears: lane, send disc, bubble header, chat-list preview, send options.</li>
+<li><b>Bubble look</b>, saved in <code>SettingsStore.whisperBubbleStyle</code>: <i>Tinted</i> (the default; the whole bubble takes the hush wash) · <i>Edge only</i> (normal bubble colour with a hush hairline and the header). The header is always there in both, because the tint is never the only signal.</li>
+<li>These are local, per device, and change only how things look, never what's sent. A preview row shows a whisper bubble in the chosen look.</li>
+</ul>
 <h3>4.8 Strings (go through <code>tool/arb_add.py</code>, all 12 locales, no em dashes)</h3>
 <p class="small"><code>whisperAction</code> Whisper… · <code>whisperTo</code> Whisper to {name} · <code>whisperPickerTitle</code> Whisper to ·
 <code>whisperEveryoneBut</code> Everyone but… · <code>whisperWontSee</code> won't see it · <code>whisperSummary*</code> (plural ICU, names first; placeholders are ordered alphabetically, see the l10n memory note) ·
@@ -336,7 +342,7 @@ badge, mention dot, push, "typing", read ticks, reactions, media tabs, search, p
 <tr><td>Vanish mode, secret rooms</td><td>Whispers get the same lifetime as other messages there (<code>expiresAt</code>, <code>vanishUntil</code>). "Seen by everyone" for burning means everyone <i>on the list</i>.</td></tr>
 <tr><td>Threads</td><td>A whisper can be a thread reply only if the root is visible to everyone on the list. Opening a thread shows only what you can see. A whisper can't be a thread root in v1.</td></tr>
 <tr><td>Report a whisper</td><td>Someone on the list reports it. The moderation context includes only what <i>the reporter</i> can see.</td></tr>
-<tr><td>Child accounts</td><td>Whispers follow the room's existing child rules. Anything a guardian can see of their child's chats includes whispers to or from the child (to verify before building: §13).</td></tr>
+<tr><td>Child accounts</td><td>Whispers follow the room's existing child rules. Anything a guardian can see of their child's chats includes whispers to or from the child (guardians read no room messages today, so nothing changes: §13).</td></tr>
 <tr><td>Account merge</td><td><code>whisperTo</code> ids are repointed from the merged-away account to the surviving one (the merge coverage test lists every user reference).</td></tr>
 <tr><td>Account deletion</td><td>A deleted id left in a <code>whisperTo</code> is harmless (nobody signs in as it). The message itself goes when its room or author is deleted, as today.</td></tr>
 </table></div>
@@ -379,6 +385,21 @@ message, part of one, or something derived from one calls it. <b>A coverage test
 <li><b>Ticks</b>: the timestamp cursors are unchanged. "Seen by" and ticks on a whisper are worked out over the list only: <code>getReceiptTimes</code> filters people by the list, and the client does the same for ticks.</li>
 <li><b>Delete</b>: for each person on the list whose <code>whisperLast</code> points at the deleted message, recompute it from a bounded <code>by_room_time</code> read (take 50, through the gate) or clear it. Decrement <code>whisperUnread</code> where their <code>readAt</code> is before the message. <code>removeMessageImmediate</code>'s room-preview recompute skips whispers.</li>
 </ul>
+
+
+<h3 id="contract">6.5 Wire contract (backend ⇄ app)</h3>
+<div class="tbl"><table>
+<tr><th>Call / field</th><th>Shape</th><th>Notes</th></tr>
+<tr><td><code>messages:send</code>, <code>scheduledMessages</code> schedule, <code>interactions</code> create (poll, checklist, event)</td><td>+ <code>whisperTo?: Id&lt;"users"&gt;[]</code></td><td>Optional and additive. Scheduled whispers store the list and pass it to <code>sendCore</code> when they're released.</td></tr>
+<tr><td>Message rows (<code>list</code>, <code>listBefore</code>, <code>listAfter</code>, <code>listAround</code>, <code>getThreadPage</code>)</td><td>+ <code>whisperTo?: string[]</code></td><td>Only ever returned to the author and the people on the list.</td></tr>
+<tr><td><code>rooms:listUserRooms</code> row, <code>rooms:getRoom</code></td><td><code>lastMessage</code>, <code>lastMessageTime</code>, <code>lastMessageSenderId</code> are overridden per viewer when their <code>whisperLast</code> is newer, plus <code>lastMessageWhisper: true</code>. <code>unreadCount</code> includes <code>whisperUnread</code>. + <code>whispersAllowed: boolean</code></td><td>Order and unread need no app change. <code>whispersAllowed</code> is resolved: the room setting (unset means on for private groups, off for public ones), and false for DMs, E2EE rooms and system rooms.</td></tr>
+<tr><td><code>rooms:setWhispersAllowed</code></td><td><code>{roomId, allowed: boolean}</code></td><td>Callable by whoever can already edit the group's settings.</td></tr>
+<tr><td><code>whispers:candidates</code> (one-shot query)</td><td><code>{roomId}</code> → <code>{allowed, max: 32, people: [{userId, ready}]}</code></td><td>The viewer is excluded, and so are people blocked in either direction. <code>ready</code> follows the readiness rule below.</td></tr>
+<tr><td><code>whispers:markDeviceReady</code> (mutation)</td><td><code>{deviceId}</code></td><td>New builds call it once per device after registering. It's idempotent and sets <code>userDevices.whisperReady</code>. A person is ready when they have at least 1 counted device and every counted device is ready. A device counts if it has a live session or was seen in the last 30 days.</td></tr>
+<tr><td><code>typing:setTyping</code></td><td>+ <code>whisperTo?: Id&lt;"users"&gt;[]</code></td><td>The row is visible only to the people on the list.</td></tr>
+<tr><td>Push payload</td><td>+ <code>whisper: "1"</code>; body <i>{name} whispered: {text}</i> (or the hidden-preview copy)</td><td>The list itself is never in the payload.</td></tr>
+<tr><td>Errors (<code>throw new Error(...)</code>, the house convention)</td><td><code>WHISPER_NOT_ALLOWED</code> · <code>WHISPER_TOO_MANY</code> · <code>WHISPER_NOT_MEMBER:&lt;id,id&gt;</code> · <code>WHISPER_BLOCKED:&lt;id,id&gt;</code> · <code>WHISPER_NOT_READY:&lt;id,id&gt;</code> · <code>WHISPER_REPLY_PUBLIC</code> · <code>WHISPER_REPLY_WIDENS</code> · <code>WHISPER_NO_EVERYONE</code> · <code>WHISPER_NO_PIN</code> · <code>WHISPER_NO_FORWARD</code> · <code>WHISPER_E2EE</code></td><td>The app splits each code at <code>:</code>, and the ids after it drive the inline fixes in 4.6. All of them are permanent refusals for the outbox.</td></tr>
+</table></div>
 
 <h2 id="surfaces">7. Every surface, and what changes</h2>
 <p class="small">From the 2026-12-17 audit of <code>backend/convex</code>. Line numbers are as of 346a77c5.</p>
@@ -478,13 +499,13 @@ message, part of one, or something derived from one calls it. <b>A coverage test
 
 <h2 id="risks">13. Risks and open questions</h2>
 <div class="risk"><b>A reader that forgets the gate</b> is the one way this fails badly. The coverage test (6.3) and the leak matrix (11.1) are the defence, and both are required before phase 1 ships.</div>
-<div class="risk"><b>Guardian visibility:</b> confirm what a guardian can see of a child's group chats today. Whispers must match it exactly: never less (a hidden channel to a child) and never more.</div>
 <div class="risk"><b>Range re-runs:</b> a busy whisper thread re-runs the room's open transcripts for everyone (with unchanged results). That's the same as a normal message today, so it isn't a regression, but measure it after deploy (R18).</div>
-<h3 id="open">Open questions for you</h3>
+<h3 id="open">Settled 2026-12-17</h3>
 <ul>
-<li><b>Public rooms</b>: off by default, with admins able to turn whispers on (my recommendation, D8)? Or never allowed in public rooms?</li>
-<li><b>The glyph</b>: an ear with sound waves, two speech bubbles leaning together, or a finger-to-lips "hush"? I'd go with the leaning bubbles: it reads as "between some of us" without feeling sneaky.</li>
-<li><b>Should people on the list see who else is on it?</b> I'd say yes (the header names them): gossip you can't see the audience of feels unsafe to answer.</li>
+<li><b>Public rooms</b>: whispers are off by default, and admins can turn them on (D8).</li>
+<li><b>The glyph</b>: leaning bubbles is the default. Ear and hush are options in Settings (4.7b).</li>
+<li><b>People on the list see who else is on it</b>: yes, the header names them.</li>
+<li><b>Guardians</b>: <code>canReadRoom</code> is membership only, so a guardian can't read a child's group messages today. Whispers add nothing and hide nothing beyond that.</li>
 </ul>
 </div>
 
