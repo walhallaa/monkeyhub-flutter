@@ -14726,6 +14726,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Vous faites cela trop souvent. Réessayez dans un petit moment.';
 
   @override
+  String get limitSocialLinkRequired =>
+      'Liez votre compte Apple ou Google pour faire cela. Vous le trouverez dans Profil, sous Comptes liés.';
+
+  @override
   String get limitRoomFull => 'Ce salon est complet.';
 
   @override
@@ -18115,4 +18119,89 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get momentViewerOpenLink => 'Ouvrir le lien';
+
+  @override
+  String get fileViewerEdit => 'Modifier';
+
+  @override
+  String get fileViewerDone => 'OK';
+
+  @override
+  String get fileViewerFind => 'Rechercher dans le document';
+
+  @override
+  String get fileViewerMore => 'Plus';
+
+  @override
+  String get fileViewerShare => 'Partager ou enregistrer';
+
+  @override
+  String get fileViewerOpenNative => 'Ouvrir dans Coup d’œil';
+
+  @override
+  String get fileViewerSendCopy =>
+      'Envoyer la copie modifiée dans la discussion';
+
+  @override
+  String get fileViewerSaveCopy => 'Enregistrer la copie modifiée';
+
+  @override
+  String get fileViewerRevert => 'Revenir à l’original';
+
+  @override
+  String get fileViewerEditedTag => 'Modifié';
+
+  @override
+  String fileViewerEditedName(String name) {
+    return '$name (modifié)';
+  }
+
+  @override
+  String get fileViewerCloseTitle => 'Conserver vos modifications ?';
+
+  @override
+  String get fileViewerCloseMessage =>
+      'Le fichier dans la discussion ne change pas. Envoyez ou enregistrez une copie pour garder vos modifications.';
+
+  @override
+  String get fileViewerDiscard => 'Abandonner les modifications';
+
+  @override
+  String get fileViewerKeepEditing => 'Continuer à modifier';
+
+  @override
+  String get fileViewerSent => 'Envoyé dans la discussion';
+
+  @override
+  String get fileViewerFindHint => 'Rechercher';
+
+  @override
+  String fileViewerFindCount(int current, int total) {
+    return '$current sur $total';
+  }
+
+  @override
+  String get fileViewerFindNone => 'Aucun résultat';
+
+  @override
+  String get fileViewerFindPrevious => 'Résultat précédent';
+
+  @override
+  String get fileViewerFindNext => 'Résultat suivant';
+
+  @override
+  String get fileViewerNoPreviewTitle => 'Aucun aperçu pour ce fichier';
+
+  @override
+  String fileViewerNoPreviewMessage(String type) {
+    return 'Les fichiers $type ne peuvent pas encore s’afficher ici. Partagez-le pour l’ouvrir dans une autre app.';
+  }
+
+  @override
+  String get fileViewerTryAgain => 'Réessayer';
+
+  @override
+  String fileViewerCopyTooBig(String size) {
+    return 'La copie modifiée dépasse $size, elle est trop lourde pour être envoyée.';
+  }
 }

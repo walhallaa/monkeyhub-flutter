@@ -4,6 +4,7 @@ import { mutation, query } from "./functions";
 import { v } from "convex/values";
 import { canReadRoom } from "./roomAccess";
 import { consume } from "./rateLimit";
+import { LIMITED_UPLOAD_URLS_PER_HOUR, capFor, trustOf } from "./trust";
 import { internal } from "./_generated/api";
 import { cursorOf, pageAfter } from "./deletionCore";
 import { FILE_FIELDS } from "./referenceRules";
@@ -69,7 +70,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // Generate a short-lived upload URL for the client to PUT a file directly to Convex storage
 export const generateUploadUrl = mutation({
   handler: async (ctx, { userId }) => {
-    await consume(ctx, `upload:${userId}`, MAX_UPLOAD_URLS_PER_HOUR, 60 * 60 * 1000);
+    const trust = await trustOf(ctx, userId);
+    await consume(
+      ctx,
+      `upload:${userId}`,
+      capFor(trust, MAX_UPLOAD_URLS_PER_HOUR, LIMITED_UPLOAD_URLS_PER_HOUR),
+      60 * 60 * 1000,
+    );
     return await ctx.storage.generateUploadUrl();
   },
 });

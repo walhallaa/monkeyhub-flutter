@@ -14530,6 +14530,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'You\'re doing that too often. Try again in a little while.';
 
   @override
+  String get limitSocialLinkRequired =>
+      'Link your Apple or Google account to do this. You\'ll find it in Profile, under Linked accounts.';
+
+  @override
   String get limitRoomFull => 'This room is full.';
 
   @override
@@ -17875,4 +17879,88 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get momentViewerOpenLink => 'Open link';
+
+  @override
+  String get fileViewerEdit => 'Edit';
+
+  @override
+  String get fileViewerDone => 'Done';
+
+  @override
+  String get fileViewerFind => 'Find in document';
+
+  @override
+  String get fileViewerMore => 'More';
+
+  @override
+  String get fileViewerShare => 'Share or save';
+
+  @override
+  String get fileViewerOpenNative => 'Open in Quick Look';
+
+  @override
+  String get fileViewerSendCopy => 'Send edited copy to chat';
+
+  @override
+  String get fileViewerSaveCopy => 'Save edited copy';
+
+  @override
+  String get fileViewerRevert => 'Revert to original';
+
+  @override
+  String get fileViewerEditedTag => 'Edited';
+
+  @override
+  String fileViewerEditedName(String name) {
+    return '$name (edited)';
+  }
+
+  @override
+  String get fileViewerCloseTitle => 'Keep your edits?';
+
+  @override
+  String get fileViewerCloseMessage =>
+      'The file in the chat stays as it was. Send or save a copy to keep your changes.';
+
+  @override
+  String get fileViewerDiscard => 'Discard edits';
+
+  @override
+  String get fileViewerKeepEditing => 'Keep editing';
+
+  @override
+  String get fileViewerSent => 'Sent to the chat';
+
+  @override
+  String get fileViewerFindHint => 'Find';
+
+  @override
+  String fileViewerFindCount(int current, int total) {
+    return '$current of $total';
+  }
+
+  @override
+  String get fileViewerFindNone => 'No matches';
+
+  @override
+  String get fileViewerFindPrevious => 'Previous match';
+
+  @override
+  String get fileViewerFindNext => 'Next match';
+
+  @override
+  String get fileViewerNoPreviewTitle => 'No preview for this file';
+
+  @override
+  String fileViewerNoPreviewMessage(String type) {
+    return '$type files can\'t be shown here yet. Share it to open it in another app.';
+  }
+
+  @override
+  String get fileViewerTryAgain => 'Try again';
+
+  @override
+  String fileViewerCopyTooBig(String size) {
+    return 'The edited copy is over $size, too big to send.';
+  }
 }

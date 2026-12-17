@@ -666,6 +666,17 @@ EOF</code></pre>
 <tr><td><code>continueKeys:mint</code> (once per child device; Apple re-checks the keychain locally each launch, no call)</td><td>1 get + &le; 6 rows by_user</td><td>1 insert, &le; 1 delete</td><td>0 (no subscription reads the table)</td><td>0</td></tr>
 <tr><td><code>continueKeys:redeem</code> (once per new device)</td><td>1 by_keyHash, user, device row, + <code>mintSession</code></td><td>key patch, device upsert, presence, + <code>mintSession</code></td><td>Same as a pairing</td><td>0</td></tr>
 </table></div>
+<h3>Decided 2026-12-17</h3>
+<ol>
+  <li><b>Abuse guard for cheap accounts</b> (<code>trust.ts</code>). Reported: many odd new accounts. Measured over the last 60 signups (Dec 5 to 17): 50 came through Apple or Google, 10 were username + password only, so a gate on password accounts alone would miss most of them. Two tiers: an account with no <code>socialIdentities</code> row ("not social-linked") may not create a public room, join one from Discover, or send a message request (<code>SOCIAL_LINK_REQUIRED</code>), and runs on the smaller caps for as long as it stays unlinked. Every account in its first 48 hours, linked or not, runs on the smaller caps: 5 friend/message requests a day (normally 30), 30 upload URLs an hour (120), 3 rooms created a day (10). Password signups get their own limit on top of the shared one: 2 per device a day and 10 an hour app-wide. Linking Apple or Google in Profile, under Linked accounts, lifts the gate at once.</li>
+  <li><b>"Linked" is read, not stored.</b> It comes from <code>socialIdentities.by_user</code> (an existing index); there is no flag on <code>users</code>, so link, unlink and account merge stay the only writers and nothing needs a backfill. Not called "verified" and not shown to other people. Child accounts are exempt from the gate: they cannot link, and their guardian's policy already governs what they reach. Invite links and named invitations are not gated: someone chose to bring that person in. DMs and feed posts already require a friendship and need no gate.</li>
+  <li><b>Kill switch:</b> <code>TRUST_GUARD_OFF=1</code> on the deployment turns every check into a no-op. The backend tests run with it set (<code>vitest.config.ts</code>) because most fixtures sign up password accounts; <code>trust.test.ts</code> turns it back on. Older app versions show their generic "couldn't join / couldn't send" message for the new refusal; new builds say what to do (<code>limitSocialLinkRequired</code>).</li>
+</ol>
+<div class="tbl"><table>
+<tr><th>Action</th><th>Reads</th><th>Writes</th><th>Re-runs</th><th>Idle</th></tr>
+<tr><td><code>auth:signup</code> (password)</td><td>+ 2 rateBuckets by_key</td><td>+ 2 bucket upserts</td><td>0 (side table, R1)</td><td>0</td></tr>
+<tr><td><code>friends:sendRequest</code>, <code>friends:createDirectRequest</code>, <code>rooms:create</code>, <code>rooms:join</code>, <code>files:generateUploadUrl</code></td><td>+ 1 user get + 1 socialIdentities by_user</td><td>0 (the existing bucket write only changes its cap)</td><td>0</td><td>0</td></tr>
+</table></div>
 <h3>Recommended order</h3>
 <ol>
   <li>Phase A: A1 (mirror off), A2 (file reaper), A3 (cache + purge; needs the Cloudflare token).</li>

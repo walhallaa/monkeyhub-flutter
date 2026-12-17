@@ -24175,6 +24175,12 @@ abstract class AppLocalizations {
   /// **'You\'re doing that too often. Try again in a little while.'**
   String get limitTooOften;
 
+  /// Shown when an account without Apple or Google linked tries a public room or a message request (server code SOCIAL_LINK_REQUIRED). 'Linked accounts' names the Profile row.
+  ///
+  /// In en, this message translates to:
+  /// **'Link your Apple or Google account to do this. You\'ll find it in Profile, under Linked accounts.'**
+  String get limitSocialLinkRequired;
+
   /// Toast when joining or adding someone to a room that already has the maximum number of members (ROOM_FULL).
   ///
   /// In en, this message translates to:
@@ -29460,6 +29466,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open link'**
   String get momentViewerOpenLink;
+
+  /// File viewer top bar: button that turns on editing for the open document.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get fileViewerEdit;
+
+  /// File viewer top bar: button that leaves editing mode (edits are kept).
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get fileViewerDone;
+
+  /// File viewer: icon button label that opens the find-in-document bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Find in document'**
+  String get fileViewerFind;
+
+  /// File viewer: label of the More (…) menu button in the top bar.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get fileViewerMore;
+
+  /// File viewer More menu: share or save the original file through the system share sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Share or save'**
+  String get fileViewerShare;
+
+  /// File viewer More menu (Apple devices): open the file in Apple's Quick Look previewer, which can show and mark up more formats.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in Quick Look'**
+  String get fileViewerOpenNative;
+
+  /// File viewer: action that sends the edited document into the chat it came from, as a new file. The original message is unchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Send edited copy to chat'**
+  String get fileViewerSendCopy;
+
+  /// File viewer: action that shares/saves the edited document through the system share sheet as a new file.
+  ///
+  /// In en, this message translates to:
+  /// **'Save edited copy'**
+  String get fileViewerSaveCopy;
+
+  /// File viewer More menu: throw away all edits and go back to the original document.
+  ///
+  /// In en, this message translates to:
+  /// **'Revert to original'**
+  String get fileViewerRevert;
+
+  /// File viewer: small tag next to the status line showing the document has unsaved edits.
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get fileViewerEditedTag;
+
+  /// File viewer: file name given to an edited copy. {name} is the original name without its extension; the extension is added after this text.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (edited)'**
+  String fileViewerEditedName(String name);
+
+  /// File viewer: title of the sheet shown when closing a document that has unsaved edits.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your edits?'**
+  String get fileViewerCloseTitle;
+
+  /// File viewer: body of the unsaved-edits sheet. The original file in the chat is never changed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file in the chat stays as it was. Send or save a copy to keep your changes.'**
+  String get fileViewerCloseMessage;
+
+  /// File viewer unsaved-edits sheet: destructive button that closes and throws the edits away.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard edits'**
+  String get fileViewerDiscard;
+
+  /// File viewer unsaved-edits sheet: cancel button that returns to the document.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get fileViewerKeepEditing;
+
+  /// File viewer: toast after the edited copy was sent into the chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the chat'**
+  String get fileViewerSent;
+
+  /// File viewer find bar: placeholder text in the search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get fileViewerFindHint;
+
+  /// File viewer find bar: position of the selected match among all matches, e.g. '3 of 17'.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {total}'**
+  String fileViewerFindCount(int current, int total);
+
+  /// File viewer find bar: shown when the search text is not in the document.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get fileViewerFindNone;
+
+  /// File viewer find bar: button that jumps to the previous match.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous match'**
+  String get fileViewerFindPrevious;
+
+  /// File viewer find bar: button that jumps to the next match.
+  ///
+  /// In en, this message translates to:
+  /// **'Next match'**
+  String get fileViewerFindNext;
+
+  /// File viewer: headline when the app cannot show this kind of file.
+  ///
+  /// In en, this message translates to:
+  /// **'No preview for this file'**
+  String get fileViewerNoPreviewTitle;
+
+  /// File viewer: explanation under the no-preview headline. {type} is the file type badge like DOCX or FILE.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} files can\'t be shown here yet. Share it to open it in another app.'**
+  String fileViewerNoPreviewMessage(String type);
+
+  /// File viewer: retry button after a document failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get fileViewerTryAgain;
+
+  /// File viewer: toast when the edited copy is larger than the chat's file size limit. {size} is like '20.0 MB'.
+  ///
+  /// In en, this message translates to:
+  /// **'The edited copy is over {size}, too big to send.'**
+  String fileViewerCopyTooBig(String size);
 }
 
 class _AppLocalizationsDelegate

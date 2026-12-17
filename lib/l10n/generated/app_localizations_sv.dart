@@ -14562,6 +14562,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Du gör det för ofta. Försök igen om en liten stund.';
 
   @override
+  String get limitSocialLinkRequired =>
+      'Länka ditt Apple- eller Google-konto för att göra det här. Du hittar det under Profil, Länkade konton.';
+
+  @override
   String get limitRoomFull => 'Det här rummet är fullt.';
 
   @override
@@ -17921,4 +17925,88 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get momentViewerOpenLink => 'Öppna länk';
+
+  @override
+  String get fileViewerEdit => 'Redigera';
+
+  @override
+  String get fileViewerDone => 'Klar';
+
+  @override
+  String get fileViewerFind => 'Sök i dokumentet';
+
+  @override
+  String get fileViewerMore => 'Mer';
+
+  @override
+  String get fileViewerShare => 'Dela eller spara';
+
+  @override
+  String get fileViewerOpenNative => 'Öppna i Snabbtitt';
+
+  @override
+  String get fileViewerSendCopy => 'Skicka redigerad kopia till chatten';
+
+  @override
+  String get fileViewerSaveCopy => 'Spara redigerad kopia';
+
+  @override
+  String get fileViewerRevert => 'Återgå till originalet';
+
+  @override
+  String get fileViewerEditedTag => 'Redigerad';
+
+  @override
+  String fileViewerEditedName(String name) {
+    return '$name (redigerad)';
+  }
+
+  @override
+  String get fileViewerCloseTitle => 'Behålla dina ändringar?';
+
+  @override
+  String get fileViewerCloseMessage =>
+      'Filen i chatten förblir som den var. Skicka eller spara en kopia för att behålla dina ändringar.';
+
+  @override
+  String get fileViewerDiscard => 'Släng ändringar';
+
+  @override
+  String get fileViewerKeepEditing => 'Fortsätt redigera';
+
+  @override
+  String get fileViewerSent => 'Skickat till chatten';
+
+  @override
+  String get fileViewerFindHint => 'Sök';
+
+  @override
+  String fileViewerFindCount(int current, int total) {
+    return '$current av $total';
+  }
+
+  @override
+  String get fileViewerFindNone => 'Inga träffar';
+
+  @override
+  String get fileViewerFindPrevious => 'Föregående träff';
+
+  @override
+  String get fileViewerFindNext => 'Nästa träff';
+
+  @override
+  String get fileViewerNoPreviewTitle => 'Ingen förhandsvisning för filen';
+
+  @override
+  String fileViewerNoPreviewMessage(String type) {
+    return '$type-filer kan inte visas här än. Dela filen för att öppna den i en annan app.';
+  }
+
+  @override
+  String get fileViewerTryAgain => 'Försök igen';
+
+  @override
+  String fileViewerCopyTooBig(String size) {
+    return 'Den redigerade kopian är över $size, för stor att skicka.';
+  }
 }

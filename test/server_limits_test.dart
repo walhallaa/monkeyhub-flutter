@@ -13,6 +13,7 @@ void main() {
   test('each server limit maps to its own message', () {
     final cases = {
       'RATE_LIMITED': l10n.limitTooOften,
+      'SOCIAL_LINK_REQUIRED': l10n.limitSocialLinkRequired,
       'STORAGE_QUOTA_EXCEEDED': l10n.sendLimitStorageFull,
       'FILE_TOO_LARGE': l10n.sendLimitFileTooLarge,
       'MESSAGE_TOO_LONG': l10n.sendLimitMessageTooLong,

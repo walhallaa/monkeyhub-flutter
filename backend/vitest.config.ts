@@ -8,5 +8,8 @@ export default defineConfig({
     environment: "edge-runtime",
     server: { deps: { inline: ["convex-test"] } },
     include: ["convex/**/*.test.ts"],
+    // The abuse guard (convex/trust.ts) would refuse the password-signup
+    // fixtures most tests use. trust.test.ts switches it back on.
+    env: { TRUST_GUARD_OFF: "1" },
   },
 });

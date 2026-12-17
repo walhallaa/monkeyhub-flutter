@@ -14503,6 +14503,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'आप यह बहुत बार कर रहे हैं। थोड़ी देर बाद फिर से कोशिश करें।';
 
   @override
+  String get limitSocialLinkRequired =>
+      'ऐसा करने के लिए अपना Apple या Google खाता लिंक करें। यह प्रोफ़ाइल में, लिंक किए गए खाते के अंतर्गत मिलेगा।';
+
+  @override
   String get limitRoomFull => 'यह रूम भर गया है।';
 
   @override
@@ -17851,4 +17855,88 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get momentViewerOpenLink => 'लिंक खोलें';
+
+  @override
+  String get fileViewerEdit => 'संपादित करें';
+
+  @override
+  String get fileViewerDone => 'हो गया';
+
+  @override
+  String get fileViewerFind => 'दस्तावेज़ में खोजें';
+
+  @override
+  String get fileViewerMore => 'और';
+
+  @override
+  String get fileViewerShare => 'शेयर करें या सहेजें';
+
+  @override
+  String get fileViewerOpenNative => 'Quick Look में खोलें';
+
+  @override
+  String get fileViewerSendCopy => 'संपादित कॉपी चैट में भेजें';
+
+  @override
+  String get fileViewerSaveCopy => 'संपादित कॉपी सहेजें';
+
+  @override
+  String get fileViewerRevert => 'मूल पर वापस जाएँ';
+
+  @override
+  String get fileViewerEditedTag => 'संपादित';
+
+  @override
+  String fileViewerEditedName(String name) {
+    return '$name (संपादित)';
+  }
+
+  @override
+  String get fileViewerCloseTitle => 'अपने बदलाव रखें?';
+
+  @override
+  String get fileViewerCloseMessage =>
+      'चैट वाली फ़ाइल जैसी थी वैसी ही रहेगी। अपने बदलाव रखने के लिए एक कॉपी भेजें या सहेजें।';
+
+  @override
+  String get fileViewerDiscard => 'बदलाव हटाएँ';
+
+  @override
+  String get fileViewerKeepEditing => 'संपादन जारी रखें';
+
+  @override
+  String get fileViewerSent => 'चैट में भेजा गया';
+
+  @override
+  String get fileViewerFindHint => 'खोजें';
+
+  @override
+  String fileViewerFindCount(int current, int total) {
+    return '$total में से $current';
+  }
+
+  @override
+  String get fileViewerFindNone => 'कोई मिलान नहीं';
+
+  @override
+  String get fileViewerFindPrevious => 'पिछला मिलान';
+
+  @override
+  String get fileViewerFindNext => 'अगला मिलान';
+
+  @override
+  String get fileViewerNoPreviewTitle => 'इस फ़ाइल का प्रीव्यू नहीं है';
+
+  @override
+  String fileViewerNoPreviewMessage(String type) {
+    return '$type फ़ाइलें अभी यहाँ नहीं दिख सकतीं। किसी दूसरे ऐप में खोलने के लिए इसे शेयर करें।';
+  }
+
+  @override
+  String get fileViewerTryAgain => 'फिर से कोशिश करें';
+
+  @override
+  String fileViewerCopyTooBig(String size) {
+    return 'संपादित कॉपी $size से बड़ी है, भेजने के लिए बहुत बड़ी।';
+  }
 }

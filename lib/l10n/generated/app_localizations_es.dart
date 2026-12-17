@@ -14662,6 +14662,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Lo estás haciendo demasiado a menudo. Vuelve a intentarlo dentro de un rato.';
 
   @override
+  String get limitSocialLinkRequired =>
+      'Vincula tu cuenta de Apple o Google para hacer esto. Lo encontrarás en Perfil, en Cuentas vinculadas.';
+
+  @override
   String get limitRoomFull => 'Esta sala está llena.';
 
   @override
@@ -18040,4 +18044,88 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get momentViewerOpenLink => 'Abrir enlace';
+
+  @override
+  String get fileViewerEdit => 'Editar';
+
+  @override
+  String get fileViewerDone => 'Listo';
+
+  @override
+  String get fileViewerFind => 'Buscar en el documento';
+
+  @override
+  String get fileViewerMore => 'Más';
+
+  @override
+  String get fileViewerShare => 'Compartir o guardar';
+
+  @override
+  String get fileViewerOpenNative => 'Abrir en Vista rápida';
+
+  @override
+  String get fileViewerSendCopy => 'Enviar copia editada al chat';
+
+  @override
+  String get fileViewerSaveCopy => 'Guardar copia editada';
+
+  @override
+  String get fileViewerRevert => 'Volver al original';
+
+  @override
+  String get fileViewerEditedTag => 'Editado';
+
+  @override
+  String fileViewerEditedName(String name) {
+    return '$name (editado)';
+  }
+
+  @override
+  String get fileViewerCloseTitle => '¿Conservar tus cambios?';
+
+  @override
+  String get fileViewerCloseMessage =>
+      'El archivo del chat no cambia. Envía o guarda una copia para conservar tus cambios.';
+
+  @override
+  String get fileViewerDiscard => 'Descartar cambios';
+
+  @override
+  String get fileViewerKeepEditing => 'Seguir editando';
+
+  @override
+  String get fileViewerSent => 'Enviado al chat';
+
+  @override
+  String get fileViewerFindHint => 'Buscar';
+
+  @override
+  String fileViewerFindCount(int current, int total) {
+    return '$current de $total';
+  }
+
+  @override
+  String get fileViewerFindNone => 'Sin coincidencias';
+
+  @override
+  String get fileViewerFindPrevious => 'Coincidencia anterior';
+
+  @override
+  String get fileViewerFindNext => 'Coincidencia siguiente';
+
+  @override
+  String get fileViewerNoPreviewTitle => 'No hay vista previa de este archivo';
+
+  @override
+  String fileViewerNoPreviewMessage(String type) {
+    return 'Los archivos $type aún no se pueden mostrar aquí. Compártelo para abrirlo en otra app.';
+  }
+
+  @override
+  String get fileViewerTryAgain => 'Reintentar';
+
+  @override
+  String fileViewerCopyTooBig(String size) {
+    return 'La copia editada supera $size y es demasiado grande para enviarla.';
+  }
 }

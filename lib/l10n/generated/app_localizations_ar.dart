@@ -14725,6 +14725,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get limitTooOften => 'أنت تقوم بذلك كثيرًا. حاول مرة أخرى بعد قليل.';
 
   @override
+  String get limitSocialLinkRequired =>
+      'اربط حساب Apple أو Google لتتمكن من ذلك. ستجده في الملف الشخصي، ضمن الحسابات المرتبطة.';
+
+  @override
   String get limitRoomFull => 'هذه الغرفة ممتلئة.';
 
   @override
@@ -18131,4 +18135,88 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get momentViewerOpenLink => 'فتح الرابط';
+
+  @override
+  String get fileViewerEdit => 'تعديل';
+
+  @override
+  String get fileViewerDone => 'تم';
+
+  @override
+  String get fileViewerFind => 'البحث في المستند';
+
+  @override
+  String get fileViewerMore => 'المزيد';
+
+  @override
+  String get fileViewerShare => 'مشاركة أو حفظ';
+
+  @override
+  String get fileViewerOpenNative => 'فتح في النظرة السريعة';
+
+  @override
+  String get fileViewerSendCopy => 'إرسال النسخة المعدلة إلى الدردشة';
+
+  @override
+  String get fileViewerSaveCopy => 'حفظ النسخة المعدلة';
+
+  @override
+  String get fileViewerRevert => 'الرجوع إلى الأصل';
+
+  @override
+  String get fileViewerEditedTag => 'معدّل';
+
+  @override
+  String fileViewerEditedName(String name) {
+    return '$name (معدّل)';
+  }
+
+  @override
+  String get fileViewerCloseTitle => 'هل تريد الاحتفاظ بتعديلاتك؟';
+
+  @override
+  String get fileViewerCloseMessage =>
+      'يبقى الملف في الدردشة كما هو. أرسل نسخة أو احفظها للاحتفاظ بتغييراتك.';
+
+  @override
+  String get fileViewerDiscard => 'تجاهل التعديلات';
+
+  @override
+  String get fileViewerKeepEditing => 'متابعة التعديل';
+
+  @override
+  String get fileViewerSent => 'تم الإرسال إلى الدردشة';
+
+  @override
+  String get fileViewerFindHint => 'بحث';
+
+  @override
+  String fileViewerFindCount(int current, int total) {
+    return '$current من $total';
+  }
+
+  @override
+  String get fileViewerFindNone => 'لا توجد نتائج';
+
+  @override
+  String get fileViewerFindPrevious => 'النتيجة السابقة';
+
+  @override
+  String get fileViewerFindNext => 'النتيجة التالية';
+
+  @override
+  String get fileViewerNoPreviewTitle => 'لا تتوفر معاينة لهذا الملف';
+
+  @override
+  String fileViewerNoPreviewMessage(String type) {
+    return 'لا يمكن عرض ملفات $type هنا بعد. شاركه لفتحه في تطبيق آخر.';
+  }
+
+  @override
+  String get fileViewerTryAgain => 'حاول مرة أخرى';
+
+  @override
+  String fileViewerCopyTooBig(String size) {
+    return 'النسخة المعدلة أكبر من $size، وهي كبيرة جدًا للإرسال.';
+  }
 }

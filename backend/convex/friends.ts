@@ -23,6 +23,7 @@ import {
   searchUsersCore,
 } from "./users";
 import { consume } from "./rateLimit";
+import { LIMITED_FRIEND_REQUESTS_PER_DAY, assertSocialLinked, capFor, trustOf } from "./trust";
 import { VANISH_TTL_MS, assertSeenTimer, syncSecretClock } from "./vanishCore";
 import { ERR_FILTER_BLOCKED, hasHit } from "./contentFilter";
 
@@ -200,7 +201,9 @@ async function createDirectRoom(
 export const sendRequest = mutation({
   args: { userId: v.id("users"), friendUsername: v.string() },
   handler: async (ctx, { userId, friendUsername }) => {
-    await consume(ctx, `freq:${userId}`, MAX_FRIEND_REQUESTS_PER_DAY, DAY_MS);
+    // Unlinked and new accounts get a smaller daily allowance (see trust.ts).
+    const trust = await trustOf(ctx, userId);
+    await consume(ctx, `freq:${userId}`, capFor(trust, MAX_FRIEND_REQUESTS_PER_DAY, LIMITED_FRIEND_REQUESTS_PER_DAY), DAY_MS);
     const friend = await ctx.db
       .query("users")
       .withIndex("by_username", (q) => q.eq("username", friendUsername))
@@ -389,7 +392,11 @@ export const createDirectRequest = mutation({
   },
   handler: async (ctx, { userId, friendId, roomType, messageLifetime, messageClock, initialMessage }) => {
     if (userId.toString() === friendId.toString()) throw new Error("CANNOT_ADD_SELF");
-    await consume(ctx, `freq:${userId}`, MAX_FRIEND_REQUESTS_PER_DAY, DAY_MS);
+    // A message request lands in a stranger's inbox: Apple or Google first,
+    // and the smaller allowance while new (see trust.ts).
+    const trust = await trustOf(ctx, userId);
+    assertSocialLinked(trust);
+    await consume(ctx, `freq:${userId}`, capFor(trust, MAX_FRIEND_REQUESTS_PER_DAY, LIMITED_FRIEND_REQUESTS_PER_DAY), DAY_MS);
     await consume(ctx, `freqpair:${userId}:${friendId}`, 3, 7 * DAY_MS);
 
     const target = await getLiveUser(ctx, friendId);

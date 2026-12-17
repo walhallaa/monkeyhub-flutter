@@ -13761,6 +13761,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get limitTooOften => '操作过于频繁，请稍后再试。';
 
   @override
+  String get limitSocialLinkRequired =>
+      '请先关联 Apple 或 Google 账号才能进行此操作。可在“个人资料”的“关联账号”中设置。';
+
+  @override
   String get limitRoomFull => '此房间已满。';
 
   @override
@@ -16963,4 +16967,87 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get momentViewerOpenLink => '打开链接';
+
+  @override
+  String get fileViewerEdit => '编辑';
+
+  @override
+  String get fileViewerDone => '完成';
+
+  @override
+  String get fileViewerFind => '在文稿中查找';
+
+  @override
+  String get fileViewerMore => '更多';
+
+  @override
+  String get fileViewerShare => '共享或存储';
+
+  @override
+  String get fileViewerOpenNative => '在快速查看中打开';
+
+  @override
+  String get fileViewerSendCopy => '将编辑后的副本发送到聊天';
+
+  @override
+  String get fileViewerSaveCopy => '存储编辑后的副本';
+
+  @override
+  String get fileViewerRevert => '复原为原件';
+
+  @override
+  String get fileViewerEditedTag => '已编辑';
+
+  @override
+  String fileViewerEditedName(String name) {
+    return '$name（已编辑）';
+  }
+
+  @override
+  String get fileViewerCloseTitle => '保留你的编辑吗？';
+
+  @override
+  String get fileViewerCloseMessage => '聊天中的文件保持不变。发送或存储副本以保留你的更改。';
+
+  @override
+  String get fileViewerDiscard => '放弃编辑';
+
+  @override
+  String get fileViewerKeepEditing => '继续编辑';
+
+  @override
+  String get fileViewerSent => '已发送到聊天';
+
+  @override
+  String get fileViewerFindHint => '查找';
+
+  @override
+  String fileViewerFindCount(int current, int total) {
+    return '第 $current 个，共 $total 个';
+  }
+
+  @override
+  String get fileViewerFindNone => '无匹配项';
+
+  @override
+  String get fileViewerFindPrevious => '上一个匹配项';
+
+  @override
+  String get fileViewerFindNext => '下一个匹配项';
+
+  @override
+  String get fileViewerNoPreviewTitle => '此文件无法预览';
+
+  @override
+  String fileViewerNoPreviewMessage(String type) {
+    return '这里还无法显示 $type 文件。共享后可在其他 App 中打开。';
+  }
+
+  @override
+  String get fileViewerTryAgain => '重试';
+
+  @override
+  String fileViewerCopyTooBig(String size) {
+    return '编辑后的副本超过 $size，太大无法发送。';
+  }
 }

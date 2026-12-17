@@ -26,6 +26,9 @@ String? serverLimitMessage(Object error, AppLocalizations l10n) {
   if (s.contains('DEVICE_LOGIN_BUSY')) return l10n.limitDeviceLoginBusy;
   if (s.contains('TOO_MANY_MESSAGES')) return l10n.limitRequestMessages;
   if (s.contains('TOO_MANY_ATTEMPTS')) return l10n.authErrorTooManyAttempts;
+  // An account without Apple or Google linked, refused a public room or a
+  // message request. See `backend/convex/trust.ts`.
+  if (s.contains('SOCIAL_LINK_REQUIRED')) return l10n.limitSocialLinkRequired;
   if (s.contains('RATE_LIMITED')) return l10n.limitTooOften;
   return null;
 }

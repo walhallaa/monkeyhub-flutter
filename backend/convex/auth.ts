@@ -45,6 +45,7 @@ import {
   refusal,
   throttleSignup,
 } from "./rateLimit";
+import { throttlePasswordSignup } from "./trust";
 import { isRetiredHandle } from "./retiredHandles";
 import { enqueueDeletion, getLiveUser, isTombstoned, startUserDeletion } from "./deletionCore";
 import { hashPassword, upgradeIfLegacy, verifyPassword } from "./passwords";
@@ -151,6 +152,7 @@ export const signup = publicMutation({
     username = normaliseUsername(username);
     await assertNoCaseTwin(ctx, username);
     await throttleSignup(ctx, deviceId);
+    await throttlePasswordSignup(ctx, deviceId);
     // A banned password user has no Apple/Google identity to match, so the
     // install secret (and email, if an old client sent one) stands in for it.
     await assertSignupNotBanned(ctx, { deviceSecret, email });

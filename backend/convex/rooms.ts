@@ -41,6 +41,7 @@ import {
   roomPasswordKey,
   consume,
 } from "./rateLimit";
+import { LIMITED_ROOMS_CREATED_PER_DAY, assertSocialLinked, capFor, trustOf } from "./trust";
 
 /** Rooms one account may create per day. */
 const MAX_ROOMS_CREATED_PER_DAY = 10;
@@ -87,7 +88,12 @@ export const create = mutation({
     // then only private ones — a child publishing a public room would be a
     // discoverable surface nobody approved.
     await assertChildPolicy(ctx, userId, "canCreateRooms");
-    await consume(ctx, `roomcreate:${userId}`, MAX_ROOMS_CREATED_PER_DAY, 24 * 60 * 60 * 1000);
+    // A public room is listed in Discover for everyone: Apple or Google first.
+    // Private rooms stay open to every account, on a smaller daily allowance
+    // while unlinked or new (see trust.ts).
+    const trust = await trustOf(ctx, userId);
+    if (!isPrivate) assertSocialLinked(trust);
+    await consume(ctx, `roomcreate:${userId}`, capFor(trust, MAX_ROOMS_CREATED_PER_DAY, LIMITED_ROOMS_CREATED_PER_DAY), 24 * 60 * 60 * 1000);
     assertRoomTextLengths(name, description);
     assertUserRoomName(name);
     const creatorIsChild = await isChild(ctx, userId);
@@ -149,6 +155,10 @@ export const join = mutation({
     // with.
     if (room.isPrivate) throw new Error("ROOM_IS_PRIVATE");
     await assertNotRemoved(ctx, roomId, userId);
+    // Discover puts strangers in one room: Apple or Google first (trust.ts).
+    // Invite links and named invitations do not come through here, so an
+    // unlinked account can still be brought in by someone who chose to.
+    assertSocialLinked(await trustOf(ctx, userId));
 
     if (room.passwordHash) {
       if (!passwordHash || passwordHash.length === 0) throw new Error("ROOM_PASSWORD_REQUIRED");

@@ -13926,6 +13926,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get limitTooOften => '너무 자주 시도하고 있어요. 잠시 후 다시 시도해 주세요.';
 
   @override
+  String get limitSocialLinkRequired =>
+      '이 작업을 하려면 Apple 또는 Google 계정을 연결하세요. 프로필의 연결된 계정에서 할 수 있어요.';
+
+  @override
   String get limitRoomFull => '이 방은 정원이 가득 찼어요.';
 
   @override
@@ -17148,4 +17152,88 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get momentViewerOpenLink => '링크 열기';
+
+  @override
+  String get fileViewerEdit => '편집';
+
+  @override
+  String get fileViewerDone => '완료';
+
+  @override
+  String get fileViewerFind => '문서에서 찾기';
+
+  @override
+  String get fileViewerMore => '더 보기';
+
+  @override
+  String get fileViewerShare => '공유 또는 저장';
+
+  @override
+  String get fileViewerOpenNative => '훑어보기에서 열기';
+
+  @override
+  String get fileViewerSendCopy => '편집한 사본을 채팅에 보내기';
+
+  @override
+  String get fileViewerSaveCopy => '편집한 사본 저장';
+
+  @override
+  String get fileViewerRevert => '원본으로 되돌리기';
+
+  @override
+  String get fileViewerEditedTag => '편집됨';
+
+  @override
+  String fileViewerEditedName(String name) {
+    return '$name (편집됨)';
+  }
+
+  @override
+  String get fileViewerCloseTitle => '편집 내용을 유지할까요?';
+
+  @override
+  String get fileViewerCloseMessage =>
+      '채팅의 파일은 그대로 유지됩니다. 변경 사항을 유지하려면 사본을 보내거나 저장하세요.';
+
+  @override
+  String get fileViewerDiscard => '편집 내용 버리기';
+
+  @override
+  String get fileViewerKeepEditing => '계속 편집';
+
+  @override
+  String get fileViewerSent => '채팅에 보냈습니다';
+
+  @override
+  String get fileViewerFindHint => '찾기';
+
+  @override
+  String fileViewerFindCount(int current, int total) {
+    return '$current/$total';
+  }
+
+  @override
+  String get fileViewerFindNone => '일치 항목 없음';
+
+  @override
+  String get fileViewerFindPrevious => '이전 항목';
+
+  @override
+  String get fileViewerFindNext => '다음 항목';
+
+  @override
+  String get fileViewerNoPreviewTitle => '이 파일은 미리 볼 수 없습니다';
+
+  @override
+  String fileViewerNoPreviewMessage(String type) {
+    return '$type 파일은 아직 여기에서 볼 수 없습니다. 다른 앱에서 열려면 공유하세요.';
+  }
+
+  @override
+  String get fileViewerTryAgain => '다시 시도';
+
+  @override
+  String fileViewerCopyTooBig(String size) {
+    return '편집한 사본이 $size를 넘어 보낼 수 없습니다.';
+  }
 }

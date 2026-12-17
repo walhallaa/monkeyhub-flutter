@@ -14669,6 +14669,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Está a fazer isso com demasiada frequência. Tente novamente daqui a pouco.';
 
   @override
+  String get limitSocialLinkRequired =>
+      'Ligue a sua conta Apple ou Google para fazer isto. Encontra-a em Perfil, em Contas ligadas.';
+
+  @override
   String get limitRoomFull => 'Esta sala está cheia.';
 
   @override
@@ -18049,6 +18053,90 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get momentViewerOpenLink => 'Abrir ligação';
+
+  @override
+  String get fileViewerEdit => 'Editar';
+
+  @override
+  String get fileViewerDone => 'OK';
+
+  @override
+  String get fileViewerFind => 'Procurar no documento';
+
+  @override
+  String get fileViewerMore => 'Mais';
+
+  @override
+  String get fileViewerShare => 'Partilhar ou guardar';
+
+  @override
+  String get fileViewerOpenNative => 'Abrir na Pré-visualização rápida';
+
+  @override
+  String get fileViewerSendCopy => 'Enviar cópia editada para a conversa';
+
+  @override
+  String get fileViewerSaveCopy => 'Guardar cópia editada';
+
+  @override
+  String get fileViewerRevert => 'Voltar ao original';
+
+  @override
+  String get fileViewerEditedTag => 'Editado';
+
+  @override
+  String fileViewerEditedName(String name) {
+    return '$name (editado)';
+  }
+
+  @override
+  String get fileViewerCloseTitle => 'Manter as suas edições?';
+
+  @override
+  String get fileViewerCloseMessage =>
+      'O ficheiro na conversa fica igual. Envie ou guarde uma cópia para manter as suas alterações.';
+
+  @override
+  String get fileViewerDiscard => 'Descartar edições';
+
+  @override
+  String get fileViewerKeepEditing => 'Continuar a editar';
+
+  @override
+  String get fileViewerSent => 'Enviado para a conversa';
+
+  @override
+  String get fileViewerFindHint => 'Procurar';
+
+  @override
+  String fileViewerFindCount(int current, int total) {
+    return '$current de $total';
+  }
+
+  @override
+  String get fileViewerFindNone => 'Sem resultados';
+
+  @override
+  String get fileViewerFindPrevious => 'Resultado anterior';
+
+  @override
+  String get fileViewerFindNext => 'Resultado seguinte';
+
+  @override
+  String get fileViewerNoPreviewTitle => 'Sem pré-visualização deste ficheiro';
+
+  @override
+  String fileViewerNoPreviewMessage(String type) {
+    return 'Os ficheiros $type ainda não podem ser mostrados aqui. Partilhe para abrir noutra app.';
+  }
+
+  @override
+  String get fileViewerTryAgain => 'Tentar novamente';
+
+  @override
+  String fileViewerCopyTooBig(String size) {
+    return 'A cópia editada ultrapassa $size e é demasiado grande para enviar.';
+  }
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -32698,6 +32786,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Você está fazendo isso com muita frequência. Tente de novo daqui a pouco.';
 
   @override
+  String get limitSocialLinkRequired =>
+      'Vincule sua conta Apple ou Google para fazer isso. Você encontra em Perfil, em Contas vinculadas.';
+
+  @override
   String get limitRoomFull => 'Esta sala está cheia.';
 
   @override
@@ -36077,4 +36169,88 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get momentViewerOpenLink => 'Abrir link';
+
+  @override
+  String get fileViewerEdit => 'Editar';
+
+  @override
+  String get fileViewerDone => 'OK';
+
+  @override
+  String get fileViewerFind => 'Buscar no documento';
+
+  @override
+  String get fileViewerMore => 'Mais';
+
+  @override
+  String get fileViewerShare => 'Compartilhar ou salvar';
+
+  @override
+  String get fileViewerOpenNative => 'Abrir na Visualização Rápida';
+
+  @override
+  String get fileViewerSendCopy => 'Enviar cópia editada para a conversa';
+
+  @override
+  String get fileViewerSaveCopy => 'Salvar cópia editada';
+
+  @override
+  String get fileViewerRevert => 'Voltar ao original';
+
+  @override
+  String get fileViewerEditedTag => 'Editado';
+
+  @override
+  String fileViewerEditedName(String name) {
+    return '$name (editado)';
+  }
+
+  @override
+  String get fileViewerCloseTitle => 'Manter suas edições?';
+
+  @override
+  String get fileViewerCloseMessage =>
+      'O arquivo na conversa continua igual. Envie ou salve uma cópia para manter suas alterações.';
+
+  @override
+  String get fileViewerDiscard => 'Descartar edições';
+
+  @override
+  String get fileViewerKeepEditing => 'Continuar editando';
+
+  @override
+  String get fileViewerSent => 'Enviado para a conversa';
+
+  @override
+  String get fileViewerFindHint => 'Buscar';
+
+  @override
+  String fileViewerFindCount(int current, int total) {
+    return '$current de $total';
+  }
+
+  @override
+  String get fileViewerFindNone => 'Nenhum resultado';
+
+  @override
+  String get fileViewerFindPrevious => 'Resultado anterior';
+
+  @override
+  String get fileViewerFindNext => 'Próximo resultado';
+
+  @override
+  String get fileViewerNoPreviewTitle => 'Sem pré-visualização deste arquivo';
+
+  @override
+  String fileViewerNoPreviewMessage(String type) {
+    return 'Arquivos $type ainda não podem ser exibidos aqui. Compartilhe para abrir em outro app.';
+  }
+
+  @override
+  String get fileViewerTryAgain => 'Tentar de novo';
+
+  @override
+  String fileViewerCopyTooBig(String size) {
+    return 'A cópia editada passa de $size e é grande demais para enviar.';
+  }
 }

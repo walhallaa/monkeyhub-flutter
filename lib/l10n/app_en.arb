@@ -17340,6 +17340,10 @@
   "@limitTooOften": {
     "description": "Generic toast when the server refuses an action because the user did it too often (RATE_LIMITED): creating rooms, friend requests, invites, calls, uploads, reports and similar. Calm, not alarming."
   },
+  "limitSocialLinkRequired": "Link your Apple or Google account to do this. You'll find it in Profile, under Linked accounts.",
+  "@limitSocialLinkRequired": {
+    "description": "Shown when an account without Apple or Google linked tries a public room or a message request (server code SOCIAL_LINK_REQUIRED). 'Linked accounts' names the Profile row."
+  },
   "limitRoomFull": "This room is full.",
   "@limitRoomFull": {
     "description": "Toast when joining or adding someone to a room that already has the maximum number of members (ROOM_FULL)."
@@ -20849,5 +20853,128 @@
   "momentViewerOpenLink": "Open link",
   "@momentViewerOpenLink": {
     "description": "Highlight viewer: accessibility label of the link sticker over a story; opens the linked page."
+  },
+  "fileViewerEdit": "Edit",
+  "@fileViewerEdit": {
+    "description": "File viewer top bar: button that turns on editing for the open document."
+  },
+  "fileViewerDone": "Done",
+  "@fileViewerDone": {
+    "description": "File viewer top bar: button that leaves editing mode (edits are kept)."
+  },
+  "fileViewerFind": "Find in document",
+  "@fileViewerFind": {
+    "description": "File viewer: icon button label that opens the find-in-document bar."
+  },
+  "fileViewerMore": "More",
+  "@fileViewerMore": {
+    "description": "File viewer: label of the More (…) menu button in the top bar."
+  },
+  "fileViewerShare": "Share or save",
+  "@fileViewerShare": {
+    "description": "File viewer More menu: share or save the original file through the system share sheet."
+  },
+  "fileViewerOpenNative": "Open in Quick Look",
+  "@fileViewerOpenNative": {
+    "description": "File viewer More menu (Apple devices): open the file in Apple's Quick Look previewer, which can show and mark up more formats."
+  },
+  "fileViewerSendCopy": "Send edited copy to chat",
+  "@fileViewerSendCopy": {
+    "description": "File viewer: action that sends the edited document into the chat it came from, as a new file. The original message is unchanged."
+  },
+  "fileViewerSaveCopy": "Save edited copy",
+  "@fileViewerSaveCopy": {
+    "description": "File viewer: action that shares/saves the edited document through the system share sheet as a new file."
+  },
+  "fileViewerRevert": "Revert to original",
+  "@fileViewerRevert": {
+    "description": "File viewer More menu: throw away all edits and go back to the original document."
+  },
+  "fileViewerEditedTag": "Edited",
+  "@fileViewerEditedTag": {
+    "description": "File viewer: small tag next to the status line showing the document has unsaved edits."
+  },
+  "fileViewerEditedName": "{name} (edited)",
+  "@fileViewerEditedName": {
+    "description": "File viewer: file name given to an edited copy. {name} is the original name without its extension; the extension is added after this text.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileViewerCloseTitle": "Keep your edits?",
+  "@fileViewerCloseTitle": {
+    "description": "File viewer: title of the sheet shown when closing a document that has unsaved edits."
+  },
+  "fileViewerCloseMessage": "The file in the chat stays as it was. Send or save a copy to keep your changes.",
+  "@fileViewerCloseMessage": {
+    "description": "File viewer: body of the unsaved-edits sheet. The original file in the chat is never changed."
+  },
+  "fileViewerDiscard": "Discard edits",
+  "@fileViewerDiscard": {
+    "description": "File viewer unsaved-edits sheet: destructive button that closes and throws the edits away."
+  },
+  "fileViewerKeepEditing": "Keep editing",
+  "@fileViewerKeepEditing": {
+    "description": "File viewer unsaved-edits sheet: cancel button that returns to the document."
+  },
+  "fileViewerSent": "Sent to the chat",
+  "@fileViewerSent": {
+    "description": "File viewer: toast after the edited copy was sent into the chat."
+  },
+  "fileViewerFindHint": "Find",
+  "@fileViewerFindHint": {
+    "description": "File viewer find bar: placeholder text in the search field."
+  },
+  "fileViewerFindCount": "{current} of {total}",
+  "@fileViewerFindCount": {
+    "description": "File viewer find bar: position of the selected match among all matches, e.g. '3 of 17'.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "fileViewerFindNone": "No matches",
+  "@fileViewerFindNone": {
+    "description": "File viewer find bar: shown when the search text is not in the document."
+  },
+  "fileViewerFindPrevious": "Previous match",
+  "@fileViewerFindPrevious": {
+    "description": "File viewer find bar: button that jumps to the previous match."
+  },
+  "fileViewerFindNext": "Next match",
+  "@fileViewerFindNext": {
+    "description": "File viewer find bar: button that jumps to the next match."
+  },
+  "fileViewerNoPreviewTitle": "No preview for this file",
+  "@fileViewerNoPreviewTitle": {
+    "description": "File viewer: headline when the app cannot show this kind of file."
+  },
+  "fileViewerNoPreviewMessage": "{type} files can't be shown here yet. Share it to open it in another app.",
+  "@fileViewerNoPreviewMessage": {
+    "description": "File viewer: explanation under the no-preview headline. {type} is the file type badge like DOCX or FILE.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "fileViewerTryAgain": "Try again",
+  "@fileViewerTryAgain": {
+    "description": "File viewer: retry button after a document failed to load."
+  },
+  "fileViewerCopyTooBig": "The edited copy is over {size}, too big to send.",
+  "@fileViewerCopyTooBig": {
+    "description": "File viewer: toast when the edited copy is larger than the chat's file size limit. {size} is like '20.0 MB'.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
   }
 }

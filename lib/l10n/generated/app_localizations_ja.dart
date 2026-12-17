@@ -13895,6 +13895,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get limitTooOften => '操作の回数が多すぎます。しばらくしてからもう一度お試しください。';
 
   @override
+  String get limitSocialLinkRequired =>
+      'この操作にはAppleまたはGoogleアカウントの連携が必要です。プロフィールの「連携アカウント」から設定できます。';
+
+  @override
   String get limitRoomFull => 'このルームは満員です。';
 
   @override
@@ -17119,4 +17123,88 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get momentViewerOpenLink => 'リンクを開く';
+
+  @override
+  String get fileViewerEdit => '編集';
+
+  @override
+  String get fileViewerDone => '完了';
+
+  @override
+  String get fileViewerFind => '書類内を検索';
+
+  @override
+  String get fileViewerMore => 'その他';
+
+  @override
+  String get fileViewerShare => '共有または保存';
+
+  @override
+  String get fileViewerOpenNative => 'クイックルックで開く';
+
+  @override
+  String get fileViewerSendCopy => '編集したコピーをチャットに送信';
+
+  @override
+  String get fileViewerSaveCopy => '編集したコピーを保存';
+
+  @override
+  String get fileViewerRevert => 'オリジナルに戻す';
+
+  @override
+  String get fileViewerEditedTag => '編集済み';
+
+  @override
+  String fileViewerEditedName(String name) {
+    return '$name（編集済み）';
+  }
+
+  @override
+  String get fileViewerCloseTitle => '編集内容を残しますか？';
+
+  @override
+  String get fileViewerCloseMessage =>
+      'チャット内のファイルはそのままです。変更を残すにはコピーを送信または保存してください。';
+
+  @override
+  String get fileViewerDiscard => '編集内容を破棄';
+
+  @override
+  String get fileViewerKeepEditing => '編集を続ける';
+
+  @override
+  String get fileViewerSent => 'チャットに送信しました';
+
+  @override
+  String get fileViewerFindHint => '検索';
+
+  @override
+  String fileViewerFindCount(int current, int total) {
+    return '$current/$total';
+  }
+
+  @override
+  String get fileViewerFindNone => '一致なし';
+
+  @override
+  String get fileViewerFindPrevious => '前の一致';
+
+  @override
+  String get fileViewerFindNext => '次の一致';
+
+  @override
+  String get fileViewerNoPreviewTitle => 'このファイルはプレビューできません';
+
+  @override
+  String fileViewerNoPreviewMessage(String type) {
+    return '$type ファイルはまだここで表示できません。共有すると別のアプリで開けます。';
+  }
+
+  @override
+  String get fileViewerTryAgain => '再試行';
+
+  @override
+  String fileViewerCopyTooBig(String size) {
+    return '編集したコピーは $size を超えているため送信できません。';
+  }
 }

@@ -14464,6 +14464,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bunu çok sık yapıyorsun. Biraz sonra tekrar dene.';
 
   @override
+  String get limitSocialLinkRequired =>
+      'Bunu yapmak için Apple veya Google hesabını bağla. Profil\'de, Bağlı hesaplar altında bulabilirsin.';
+
+  @override
   String get limitRoomFull => 'Bu oda dolu.';
 
   @override
@@ -17801,4 +17805,88 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get momentViewerOpenLink => 'Bağlantıyı aç';
+
+  @override
+  String get fileViewerEdit => 'Düzenle';
+
+  @override
+  String get fileViewerDone => 'Bitti';
+
+  @override
+  String get fileViewerFind => 'Belgede bul';
+
+  @override
+  String get fileViewerMore => 'Daha fazla';
+
+  @override
+  String get fileViewerShare => 'Paylaş veya kaydet';
+
+  @override
+  String get fileViewerOpenNative => 'Quick Look\'ta aç';
+
+  @override
+  String get fileViewerSendCopy => 'Düzenlenmiş kopyayı sohbete gönder';
+
+  @override
+  String get fileViewerSaveCopy => 'Düzenlenmiş kopyayı kaydet';
+
+  @override
+  String get fileViewerRevert => 'Orijinale dön';
+
+  @override
+  String get fileViewerEditedTag => 'Düzenlendi';
+
+  @override
+  String fileViewerEditedName(String name) {
+    return '$name (düzenlendi)';
+  }
+
+  @override
+  String get fileViewerCloseTitle => 'Düzenlemeler saklansın mı?';
+
+  @override
+  String get fileViewerCloseMessage =>
+      'Sohbetteki dosya olduğu gibi kalır. Değişikliklerini saklamak için bir kopya gönder veya kaydet.';
+
+  @override
+  String get fileViewerDiscard => 'Düzenlemeleri at';
+
+  @override
+  String get fileViewerKeepEditing => 'Düzenlemeye devam et';
+
+  @override
+  String get fileViewerSent => 'Sohbete gönderildi';
+
+  @override
+  String get fileViewerFindHint => 'Bul';
+
+  @override
+  String fileViewerFindCount(int current, int total) {
+    return '$current/$total';
+  }
+
+  @override
+  String get fileViewerFindNone => 'Eşleşme yok';
+
+  @override
+  String get fileViewerFindPrevious => 'Önceki eşleşme';
+
+  @override
+  String get fileViewerFindNext => 'Sonraki eşleşme';
+
+  @override
+  String get fileViewerNoPreviewTitle => 'Bu dosya için önizleme yok';
+
+  @override
+  String fileViewerNoPreviewMessage(String type) {
+    return '$type dosyaları henüz burada gösterilemiyor. Başka bir uygulamada açmak için paylaş.';
+  }
+
+  @override
+  String get fileViewerTryAgain => 'Tekrar dene';
+
+  @override
+  String fileViewerCopyTooBig(String size) {
+    return 'Düzenlenmiş kopya $size boyutunu aşıyor, gönderilemeyecek kadar büyük.';
+  }
 }
