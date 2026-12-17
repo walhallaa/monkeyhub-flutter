@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' show MaterialLocalizations;
 import '../data/settings_store.dart';
 import '../theme/motion.dart';
 import '../theme/theme_scope.dart';
+import '../theme/whisper_palette.dart';
 import 'chrome_motion.dart';
 import 'glass_reveal.dart';
 import 'liquid_glass.dart';
@@ -27,7 +28,7 @@ class ComposerContextCard extends StatefulWidget {
     super.key,
     required this.tone,
     required this.titleInk,
-    required this.icon,
+    this.icon,
     required this.kick,
     required this.title,
     required this.line,
@@ -35,13 +36,20 @@ class ComposerContextCard extends StatefulWidget {
     required this.onCancel,
     this.thumb,
     this.kickAmplitude = 1,
-  });
+    this.whisper = false,
+    this.leading,
+    this.footer,
+    this.onTap,
+    this.semanticLabel,
+  }) : assert(icon != null || leading != null, 'a glyph or a leading widget');
 
   /// The rail and the glyph: whose message this is about (the speaker's
   /// colour for a reply, the accent for your own edit).
   final Color tone;
   final Color titleInk;
-  final IconData icon;
+
+  /// The glyph that kicks. Null when [leading] stands in for it.
+  final IconData? icon;
   final GlyphKick kick;
   final String title;
   final String line;
@@ -54,6 +62,22 @@ class ComposerContextCard extends StatefulWidget {
 
   /// Scales (and with a negative value, mirrors) the glyph's kick.
   final double kickAmplitude;
+
+  /// The whisper tone (docs/design/whispers.html 4.3): the plate takes the
+  /// theme's hush wash and a hairline in the hush colour, so the lane reads as
+  /// a mode, not as a message being quoted. [tone] is the hush colour.
+  final bool whisper;
+
+  /// Replaces the kicking glyph: the whisper lane's stack of faces.
+  final Widget? leading;
+
+  /// A line under the card's content, inside the plate: the whisper lane's
+  /// once-only "Hidden from everyone else here" note.
+  final Widget? footer;
+
+  /// Taps the card body (not the ×): reopens the whisper picker.
+  final VoidCallback? onTap;
+  final String? semanticLabel;
 
   @override
   State<ComposerContextCard> createState() => _ComposerContextCardState();
@@ -119,12 +143,13 @@ class _ComposerContextCardState extends State<ComposerContextCard>
           child: ContextRail(color: widget.tone, animateIn: true),
         ),
         const SizedBox(width: 10),
-        KickGlyph(
-          kick: widget.kick,
-          trigger: _kicks,
-          amplitude: widget.kickAmplitude,
-          child: Icon(widget.icon, size: 16, color: widget.tone),
-        ),
+        widget.leading ??
+            KickGlyph(
+              kick: widget.kick,
+              trigger: _kicks,
+              amplitude: widget.kickAmplitude,
+              child: Icon(widget.icon, size: 16, color: widget.tone),
+            ),
         const SizedBox(width: 10),
         Expanded(
           child: SlideSwap(
@@ -180,12 +205,30 @@ class _ComposerContextCardState extends State<ComposerContextCard>
       ],
     );
 
-    final body = ConstrainedBox(
+    Widget body = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 50),
       child: IntrinsicHeight(child: content),
     );
+    if (widget.footer case final footer?) {
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [body, footer],
+      );
+    }
+    if (widget.whisper) {
+      final w = theme.whisper;
+      body = DecoratedBox(
+        decoration: BoxDecoration(
+          color: w.softWash,
+          borderRadius: BorderRadius.circular(glass ? 18 : 16),
+          border: Border.all(color: w.hairline, width: 0.8),
+        ),
+        child: body,
+      );
+    }
 
-    final plate = glass
+    var plate = glass
         ? LiquidGlass(
             shape: LiquidGlassShape.rounded,
             radius: 18,
@@ -198,6 +241,17 @@ class _ComposerContextCardState extends State<ComposerContextCard>
             ),
             child: body,
           );
+
+    if (widget.onTap != null) {
+      // The body reopens the picker; the × (a SpringPress inside) wins its own
+      // taps because it is the deeper hit target.
+      plate = SpringPress(
+        onTap: widget.onTap,
+        haptic: false,
+        semanticLabel: widget.semanticLabel,
+        child: plate,
+      );
+    }
 
     return Padding(
       // The composer's own side insets, so the card's edges line up with the

@@ -24,6 +24,7 @@ import '../models/room_admin.dart';
 import '../models/room_content_item.dart';
 import '../models/sticker_pack.dart';
 import '../models/user_device.dart';
+import '../models/whisper.dart';
 import '../push/device_identity.dart';
 import '../services/link_preview_service.dart' show LinkPreview;
 import 'convex_client.dart';
@@ -1481,6 +1482,10 @@ class ChatApi {
     /// Supplies the type and the picture-naming fields; the server decides
     /// what is written — see `expressionFieldsFor` in messages.ts.
     ExpressionItem? expression,
+
+    /// Whisper audience (user ids besides the sender). Omitted when null or
+    /// empty: an ordinary send keeps the shape an older server accepts.
+    List<String>? whisperTo,
   }) async {
     final res = await _cv.mutation('messages:send', {
       ...?expression?.toSendArgs(),
@@ -1517,6 +1522,7 @@ class ChatApi {
       'longitude': ?longitude,
       'locationAccuracyM': ?locationAccuracyM,
       'liveDurationMs': ?liveDurationMs,
+      if (whisperTo != null && whisperTo.isNotEmpty) 'whisperTo': whisperTo,
     });
     return res.toString();
   }
@@ -1959,6 +1965,9 @@ class ChatApi {
     double? mediaHeight,
     bool viewOnce = false,
     bool mediaSpoiler = false,
+
+    /// Whisper audience; the server stores it and applies it at release.
+    List<String>? whisperTo,
   }) async {
     final res = await _cv.mutation('scheduledMessages:schedule', {
       if (mediaStorageId != null) ...{
@@ -1980,6 +1989,7 @@ class ChatApi {
       if (formatting.isNotEmpty)
         'formatting': [for (final f in formatting) f.toJson()],
       'clientId': clientId,
+      if (whisperTo != null && whisperTo.isNotEmpty) 'whisperTo': whisperTo,
     });
     return res.toString();
   }
@@ -2125,6 +2135,7 @@ class ChatApi {
     String? replyToId,
     String? senderName,
     String? clientId,
+    List<String>? whisperTo,
   }) async {
     final res = await _cv.mutation('interactions:create', {
       'roomId': roomId,
@@ -2150,6 +2161,7 @@ class ChatApi {
       'replyToId': ?replyToId,
       'senderName': ?senderName,
       'clientId': ?clientId,
+      if (whisperTo != null && whisperTo.isNotEmpty) 'whisperTo': whisperTo,
     });
     return res.toString();
   }
@@ -2507,11 +2519,75 @@ class ChatApi {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
+  // Whispers (docs/design/whispers.html 6.5)
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /// Who the viewer can whisper to in [roomId]. A one-shot read: the picker
+  /// opens it once, and a subscription would fan out on every member change.
+  Future<WhisperCandidates> whisperCandidates({required String roomId}) async {
+    final res = await _cv.query('whispers:candidates', {'roomId': roomId});
+    return WhisperCandidates.fromJson(res);
+  }
+
+  /// Turns whispers on or off for the room. Whoever can edit its settings.
+  Future<void> setWhispersAllowed({
+    required String roomId,
+    required bool allowed,
+  }) async {
+    await _cv.mutation('rooms:setWhispersAllowed', {
+      'roomId': roomId,
+      'allowed': allowed,
+    });
+  }
+
+  /// How many of the people each of my whispers went to have seen it, live:
+  /// `messageId → (seen, of)`. At most 50 ids; the server answers for the
+  /// author's own visible whispers only. A whisper has no delivered state and
+  /// no room-wide cursor to read, so this is its only receipt.
+  Future<Subscription> subscribeWhisperSeen({
+    required String roomId,
+    required List<String> messageIds,
+    required void Function(Map<String, ({int seen, int of})> counts) onCounts,
+    void Function(Object error)? onError,
+  }) {
+    return _cv.subscribe(
+      'whispers:seen',
+      {'roomId': roomId, 'messageIds': messageIds},
+      onData: (raw) {
+        final out = <String, ({int seen, int of})>{};
+        for (final e in (raw as List?) ?? const []) {
+          if (e is! Map) continue;
+          final id = e['messageId']?.toString();
+          final seen = e['seen'];
+          final of = e['of'];
+          if (id == null || seen is! num || of is! num) continue;
+          out[id] = (seen: seen.toInt(), of: of.toInt());
+        }
+        onCounts(out);
+      },
+      onError: onError ?? (_) {},
+    );
+  }
+
+  /// Tells the server this install understands whispers. Idempotent.
+  Future<void> markWhisperDeviceReady({required String deviceId}) async {
+    await _cv.mutation('whispers:markDeviceReady', {'deviceId': deviceId});
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
   // Typing
   // ─────────────────────────────────────────────────────────────────────────
 
-  Future<void> setTyping({required String roomId, required String userId}) async {
-    await _cv.mutation('typing:setTyping', {'roomId': roomId, 'userId': userId});
+  Future<void> setTyping({
+    required String roomId,
+    required String userId,
+    List<String>? whisperTo,
+  }) async {
+    await _cv.mutation('typing:setTyping', {
+      'roomId': roomId,
+      'userId': userId,
+      if (whisperTo != null && whisperTo.isNotEmpty) 'whisperTo': whisperTo,
+    });
   }
 
   Future<void> clearTyping({required String roomId, required String userId}) async {

@@ -50,6 +50,9 @@ class SettingsStore extends ChangeNotifier {
   static const _kFriendActivity = 'mh.friendActivity';
   static const _kChatStyle = 'mh.chatStyle';
   static const _kReplyStyle = 'mh.replyStyle';
+  static const _kWhisperRecent = 'mh.whisperRecent';
+  static const _kWhisperGlyph = 'mh.whisperGlyph';
+  static const _kWhisperBubbleStyle = 'mh.whisperBubbleStyle';
   static const _kBubbleStyle = 'mh.bubbleStyle';
   static const _kSpeakerTint = 'mh.speakerTint';
   static const _kViewReadReceipts = 'mh.viewReadReceipts';
@@ -147,7 +150,7 @@ class SettingsStore extends ChangeNotifier {
   static const keys = {
     _kTheme, _kThemeMode, _kThemeLight, _kThemeDark, _kThemeOnboarded,
     _kLayout, _kNav, _kSection, _kShowCallsTab, _kCallsSeenAt, _kCallsFavSnoozed, _kPushEnabled, _kGameReminders,
-    _kFriendActivity, _kChatStyle, _kReplyStyle,
+    _kFriendActivity, _kChatStyle, _kReplyStyle, _kWhisperGlyph, _kWhisperBubbleStyle, _kWhisperRecent,
     _kBubbleStyle, _kSpeakerTint, _kViewReadReceipts, _kLogoMode,
     _kManualLogoThemeId, _kShowLinkUrls, _kShowPresenceDots, _kGenerateLinkPreviews, _kEncryptedDms, _kHideInSwitcher, _kIncognitoKeyboard, _kShortcutPeek, _kAlbumCards, _kCompactDesktop, _kCloseKeepsRunning, _kMapAppId, _kMapAppName, _kMapSource, _kMapStyle, _kMapTraffic, _kMapShowMe, _kOfmStyle, _kShowNetworkStats, _kTipsSeen, _kForkPeekCount, _kForkGestureDone, _kForkFullScreen, _kFightLook, _kFightChar, _kFightSound, _kFightMusic,
     _kVideoQualityTier, _kAutoLowerVideoQuality, _kRecoveryPromptDismissed,
@@ -193,6 +196,9 @@ class SettingsStore extends ChangeNotifier {
   bool _friendActivity = true;
   ChatStyle _chatStyle = ChatStyle.compact;
   ReplyStyle _replyStyle = ReplyStyle.quote;
+  WhisperGlyph _whisperGlyph = WhisperGlyph.leaningBubbles;
+  Map<String, List<List<String>>> _whisperRecent = {};
+  WhisperBubbleStyle _whisperBubbleStyle = WhisperBubbleStyle.tinted;
   BubbleStyle _bubbleStyle = BubbleStyle.tailed;
   // On, and on all the way, by default. A group room where five people's
   // messages are all drawn in the same ink is the problem this setting is the
@@ -371,6 +377,14 @@ class SettingsStore extends ChangeNotifier {
       ChatStyle.values.asNameMap()[const String.fromEnvironment('CHAT_STYLE')] ??
       _chatStyle;
   ReplyStyle get replyStyle => _replyStyle;
+
+  /// Which drawn glyph stands for a whisper everywhere (lane, send disc,
+  /// bubble header, chat list). Local, per device, looks only.
+  WhisperGlyph get whisperGlyph => _whisperGlyph;
+
+  /// How a whisper bubble is painted: the whole bubble washed, or only an
+  /// edge and the header.
+  WhisperBubbleStyle get whisperBubbleStyle => _whisperBubbleStyle;
 
   /// The shape family every message bubble is drawn with. Defaults to
   /// [BubbleStyle.tailed] — a run of messages closes with a curved tail.
@@ -842,6 +856,12 @@ class SettingsStore extends ChangeNotifier {
     // 'liquid' was the legacy name for compact — preserve the choice for
     // anyone who had selected it before the rename.
     _chatStyle = cs == 'classic' ? ChatStyle.classic : ChatStyle.compact;
+    _whisperGlyph = WhisperGlyph.values.asNameMap()[s[_kWhisperGlyph]] ??
+        WhisperGlyph.leaningBubbles;
+    _whisperBubbleStyle =
+        WhisperBubbleStyle.values.asNameMap()[s[_kWhisperBubbleStyle]] ??
+            WhisperBubbleStyle.tinted;
+    _whisperRecent = _decodeWhisperRecent(s[_kWhisperRecent]);
     final rs = s[_kReplyStyle];
     switch (rs) {
       case 'stickyNote':
@@ -1327,6 +1347,53 @@ class SettingsStore extends ChangeNotifier {
     _chatStyle = s;
     notifyListeners();
     await _storage.write(key: _kChatStyle, value: s.name);
+  }
+
+  /// The last (up to 3) whisper lists used in [roomId], newest first, as
+  /// user ids. Local only: "Recent" chips in the whisper picker.
+  List<List<String>> whisperRecent(String roomId) =>
+      _whisperRecent[roomId] ?? const [];
+
+  Future<void> rememberWhisperList(String roomId, List<String> ids) async {
+    if (ids.isEmpty) return;
+    final sorted = [...ids]..sort();
+    final prev = _whisperRecent[roomId] ?? const <List<String>>[];
+    final next = <List<String>>[
+      sorted,
+      for (final l in prev)
+        if (!listEquals(l, sorted)) l,
+    ].take(3).toList();
+    _whisperRecent = {..._whisperRecent, roomId: next};
+    await _storage.write(key: _kWhisperRecent, value: jsonEncode(_whisperRecent));
+  }
+
+  static Map<String, List<List<String>>> _decodeWhisperRecent(String? raw) {
+    if (raw == null) return {};
+    try {
+      final m = jsonDecode(raw) as Map<String, dynamic>;
+      return {
+        for (final e in m.entries)
+          e.key: [
+            for (final l in e.value as List) [for (final id in l as List) '$id'],
+          ],
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> setWhisperGlyph(WhisperGlyph g) async {
+    if (_whisperGlyph == g) return;
+    _whisperGlyph = g;
+    notifyListeners();
+    await _storage.write(key: _kWhisperGlyph, value: g.name);
+  }
+
+  Future<void> setWhisperBubbleStyle(WhisperBubbleStyle v) async {
+    if (_whisperBubbleStyle == v) return;
+    _whisperBubbleStyle = v;
+    notifyListeners();
+    await _storage.write(key: _kWhisperBubbleStyle, value: v.name);
   }
 
   Future<void> setReplyStyle(ReplyStyle s) async {
@@ -1982,6 +2049,14 @@ enum ChatStyle { classic, compact }
 /// * `quote` (default) — Telegram/WhatsApp: a compact quote block (accent
 ///   rail, name, one line) at the top INSIDE the reply's own bubble.
 enum ReplyStyle { quote, phantomEcho, stickyNote, comicTail, classic }
+
+/// The drawn glyph for a whisper. `leaningBubbles` (default): two speech
+/// bubbles leaning together. `ear`: a listening ear. `hush`: a finger to lips.
+enum WhisperGlyph { leaningBubbles, ear, hush }
+
+/// `tinted` (default): the whole whisper bubble takes the hush wash.
+/// `edgeOnly`: the normal bubble colour with a hush hairline and header.
+enum WhisperBubbleStyle { tinted, edgeOnly }
 
 enum LogoMode { auto, manual, alwaysDefault }
 

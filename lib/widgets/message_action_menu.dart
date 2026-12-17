@@ -24,6 +24,7 @@ import 'translation_slab.dart' show FrozenBubble;
 import 'blur_scrim.dart';
 import 'menu_row.dart';
 import 'teardown_safe.dart';
+import 'whisper_glyph.dart';
 
 /// Actions surfaced by [showMessageActionMenu] (reactions are handled
 /// separately via [MessageActionResult.emoji] / `.fullPicker`).
@@ -33,6 +34,9 @@ import 'teardown_safe.dart';
 /// ever offered, chosen by `isPinned`.
 enum MessageAction {
   reply,
+
+  /// Starts whisper mode aimed at this message's sender and arms a reply.
+  whisper,
 
   /// Reopens the viewer's own text message in the composer for rewriting —
   /// offered only inside the server's 15-minute window. See
@@ -219,6 +223,7 @@ Future<MessageActionResult?> showMessageActionMenu({
   /// out of one file. This is where the whole thing is legible: the menu prints
   /// it in full, over as many lines as it takes, and offers to copy it.
   String? fileName,
+  String? whisperName,
 
   /// The emoji the viewer has already left on this message. Drawn selected in
   /// the quick pill — and, when one is not among the quick six, drawn there
@@ -283,6 +288,7 @@ Future<MessageActionResult?> showMessageActionMenu({
       isSaved: isSaved,
       isTranslated: isTranslated,
       fileName: fileName,
+      whisperName: whisperName,
       myReactions: myReactions,
       album: album,
       previewScale: previewMaxHeight == null
@@ -317,6 +323,7 @@ class _MessageActionMenuOverlay extends StatefulWidget {
     required this.isSaved,
     required this.isTranslated,
     required this.fileName,
+    this.whisperName,
     required this.myReactions,
     required this.album,
     required this.previewScale,
@@ -358,6 +365,10 @@ class _MessageActionMenuOverlay extends StatefulWidget {
 
   /// Non-null only for a document bubble — see [showMessageActionMenu].
   final String? fileName;
+
+  /// Set where "Whisper to {name}" is offered (someone else's message in a
+  /// group with whispers on): the row's label names that person.
+  final String? whisperName;
   final ValueChanged<MessageActionResult?> onResolve;
 
   @override
@@ -662,6 +673,7 @@ class _MessageActionMenuOverlayState extends State<_MessageActionMenuOverlay>
       isSaved: widget.isSaved,
       isTranslated: widget.isTranslated,
       hasFileName: !whole && widget.fileName != null,
+      whisperName: whole ? null : widget.whisperName,
     );
 
     final pressed = widget.bubbleRect;
@@ -1711,6 +1723,7 @@ class _ActionList extends StatelessWidget {
       rows.add(MenuRow(
         label: spec.label,
         icon: spec.icon,
+        iconBuilder: spec.iconBuilder,
         destructive: spec.destructive,
         onTap: () => onAction(spec.action),
       ));
@@ -1833,9 +1846,13 @@ class MessageActionSpec {
     required this.icon,
     required this.label,
     required this.destructive,
+    this.iconBuilder,
   });
   final MessageAction action;
   final IconData icon;
+
+  /// A drawn glyph in place of [icon] (the whisper glyph).
+  final Widget Function(Color ink, double size)? iconBuilder;
   final String label;
   final bool destructive;
 }
@@ -1853,6 +1870,7 @@ List<MessageActionSpec> messageActionSpecs({
   required bool isSaved,
   required bool isTranslated,
   required bool hasFileName,
+  String? whisperName,
 }) {
   final caps = capabilities;
   return [
@@ -1861,6 +1879,15 @@ List<MessageActionSpec> messageActionSpecs({
         action: MessageAction.reply,
         icon: CupertinoIcons.arrowshape_turn_up_left,
         label: l10n.messageActionMenuReplyLabel,
+        destructive: false,
+      ),
+    // Gossip starts here: whisper mode set to this person, reply armed.
+    if (caps.canReply && whisperName != null)
+      MessageActionSpec(
+        action: MessageAction.whisper,
+        icon: CupertinoIcons.bubble_left,
+        iconBuilder: (ink, size) => WhisperGlyphIcon(color: ink, size: size),
+        label: l10n.whisperTo(whisperName),
         destructive: false,
       ),
     // Directly after REPLY: both reopen the composer around this message —

@@ -114,6 +114,31 @@ class _RoomInfoScreenState extends State<RoomInfoScreen> {
   /// and must never freeze the form under the user's cursor.
   bool _working = false;
 
+  /// The "Allow whispers" switch, optimistic until the server answers.
+  bool? _whispersAllowed;
+  bool _whispersBusy = false;
+
+  Future<void> _setWhispersAllowed(bool on) async {
+    final before = _whispersAllowed ?? widget.repo.roomById(widget.roomId)?.whispersAllowed ?? false;
+    setState(() {
+      _whispersAllowed = on;
+      _whispersBusy = true;
+    });
+    try {
+      await widget.api.setWhispersAllowed(roomId: widget.roomId, allowed: on);
+      if (!mounted) return;
+      setState(() => _whispersBusy = false);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _whispersAllowed = before;
+        _whispersBusy = false;
+      });
+      final l10n = AppLocalizations.of(context);
+      showAppToast(context, l10n.roomAdminGenericError, tone: ToastTone.danger);
+    }
+  }
+
   /// Signature of the last values actually written, so an edit that lands back
   /// on what the server already has costs nothing.
   String _appliedSig = '';
@@ -1238,6 +1263,24 @@ class _RoomInfoScreenState extends State<RoomInfoScreen> {
                   ],
                 ),
         ),
+        // Whispers: only groups, only for whoever can edit the group's settings,
+        // never in an encrypted room (the server refuses those anyway).
+        if (r.isGroupChat &&
+            !r.e2ee &&
+            _perms.canEditRoom &&
+            caps.canEditSettings)
+          GroupedSection(
+            footer: l10n.whisperSettingFooter,
+            children: [
+              GroupedRow.toggle(
+                icon: CupertinoIcons.bubble_left_bubble_right_fill,
+                tone: TileTone.teal,
+                title: l10n.whisperSetting,
+                value: _whispersAllowed ?? r.whispersAllowed,
+                onChanged: _whispersBusy ? null : _setWhispersAllowed,
+              ),
+            ],
+          ),
         if (r.isEphemeral)
           InsetGroup(
             header: l10n.riMessageLife,

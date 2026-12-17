@@ -6,7 +6,11 @@ import '../theme/app_theme.dart';
 import '../theme/motion.dart';
 import '../theme/theme_preference.dart';
 import '../theme/theme_scope.dart';
+import '../theme/whisper_palette.dart';
+import 'chrome_motion.dart' show GlyphKick, KickGlyph;
 import 'hold_ring_button.dart';
+import 'pull_down_menu.dart';
+import 'whisper_glyph.dart';
 import 'liquid_glass.dart';
 import 'photo_chrome.dart' show PhotoSpinner;
 
@@ -37,6 +41,23 @@ import 'photo_chrome.dart' show PhotoSpinner;
 /// the launch is quick enough to read inside that exit; where the button stays
 /// (the photo composer going busy) the return completes it. Calm motion skips
 /// it.
+/// One row of the hold-send menu: "Whisper…", "Schedule…".
+class SendOption {
+  const SendOption({
+    required this.label,
+    required this.onSelect,
+    this.icon,
+    this.iconBuilder,
+  });
+
+  final String label;
+  final VoidCallback onSelect;
+  final IconData? icon;
+
+  /// A drawn glyph (the whisper glyph) instead of [icon].
+  final Widget Function(Color ink, double size)? iconBuilder;
+}
+
 class SendButton extends StatefulWidget {
   const SendButton({
     super.key,
@@ -46,7 +67,19 @@ class SendButton extends StatefulWidget {
     this.size = 40,
     this.busy = false,
     this.badge,
+    this.options,
+    this.whisper = false,
   });
+
+  /// With two or more, holding the button opens this menu (anchored to the
+  /// disc) instead of going straight to [onSchedule]: a menu only where there
+  /// are two real choices. Fewer falls back to [onSchedule].
+  final List<SendOption>? options;
+
+  /// Whisper mode: the disc takes the hush colour (cross-fading over 220ms,
+  /// no blur) and its arrow becomes the whisper glyph, which tells you what a
+  /// send will do without reading anything.
+  final bool whisper;
 
   /// Null draws the button disabled.
   final VoidCallback? onSend;
@@ -80,6 +113,9 @@ class _SendButtonState extends State<SendButton>
   /// Where the outgoing arrow hands over to the incoming one.
   static const _handOver = 0.32;
 
+  final _anchor = GlobalKey();
+  int _kicks = 0;
+
   @override
   void dispose() {
     _launch.dispose();
@@ -89,8 +125,31 @@ class _SendButtonState extends State<SendButton>
   void _send() {
     final onSend = widget.onSend;
     if (onSend == null) return;
-    if (!MotionScope.of(context).calm) _launch.forward(from: 0);
+    if (!MotionScope.of(context).calm && !widget.whisper) {
+      _launch.forward(from: 0);
+    }
+    if (widget.whisper) setState(() => _kicks++);
     onSend();
+  }
+
+  bool get _hasMenu => (widget.options?.length ?? 0) >= 2;
+
+  Future<void> _openOptions() async {
+    final options = widget.options!;
+    final picked = await showPullDownMenu<int>(
+      context: context,
+      anchorKey: _anchor,
+      items: [
+        for (var i = 0; i < options.length; i++)
+          PullDownItem<int>(
+            value: i,
+            label: options[i].label,
+            icon: options[i].icon,
+            iconBuilder: options[i].iconBuilder,
+          ),
+      ],
+    );
+    if (picked != null) options[picked].onSelect();
   }
 
   /// The arrow's flight: up and out on an ease-in, then back in from below on
@@ -132,12 +191,15 @@ class _SendButtonState extends State<SendButton>
     const morphAt = SendButton._morphAt;
     final theme = ThemeScope.of(context);
     final enabled = onSend != null && !busy;
-    final fill = theme.bubbleFill(isMine: true);
-    final ink = theme.accentInk;
+    final whisper = widget.whisper;
+    final hush = theme.whisper;
+    final fill = whisper ? hush.hush : theme.bubbleFill(isMine: true);
+    final ink = whisper ? hush.onHush : theme.accentInk;
     final glyphSize = size >= 40 ? 20.0 : 19.0;
 
     Widget disc(double hold) {
-      final scheduling = hold >= morphAt;
+      // With a menu the hold does not "become" a clock: it opens a choice.
+      final scheduling = hold >= morphAt && !_hasMenu && !whisper;
       final Widget glyph = busy
           ? PhotoSpinner(size: size * 0.45, color: ink)
           : AnimatedSwitcher(
@@ -146,18 +208,33 @@ class _SendButtonState extends State<SendButton>
                 scale: Tween(begin: 0.6, end: 1.0).animate(a),
                 child: FadeTransition(opacity: a, child: child),
               ),
-              child: Icon(
-                scheduling ? CupertinoIcons.clock : CupertinoIcons.arrow_up,
-                key: ValueKey(scheduling),
-                size: glyphSize,
-                color: ink,
-              ),
+              child: whisper
+                  ? KeyedSubtree(
+                      key: const ValueKey('whisper'),
+                      child: KickGlyph(
+                        kick: GlyphKick.pop,
+                        trigger: _kicks,
+                        child: WhisperGlyphIcon(color: ink, size: glyphSize),
+                      ),
+                    )
+                  : Icon(
+                      scheduling
+                          ? CupertinoIcons.clock
+                          : CupertinoIcons.arrow_up,
+                      key: ValueKey(scheduling),
+                      size: glyphSize,
+                      color: ink,
+                    ),
             );
-      final Widget flying = busy ? glyph : _flight(glyph, size * 0.55);
+      final Widget flying =
+          busy || whisper ? glyph : _flight(glyph, size * 0.55);
       Widget body = AnimatedOpacity(
         opacity: enabled || busy ? 1 : 0.4,
         duration: const Duration(milliseconds: 160),
-        child: DecoratedBox(
+        child: AnimatedContainer(
+          duration: MotionScope.of(context).calm
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
           decoration: BoxDecoration(
             color: fill,
             shape: BoxShape.circle,
@@ -192,13 +269,19 @@ class _SendButtonState extends State<SendButton>
       return body;
     }
 
-    return HoldRingButton(
-      onTap: enabled ? _send : null,
-      onHold: onSchedule,
-      holdLabel: AppLocalizations.of(context).composerScheduleAction,
-      semanticLabel: semanticLabel,
-      ringColor: ink,
-      builder: (context, hold) => disc(hold),
+    final options = widget.options;
+    return KeyedSubtree(
+      key: _anchor,
+      child: HoldRingButton(
+        onTap: enabled ? _send : null,
+        onHold: _hasMenu ? _openOptions : onSchedule,
+        holdLabel: _hasMenu
+            ? [for (final o in options!) o.label].join(', ')
+            : AppLocalizations.of(context).composerScheduleAction,
+        semanticLabel: semanticLabel,
+        ringColor: ink,
+        builder: (context, hold) => disc(hold),
+      ),
     );
   }
 }

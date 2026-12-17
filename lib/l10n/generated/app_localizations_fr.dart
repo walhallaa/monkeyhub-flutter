@@ -18442,4 +18442,248 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get fileViewerMdToolRedo => 'Rétablir';
+
+  @override
+  String get sendOptionSchedule => 'Programmer…';
+
+  @override
+  String get whisperAction => 'Chuchoter…';
+
+  @override
+  String whisperTo(String names) {
+    return 'Chuchoter à $names';
+  }
+
+  @override
+  String get whisperPickerTitle => 'Chuchoter à';
+
+  @override
+  String get whisperEveryoneBut => 'Tous sauf…';
+
+  @override
+  String get whisperWontSee => 'ne le verra pas';
+
+  @override
+  String get whisperRecent => 'Récents';
+
+  @override
+  String get whisperSearchHint => 'Rechercher des personnes';
+
+  @override
+  String whisperSummarySee(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names le verront.',
+      one: '$names le verra.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperSummaryWont(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names ne le verront pas.',
+      one: '$names ne le verra pas.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperSummaryNone => 'Choisis qui peut le voir.';
+
+  @override
+  String get whisperSummaryEveryone =>
+      'Ça fait tout le monde. Envoyer normalement ?';
+
+  @override
+  String get whisperSendEveryone => 'Envoyer à tous';
+
+  @override
+  String whisperButton(int count) {
+    return 'Chuchoter à $count';
+  }
+
+  @override
+  String whisperLaneTitle(String names) {
+    return 'Chuchotement à $names';
+  }
+
+  @override
+  String get whisperLaneHint => 'Eux seuls voient ces messages';
+
+  @override
+  String get whisperFirstUse =>
+      'Caché à tous les autres ici. Ils peuvent quand même faire une capture d\'écran.';
+
+  @override
+  String get whisperGotIt => 'Compris';
+
+  @override
+  String whisperBubbleHeaderTheirs(String names) {
+    return 'Chuchotement pour toi et $names';
+  }
+
+  @override
+  String get whisperBubbleHeaderYou => 'Chuchotement pour toi';
+
+  @override
+  String get whisperNeedsUpdate => 'Nécessite la dernière version de l\'app';
+
+  @override
+  String whisperTyping(String name) {
+    return '$name chuchote…';
+  }
+
+  @override
+  String whisperLeft(String name) {
+    return '$name n\'est plus dans le groupe';
+  }
+
+  @override
+  String whisperNeedsUpdateName(String name) {
+    return '$name doit mettre l\'app à jour';
+  }
+
+  @override
+  String whisperBlockedName(String name) {
+    return 'Tu ne peux pas chuchoter à $name';
+  }
+
+  @override
+  String whisperSendWithout(String name) {
+    return 'Envoyer sans $name';
+  }
+
+  @override
+  String whisperSendOnly(String names) {
+    return 'Envoyer à $names seulement';
+  }
+
+  @override
+  String get whisperOff => 'Les chuchotements sont désactivés dans ce groupe';
+
+  @override
+  String get whisperSetting => 'Autoriser les chuchotements';
+
+  @override
+  String get whisperSettingFooter =>
+      'Les membres peuvent envoyer des messages que seules les personnes choisies peuvent voir.';
+
+  @override
+  String get whisperSettingsTitle => 'Chuchotements';
+
+  @override
+  String get whisperSettingsIconHeader => 'Icône';
+
+  @override
+  String get whisperSettingsBubbleHeader => 'Aspect de la bulle';
+
+  @override
+  String get whisperGlyphBubbles => 'Bulles penchées';
+
+  @override
+  String get whisperGlyphEar => 'Oreille';
+
+  @override
+  String get whisperGlyphHush => 'Chut';
+
+  @override
+  String get whisperStyleTinted => 'Teinté';
+
+  @override
+  String get whisperStyleEdge => 'Bordure seule';
+
+  @override
+  String get whisperSettingsFooter =>
+      'Cela ne change que l\'apparence des chuchotements sur cet appareil, jamais ce qui est envoyé.';
+
+  @override
+  String get whisperPreviewText => 'Ne dis rien à Ali pour l\'instant';
+
+  @override
+  String get whisperSettingsKw => 'chuchotement, secret, privé, caché';
+
+  @override
+  String get whisperPickerEmpty =>
+      'Personne ici ne peut recevoir de chuchotement pour l\'instant';
+
+  @override
+  String get whisperPickerError =>
+      'Impossible de charger les personnes. Réessaie.';
+
+  @override
+  String get whisperChangeSemantic => 'Changer qui peut le voir';
+
+  @override
+  String whisperNamesTwo(String first, String second) {
+    return '$first et $second';
+  }
+
+  @override
+  String whisperNamesThree(String first, String second, String third) {
+    return '$first, $second et $third';
+  }
+
+  @override
+  String whisperNamesMore(int count, String first, String second) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$first, $second et $count autres',
+      one: '$first, $second et 1 autre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperPickerCapped =>
+      'Seules les 200 premières personnes sont listées. Utilise la recherche pour affiner.';
+
+  @override
+  String whisperSeenBy(int seen, int total) {
+    return 'Vu par $seen sur $total';
+  }
+
+  @override
+  String whisperNamesOneMore(int count, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$first et $count autres',
+      one: '$first et 1 autre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes',
+      one: '1 personne',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperBubbleHeaderTheirsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Chuchotement pour toi et $count autres',
+      one: 'Chuchotement pour toi et 1 autre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperEveryoneLeft =>
+      'Toutes les personnes à qui tu chuchotais sont parties';
+
+  @override
+  String get whisperProfileAction => 'Chuchoter';
 }

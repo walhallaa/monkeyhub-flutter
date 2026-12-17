@@ -13,6 +13,7 @@ import '../theme/app_theme.dart' show AppTheme;
 import '../theme/motion.dart';
 import '../theme/theme_preference.dart';
 import '../theme/theme_scope.dart';
+import '../theme/whisper_palette.dart';
 import 'composer_capture.dart';
 import 'composer_format_toolbar.dart';
 import 'composer_keys.dart';
@@ -57,11 +58,19 @@ class _SendButton extends StatelessWidget {
     this.classic = true,
     this.onSchedule,
     this.scheduledCount = 0,
+    this.options,
+    this.whisper = false,
   });
 
   final VoidCallback onSend;
   final String semanticLabel;
   final bool classic;
+
+  /// The hold-send menu (Whisper…, Schedule…); see [SendButton.options].
+  final List<SendOption>? options;
+
+  /// Whisper mode: hush disc and glyph.
+  final bool whisper;
 
   /// Null hides the hold gesture entirely — no recognizer, no ring, no rotor
   /// action.
@@ -81,6 +90,8 @@ class _SendButton extends StatelessWidget {
       size: classic ? 38 : 44,
       onSend: onSend,
       onSchedule: onSchedule,
+      options: options,
+      whisper: whisper,
       semanticLabel: scheduledCount > 0
           ? '$semanticLabel, '
               '${l10n.composerScheduledBadgeSemantics(scheduledCount)}'
@@ -90,6 +101,72 @@ class _SendButton extends StatelessWidget {
           // reader meeting both reads the count twice.
           ? _ScheduledBadge(count: scheduledCount)
           : null,
+    );
+  }
+}
+
+/// Whisper mode around the native (UIKit) glass field. A platform view cannot
+/// take a Flutter tint over it, and nothing may be drawn on top of one, so the
+/// hush hairline is a ring painted BEHIND it, a hair outside its edge: the
+/// glass stays untouched and the field reads as whisper-tinted from the side.
+/// The 1.5pt gutter is there in every mode, so switching it on moves nothing.
+class _NativeWhisperRing extends StatelessWidget {
+  const _NativeWhisperRing({required this.active, required this.child});
+
+  final bool active;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = ThemeScope.of(context).whisper;
+    return AnimatedContainer(
+      duration: MotionScope.of(context).calm
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      padding: const EdgeInsets.all(1.5),
+      decoration: ShapeDecoration(
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: active ? w.hush.withValues(alpha: 0.75) : const Color(0x00000000),
+            width: 1.5,
+          ),
+        ),
+        color: active ? w.softWash : const Color(0x00000000),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The whisper-mode skin of a glass field: a static hush wash and a hairline
+/// drawn OVER the glass, so the glass itself is never re-blurred or re-tinted
+/// (the wash cross-fades; nothing about the blur animates).
+class _WhisperPlate extends StatelessWidget {
+  const _WhisperPlate({
+    required this.active,
+    required this.radius,
+    required this.child,
+  });
+
+  final bool active;
+  final double radius;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = ThemeScope.of(context).whisper;
+    final calm = MotionScope.of(context).calm;
+    return AnimatedContainer(
+      duration: calm ? Duration.zero : const Duration(milliseconds: 220),
+      foregroundDecoration: BoxDecoration(
+        color: active ? w.softWash : const Color(0x00000000),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: active ? w.hairline : const Color(0x00000000),
+          width: 0.8,
+        ),
+      ),
+      child: child,
     );
   }
 }
@@ -479,7 +556,18 @@ class ChatComposerClassic extends StatelessWidget {
     this.hint,
     this.onEditLast,
     this.onPasteMedia,
+    this.whisper = false,
+    this.sendOptions,
   });
+
+  /// Whisper mode (docs/design/whispers.html 4.3): the field's plate takes the
+  /// hush wash and hairline and the send disc takes the hush colour and the
+  /// whisper glyph. The caller sets [hint] to "Whisper to {names}".
+  final bool whisper;
+
+  /// What a HOLD of send offers (Whisper…, Schedule…). With two or more the
+  /// hold opens that menu; otherwise it goes straight to [onSchedule].
+  final List<SendOption>? sendOptions;
 
   final TextEditingController controller;
   final FocusNode? focusNode;
@@ -628,12 +716,25 @@ class ChatComposerClassic extends StatelessWidget {
             const SizedBox(width: 10),
           ],
           Expanded(
-            child: Container(
+            child: AnimatedContainer(
               // A capsule, like Messages' field, rather than the theme's
-              // bordered form input.
+              // bordered form input. In whisper mode it takes the hush wash
+              // and a hairline; the colours cross-fade (no blur here).
+              duration: MotionScope.of(context).calm
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
               decoration: BoxDecoration(
-                color: theme.surfaceRaised,
+                color: whisper
+                    ? Color.alphaBlend(
+                        theme.whisper.wash, theme.surfaceRaised)
+                    : theme.surfaceRaised,
                 borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: whisper
+                      ? theme.whisper.hairline
+                      : const Color(0x00000000),
+                  width: 0.8,
+                ),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               // No `onSubmitted` anywhere in the shared field: a multi-line
@@ -688,6 +789,8 @@ class ChatComposerClassic extends StatelessWidget {
                       classic: true,
                       onSchedule: onSchedule,
                       scheduledCount: scheduledCount,
+                      options: sendOptions,
+                      whisper: whisper,
                     )
                   : modeButton != null
                       ? SizedBox(
@@ -762,7 +865,18 @@ class ChatComposerLiquid extends StatelessWidget {
     this.hint,
     this.onEditLast,
     this.onPasteMedia,
+    this.whisper = false,
+    this.sendOptions,
   });
+
+  /// Whisper mode (docs/design/whispers.html 4.3): the field's plate takes the
+  /// hush wash and hairline and the send disc takes the hush colour and the
+  /// whisper glyph. The caller sets [hint] to "Whisper to {names}".
+  final bool whisper;
+
+  /// What a HOLD of send offers (Whisper…, Schedule…). With two or more the
+  /// hold opens that menu; otherwise it goes straight to [onSchedule].
+  final List<SendOption>? sendOptions;
 
   final TextEditingController controller;
   final FocusNode? focusNode;
@@ -886,7 +1000,9 @@ class ChatComposerLiquid extends StatelessWidget {
                 // Writing Tools, Genmoji), same controller and focus node.
                 // The FORMAT menu and keyboard GIF insertion stay with the
                 // Flutter field below.
-                ? NativeComposerInput(
+                ? _NativeWhisperRing(
+                    active: whisper,
+                    child: NativeComposerInput(
                     controller: controller,
                     focusNode: focusNode,
                     placeholder: hint ??
@@ -906,8 +1022,12 @@ class ChatComposerLiquid extends StatelessWidget {
                     onTrailing: onExpressions,
                     incognito: ephemeral ||
                         SettingsStore.instance.incognitoKeyboard,
+                  ),
                   )
-                : LiquidGlass(
+                : _WhisperPlate(
+                    active: whisper,
+                    radius: 22,
+                    child: LiquidGlass(
               shape: LiquidGlassShape.rounded,
               radius: 22,
               padding: const EdgeInsets.fromLTRB(16, 11, 10, 11),
@@ -937,7 +1057,8 @@ class ChatComposerLiquid extends StatelessWidget {
                 onExpressions: onExpressions,
                 expressionsOpen: expressionsOpen,
               ),
-            ),
+                    ),
+                  ),
           ),
           _ComposerEmptiness(
             controller: controller,
@@ -973,6 +1094,8 @@ class ChatComposerLiquid extends StatelessWidget {
                           classic: false,
                           onSchedule: onSchedule,
                           scheduledCount: scheduledCount,
+                          options: sendOptions,
+                          whisper: whisper,
                         ),
                       ),
                     )

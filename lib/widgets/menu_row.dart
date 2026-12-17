@@ -37,6 +37,7 @@ class MenuRow extends StatefulWidget {
     this.lineHeight,
     this.iconSize = 19,
     this.badge,
+    this.iconBuilder,
   })  : highlighted = null,
         onHover = null,
         iconFirst = false;
@@ -55,6 +56,7 @@ class MenuRow extends StatefulWidget {
     this.fontSize = 14,
     this.lineHeight = 1.2,
     this.iconSize = 15,
+    this.iconBuilder,
   })  : leading = null,
         badge = null,
         divider = false,
@@ -63,6 +65,9 @@ class MenuRow extends StatefulWidget {
   final String label;
   final VoidCallback onTap;
   final IconData? icon;
+
+  /// A drawn glyph in place of [icon] (the whisper glyph), told the row's ink.
+  final Widget Function(Color ink, double size)? iconBuilder;
   final bool destructive;
   final double height;
   final EdgeInsetsGeometry padding;
@@ -121,9 +126,11 @@ class _MenuRowState extends State<MenuRow> with TeardownSafe<MenuRow> {
         overflow: TextOverflow.ellipsis,
       ),
     );
-    final glyph = widget.icon == null
-        ? null
-        : Icon(widget.icon, size: widget.iconSize, color: ink);
+    final glyph = widget.iconBuilder != null
+        ? widget.iconBuilder!(ink, widget.iconSize)
+        : widget.icon == null
+            ? null
+            : Icon(widget.icon, size: widget.iconSize, color: ink);
     final row = Row(
       children: [
         ?widget.leading,

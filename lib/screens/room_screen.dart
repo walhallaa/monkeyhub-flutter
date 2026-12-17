@@ -26,6 +26,7 @@ import '../calls/call_button_pair.dart';
 import '../chat_games/active_games_banner.dart';
 import '../chat_games/game_start_sheet.dart';
 import '../data/matches_store.dart';
+import '../data/whisper_mode_store.dart';
 import '../fight/view/fight_online_screen.dart';
 import '../backend/matches_api.dart';
 import 'games/match_screen.dart';
@@ -85,6 +86,14 @@ import '../models/message_formatting.dart';
 import '../models/location_share.dart';
 import '../models/chat_room.dart';
 import '../models/chat_user.dart';
+import '../models/whisper_audience.dart';
+import '../widgets/composer_whisper_card.dart';
+import '../widgets/send_button.dart' show SendOption;
+import '../models/whisper.dart';
+import '../widgets/whisper_bubble_header.dart' show WhisperFix;
+import '../widgets/whisper_glyph.dart';
+import '../widgets/whisper_picker_sheet.dart';
+import '../widgets/whisper_text.dart';
 import '../models/enums.dart';
 import '../models/family.dart';
 import '../models/room_capabilities.dart';
@@ -321,6 +330,27 @@ Widget _roomPending(BuildContext context, ChatRepository repo) {
   );
 }
 
+/// Why whisper mode ended without the user tapping ×.
+enum WhisperModeEnd { everyoneLeft, turnedOff }
+
+/// The reply target and the whisper audience of one send, snapshotted together.
+/// See `_RoomScreenState._snapshotSendContext`.
+@immutable
+class _SendContext {
+  const _SendContext({this.reply, this.replyAlbum, this.whisperTo});
+
+  final ChatMessage? reply;
+
+  /// Item count when [reply] is a reply to a whole album.
+  final int? replyAlbum;
+
+  /// Null for an ordinary message.
+  final List<String>? whisperTo;
+
+  String? get replyToId => reply?.id;
+  bool get isWhisper => whisperTo != null && whisperTo!.isNotEmpty;
+}
+
 class _RoomView extends StatefulWidget {
   const _RoomView({
     required this.roomId,
@@ -540,6 +570,362 @@ class _RoomScreenState extends State<_RoomView>
           ? _replyAlbumCount
           : null;
 
+  // ──── whisper state ────
+  /// The whisper audience (user ids, never including me), or null for an
+  /// ordinary message. STICKY: sends do not clear it, the lane's × does. The
+  /// whisper lane (the UI) sets and clears it, preferably through
+  /// [_setWhisperTo], which also saves it per room; a direct write is saved
+  /// too, on the next repository notification or on dispose.
+  List<String>? _whisperTo;
+
+  /// The audience a send made right now would carry, or null. Empty lists read
+  /// as null so an unset lane can never produce a half-public whisper.
+  List<String>? get whisperAudience =>
+      (_whisperTo == null || _whisperTo!.isEmpty) ? null : _whisperTo;
+
+  /// What was last written to [WhisperModeStore], so [_persistWhisperIfChanged]
+  /// is a string compare on the hot notification path.
+  String? _whisperSavedSig;
+
+  /// True once the saved mode has been read for this visit; until then a
+  /// persist would erase it with the empty initial state.
+  bool _whisperRestored = false;
+
+  /// Sets (or with null clears) the whisper audience and saves it for the room.
+  void _setWhisperTo(List<String>? audience) {
+    final next = (audience == null || audience.isEmpty)
+        ? null
+        : List<String>.unmodifiable(audience);
+    setState(() => _whisperTo = next);
+    _persistWhisperIfChanged();
+  }
+
+  String? _whisperSig(List<String>? a) =>
+      (a == null || a.isEmpty) ? null : a.join(',');
+
+  void _persistWhisperIfChanged() {
+    if (!_whisperRestored) return;
+    final sig = _whisperSig(_whisperTo);
+    if (sig == _whisperSavedSig) return;
+    _whisperSavedSig = sig;
+    final me = widget.repo.userId;
+    if (me == null) return;
+    unawaited(WhisperModeStore.instance.save(me, widget.roomId, _whisperTo));
+  }
+
+  /// Reads the saved mode back, once per visit, in [initState].
+  Future<void> _restoreWhisperMode() async {
+    final me = widget.repo.userId;
+    if (me == null) {
+      _whisperRestored = true;
+      return;
+    }
+    final saved = await WhisperModeStore.instance.load(me, widget.roomId);
+    if (!mounted) return;
+    _whisperRestored = true;
+    // The lane may already have been set this visit (a reply to a whisper turns
+    // the mode on with that whisper's list): that wins over the old save.
+    if (_whisperTo == null && saved != null) {
+      setState(() => _whisperTo = List<String>.unmodifiable(saved));
+    }
+    _whisperSavedSig = _whisperSig(saved);
+    _persistWhisperIfChanged();
+    _endWhisperModeIfStale();
+  }
+
+  /// Ends whisper mode when it can no longer work: every person on the list
+  /// has left the room, or whispers were turned off for it. Only acts on
+  /// facts it has (a loaded roster, a known room).
+  void _endWhisperModeIfStale() {
+    final audience = whisperAudience;
+    if (audience == null || !_whisperRestored) return;
+    final room = widget.repo.roomById(widget.roomId);
+    if (room != null && !room.whispersAllowed) {
+      _endWhisperMode(WhisperModeEnd.turnedOff);
+      return;
+    }
+    if (WhisperModeStore.everyoneLeft(audience, _members.keys.toSet())) {
+      _endWhisperMode(WhisperModeEnd.everyoneLeft);
+    }
+  }
+
+  void _endWhisperMode(WhisperModeEnd reason) {
+    if (!mounted) return;
+    setState(() => _whisperTo = null);
+    _persistWhisperIfChanged();
+    _onWhisperModeEnded(reason);
+  }
+
+  /// Called after the data layer ended whisper mode by itself: says why, once.
+  /// The draft text stays in the field either way.
+  void _onWhisperModeEnded(WhisperModeEnd reason) {
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    showAppToast(
+      context,
+      reason == WhisperModeEnd.turnedOff
+          ? l10n.whisperOff
+          : l10n.whisperEveryoneLeft,
+    );
+  }
+
+  // ──── whisper UI (docs/design/whispers.html 4.1-4.3) ────
+
+  /// Whispers can be started here: a group whose server-resolved flag is on
+  /// (false for DMs, encrypted and system rooms, and for any server that
+  /// predates the field).
+  bool get _whispersAvailable =>
+      widget.repo.roomById(widget.roomId)?.whispersAllowed == true;
+
+  /// The people on the current list, in list order, that the roster can name.
+  List<ChatUser> _whisperPeople([List<String>? ids]) => [
+        for (final id in ids ?? whisperAudience ?? const <String>[])
+          if (_members[id] != null) _members[id]!,
+      ];
+
+  String _whisperNamesText([List<String>? ids]) => whisperNames(
+        AppLocalizations.of(context),
+        [for (final u in _whisperPeople(ids)) u.displayName.split(' ').first],
+      );
+
+  /// Opens the picker (hold-send menu, ⌘⇧J, the lane's body). Sets the lane
+  /// from its result; sends nothing.
+  Future<void> _openWhisperPicker() async {
+    if (!_whispersAvailable) return;
+    final result = await showWhisperPickerSheet(
+      context,
+      api: widget.api,
+      roomId: widget.roomId,
+      members: Map.of(_members),
+      initial: whisperAudience ?? const [],
+    );
+    if (!mounted || result == null) return;
+    if (result.everyone) {
+      _setWhisperTo(null);
+      HapticFeedback.selectionClick();
+      return;
+    }
+    _setWhisperTo(result.ids);
+    HapticFeedback.selectionClick();
+    _composerFocus.requestFocus();
+  }
+
+  /// "Whisper to {name}" in a hold menu: the fastest way to start gossip. Sets
+  /// the lane to that one person and arms a reply to their message.
+  void _whisperToSender(ChatMessage m) {
+    if (!_whispersAvailable) return;
+    _setWhisperTo([m.senderId]);
+    _armReply(m);
+  }
+
+  /// Replying to a whisper turns whisper mode on with that whisper's list,
+  /// narrowed to the people on the current list who are also on it (never
+  /// widened); if none of the current list is on it, the parent's list is
+  /// used (docs 5). A public parent leaves the mode as it is.
+  void _followWhisperOf(ChatMessage parent) {
+    final me = widget.repo.userId;
+    final theirs = parentWhisperAudience(parent, me);
+    if (theirs == null) return;
+    _setWhisperTo(narrowWhisperAudience(whisperAudience, theirs));
+  }
+
+  /// The one-tap fixes a failed whisper offers (docs 4.6): "Send to Ayşe
+  /// only" / "Send without Can", from the server's parsed refusal. Whispers
+  /// switched off end the mode (with the toast) instead of offering a fix.
+  List<WhisperFix> _whisperFixesFor(ChatMessage m) {
+    if (!m.isWhisper) return const [];
+    final failure = widget.repo.whisperFailureOf(m.id);
+    if (failure == null) return const [];
+    if (failure.endsWhisperMode) {
+      // Handled once per failed bubble, after this frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || whisperAudience == null) return;
+        _endWhisperMode(WhisperModeEnd.turnedOff);
+      });
+      return const [];
+    }
+    final copy = _whisperFixCopy(failure, m.whisperTo!);
+    if (copy == null) return const [];
+    return [
+      WhisperFix(
+        reason: copy.reason,
+        label: copy.label,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          unawaited(widget.repo.resendWhisper(m.id, copy.rest));
+        },
+      ),
+    ];
+  }
+
+  /// The words of one repair ("Ali isn't in the group any more" / "Send to
+  /// Ayşe only") and the audience it re-sends to, or null when nothing a
+  /// re-send could fix. Shared by a failed bubble and by a failed poll.
+  ({String reason, String label, List<String> rest})? _whisperFixCopy(
+      WhisperFailure failure, List<String> audience) {
+    if (!failure.canSendWithoutThem) return null;
+    final l10n = AppLocalizations.of(context);
+    final rest = failure.reduce(audience);
+    if (rest.isEmpty) return null;
+    String nameOf(String id) => _members[id]?.displayName ?? '';
+    final gone = [for (final id in failure.userIds) nameOf(id)]
+        .where((n) => n.isNotEmpty)
+        .toList();
+    final stay = [for (final id in rest) nameOf(id)]
+        .where((n) => n.isNotEmpty)
+        .toList();
+    final String reason;
+    if (gone.isEmpty) {
+      reason = '';
+    } else if (failure.code == WhisperFailureCode.notMember) {
+      reason = l10n.whisperLeft(whisperNames(l10n, gone));
+    } else if (failure.code == WhisperFailureCode.blocked) {
+      reason = l10n.whisperBlockedName(whisperNames(l10n, gone));
+    } else {
+      reason = l10n.whisperNeedsUpdateName(whisperNames(l10n, gone));
+    }
+    final label = failure.code == WhisperFailureCode.notMember &&
+            stay.isNotEmpty
+        ? l10n.whisperSendOnly(whisperNames(l10n, stay))
+        : l10n.whisperSendWithout(whisperNames(l10n, gone));
+    return (reason: reason, label: label, rest: rest);
+  }
+
+  String? _newestOwnWhisperId(List<ChatMessage> messages, String me) {
+    ChatMessage? best;
+    for (final m in messages) {
+      if (!m.isWhisper || m.senderId != me) continue;
+      if (best == null || m.createdAt.isAfter(best.createdAt)) best = m;
+    }
+    return best?.id;
+  }
+
+  // ──── whisper receipts ────
+  Subscription? _seenSub;
+  String _seenSig = '';
+
+  /// "Seen by {seen} of {of}" for each of my whispers, by message id. Empty
+  /// until the server answers (and for a server that predates it).
+  Map<String, ({int seen, int of})> _whisperSeen = const {};
+
+  /// Keeps ONE `whispers:seen` subscription over my newest whispers (at most
+  /// 50, sorted so the same set never resubscribes). Called from build, so it
+  /// only compares a string; the (re)subscribe itself runs after the frame.
+  void _syncWhisperSeen(List<ChatMessage> messages, String me) {
+    final ids = <String>[
+      for (final m in messages)
+        if (m.isWhisper &&
+            m.senderId == me &&
+            !m.id.startsWith('tmp_') &&
+            m.status == MessageStatus.sent)
+          m.id,
+    ];
+    ids.sort();
+    final recent = ids.length > 50 ? ids.sublist(ids.length - 50) : ids;
+    final sig = recent.join(',');
+    if (sig == _seenSig) return;
+    _seenSig = sig;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || sig != _seenSig) return;
+      final old = _seenSub;
+      _seenSub = null;
+      old?.cancel();
+      if (recent.isEmpty) {
+        if (_whisperSeen.isNotEmpty) setState(() => _whisperSeen = const {});
+        return;
+      }
+      try {
+        final sub = await widget.api.subscribeWhisperSeen(
+          roomId: widget.roomId,
+          messageIds: recent,
+          onCounts: (c) {
+            if (!mounted || sig != _seenSig) return;
+            setState(() => _whisperSeen = c);
+          },
+        );
+        if (!mounted || sig != _seenSig) {
+          sub.cancel();
+          return;
+        }
+        _seenSub = sub;
+      } catch (_) {}
+    });
+  }
+
+  /// Ends whisper mode from the lane's ×, Esc, or "Send to everyone".
+  void _closeWhisperMode() {
+    HapticFeedback.selectionClick();
+    _setWhisperTo(null);
+  }
+
+  /// The whisper lane for the dock, or null outside whisper mode.
+  Widget? _whisperLane() {
+    final audience = whisperAudience;
+    if (audience == null) return null;
+    final people = _whisperPeople(audience);
+    if (people.isEmpty) return null;
+    final firstKey = 'whisperFirstUse:${widget.repo.userId ?? ''}';
+    final first = !SettingsStore.instance.tipSeen(firstKey);
+    return ComposerWhisperCard(
+      people: people,
+      api: widget.api,
+      showFirstUse: first,
+      onFirstUseDismissed: () {
+        SettingsStore.instance.markTipSeen(firstKey);
+        setState(() {});
+      },
+      onClose: _closeWhisperMode,
+      onOpenPicker: _openWhisperPicker,
+    );
+  }
+
+  /// What a HOLD of send offers: Whisper… and Schedule… where whispers are on
+  /// and the room can schedule; otherwise null (the hold goes straight to
+  /// Schedule, as before).
+  List<SendOption>? get _sendOptions {
+    final schedule = _composerSchedule;
+    if (!_whispersAvailable || schedule == null) return null;
+    final l10n = AppLocalizations.of(context);
+    return [
+      SendOption(
+        label: l10n.whisperAction,
+        iconBuilder: (ink, size) => WhisperGlyphIcon(color: ink, size: size),
+        onSelect: _openWhisperPicker,
+      ),
+      SendOption(
+        label: l10n.sendOptionSchedule,
+        icon: CupertinoIcons.clock,
+        onSelect: schedule,
+      ),
+    ];
+  }
+
+  String? get _whisperHint {
+    if (whisperAudience == null) return null;
+    final names = _whisperNamesText();
+    return names.isEmpty
+        ? null
+        : AppLocalizations.of(context).whisperTo(names);
+  }
+
+  /// Everything a send needs to know about "what is this message in relation
+  /// to": the reply target and the whisper audience, read together at the
+  /// START of a send. Every send path takes one of these instead of reading
+  /// [_replyingTo] and [_whisperTo] separately, so a new path cannot forget
+  /// the audience and publish a whisper to the whole room.
+  ///
+  /// [replyOverride] is for a send whose caller already took the reply off the
+  /// composer and decided which item carries it (an album's last photo).
+  _SendContext _snapshotSendContext({
+    ChatMessage? replyOverride,
+    int? replyOverrideAlbum,
+  }) =>
+      _SendContext(
+        reply: replyOverride ?? _replyingTo,
+        replyAlbum: replyOverride != null ? replyOverrideAlbum : _replyAlbum,
+        whisperTo: whisperAudience,
+      );
+
   // ──── edit state ────
   // The viewer's own message the composer is currently rewriting — the EDIT
   // row's counterpart to [_replyingTo], and mutually exclusive with it (and
@@ -748,6 +1134,7 @@ class _RoomScreenState extends State<_RoomView>
   @override
   void initState() {
     super.initState();
+    unawaited(_restoreWhisperMode());
     _captureController.recording.addListener(_onRecordingChanged);
     if (SettingsStore.instance.shouldShowForkPeek) {
       _forkPeekTimer = Timer(const Duration(milliseconds: 900), _maybeForkPeek);
@@ -1438,6 +1825,12 @@ class _RoomScreenState extends State<_RoomView>
     // this costs one reference comparison on the notifications — nearly all of
     // them — that carry no roster change.
     final rosterMoved = _syncMembers();
+    // Whisper mode is sticky and saved per room; it also ends by itself when
+    // its people are all gone or whispers were switched off.
+    if (_whisperTo != null) {
+      _persistWhisperIfChanged();
+      _endWhisperModeIfStale();
+    }
     // Admin standing is read off that roster, so it can only move with it —
     // or with the room itself landing, on a first-ever open where the roster
     // arrived before the room did.
@@ -2010,6 +2403,7 @@ class _RoomScreenState extends State<_RoomView>
 
   @override
   void dispose() {
+    _seenSub?.cancel();
     LiveCallsStore.instance.removeListener(_onHuddleChanged);
     LocalHuddleNotes.instance.removeListener(_onLocalNotes);
     GroupCallService.maybeInstance?.removeListener(_onHuddleChanged);
@@ -2111,6 +2505,8 @@ class _RoomScreenState extends State<_RoomView>
       _pushedVanishScope = false;
       CaptureProtection.instance.popScope();
     }
+    _persistWhisperIfChanged();
+    widget.repo.typingWhisperTo = null;
     super.dispose();
   }
 
@@ -2132,8 +2528,9 @@ class _RoomScreenState extends State<_RoomView>
     // Snapshot the reply target BEFORE the async send, then disarm: the reply
     // is sent, so the card has nothing left to say. It stays armed only when
     // the send is refused below, since then there's still a pending reply.
-    final replyTarget = _replyingTo;
-    final replyAlbum = _replyAlbum;
+    final ctx = _snapshotSendContext();
+    final replyTarget = ctx.reply;
+    final replyAlbum = ctx.replyAlbum;
     // Same snapshot-then-clear for the mentions and formatting, and for the
     // same reason — the refusal path below has to be able to put them back.
     final mentions = _composer.mentions;
@@ -2161,6 +2558,7 @@ class _RoomScreenState extends State<_RoomView>
       mentions: mentions,
       mentionsEveryone: everyone,
       formatting: formatting,
+      whisperTo: ctx.whisperTo,
     );
     _keepComposerFocus();
     _scrollToBottom();
@@ -2241,7 +2639,8 @@ class _RoomScreenState extends State<_RoomView>
     if (choice is! ScheduleAt) return;
     final at = choice.at;
 
-    final replyTarget = _replyingTo;
+    final ctx = _snapshotSendContext();
+    final replyTarget = ctx.reply;
     final mentions = _composer.mentions;
     final everyone = _composer.everyone;
     final formatting = _composer.formatting;
@@ -2261,6 +2660,8 @@ class _RoomScreenState extends State<_RoomView>
       mentions: mentions,
       mentionsEveryone: everyone,
       formatting: formatting,
+      // A scheduled whisper stays a whisper when the server releases it.
+      whisperTo: ctx.whisperTo,
     );
     if (code == null || !mounted) return;
 
@@ -2549,6 +2950,8 @@ class _RoomScreenState extends State<_RoomView>
     // Mutual exclusion, the [_beginSelection] precedent: an edit in progress
     // hands the composer back (draft included) before the reply takes it.
     if (_editing != null) _cancelEdit();
+    // A reply to a whisper is a whisper to the same people.
+    if (_whispersAvailable) _followWhisperOf(m);
     setState(() => _replyingTo = m);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -3734,33 +4137,66 @@ class _RoomScreenState extends State<_RoomView>
     // Snapshotted and disarmed up front, exactly as `_shareLocation` and
     // `_sendMedia` do it: the sheet has been open for a while, and re-arming a
     // reply target under someone who has moved on is worse than losing it.
-    final replyTarget = _replyingTo;
+    final ctx = _snapshotSendContext();
+    final replyTarget = ctx.reply;
     if (replyTarget != null) setState(() => _replyingTo = null);
     widget.repo.exitHistoryWindow(roomId);
 
-    final id = await widget.repo.sendInteraction(
-      roomId: roomId,
-      kind: draft.kind,
-      prompt: draft.prompt,
-      labels: draft.labels,
-      multiple: draft.multiple,
-      anonymous: draft.anonymous,
-      quiz: draft.quiz,
-      correctIndex: draft.correctIndex,
-      explanation: draft.explanation,
-      othersMayCheck: draft.othersMayCheck,
-      othersMayAdd: draft.othersMayAdd,
-      startsAt: draft.startsAt,
-      endsAt: draft.endsAt,
-      place: draft.place,
-      replyToId: replyTarget?.id,
-    );
+    Future<String?> post(List<String>? audience) => widget.repo.sendInteraction(
+          whisperTo: audience,
+          roomId: roomId,
+          kind: draft.kind,
+          prompt: draft.prompt,
+          labels: draft.labels,
+          multiple: draft.multiple,
+          anonymous: draft.anonymous,
+          quiz: draft.quiz,
+          correctIndex: draft.correctIndex,
+          explanation: draft.explanation,
+          othersMayCheck: draft.othersMayCheck,
+          othersMayAdd: draft.othersMayAdd,
+          startsAt: draft.startsAt,
+          endsAt: draft.endsAt,
+          place: draft.place,
+          replyToId: replyTarget?.id,
+        );
+    final id = await post(ctx.whisperTo);
     if (!mounted) return;
     if (id == null) {
       // There is no optimistic bubble to leave sitting in a failed state — see
       // `ChatRepository.sendInteraction` — so a refusal has to be SAID. This is
       // the one send in the room where silence would look like nothing
       // happened at all.
+      //
+      // A whisper refusal says why and offers the same one-tap repair a failed
+      // whisper bubble does (docs/design/whispers.html 4.6).
+      final failure = ctx.whisperTo == null
+          ? null
+          : widget.repo.takeWhisperFailure(roomId);
+      if (failure != null && failure.endsWhisperMode) {
+        _endWhisperMode(WhisperModeEnd.turnedOff);
+        return;
+      }
+      final copy = failure == null
+          ? null
+          : _whisperFixCopy(failure, ctx.whisperTo!);
+      if (copy != null) {
+        toast.show(
+          copy.reason.isEmpty ? l10n.interactionSendFailed : copy.reason,
+          tone: ToastTone.danger,
+          actionLabel: copy.label,
+          onAction: () async {
+            final again = await post(copy.rest);
+            if (!mounted) return;
+            if (again == null) {
+              toast.show(l10n.interactionSendFailed, tone: ToastTone.danger);
+            } else {
+              _scrollToBottom();
+            }
+          },
+        );
+        return;
+      }
       toast.show(
         l10n.interactionSendFailed,
         tone: ToastTone.danger,
@@ -3877,7 +4313,8 @@ class _RoomScreenState extends State<_RoomView>
 
     final place = choice.place;
     if (place != null) {
-      final replyTarget = _replyingTo;
+      final ctx = _snapshotSendContext();
+      final replyTarget = ctx.reply;
       if (replyTarget != null) setState(() => _replyingTo = null);
       widget.repo.exitHistoryWindow(widget.roomId);
       // A chosen spot is exact by definition: no accuracy is claimed.
@@ -3889,6 +4326,7 @@ class _RoomScreenState extends State<_RoomView>
           timestamp: DateTime.now(),
         ),
         replyToId: replyTarget?.id,
+        whisperTo: ctx.whisperTo,
       );
       _scrollToBottom();
       return;
@@ -3918,7 +4356,8 @@ class _RoomScreenState extends State<_RoomView>
     // the same reason: the fix below can take fifteen seconds, and re-arming a
     // reply target under a user who has started typing something else is worse
     // than losing it.
-    final replyTarget = _replyingTo;
+    final ctx = _snapshotSendContext();
+    final replyTarget = ctx.reply;
     if (replyTarget != null) setState(() => _replyingTo = null);
     widget.repo.exitHistoryWindow(roomId);
 
@@ -3935,12 +4374,15 @@ class _RoomScreenState extends State<_RoomView>
       return;
     }
 
-    final duration = choice.duration;
+    // Live location is not offered in whisper mode; if a choice slips through
+    // it goes as a single pin, never as a public live share.
+    final duration = ctx.isWhisper ? null : choice.duration;
     if (duration == null) {
       await widget.repo.sendLocation(
         roomId: roomId,
         fix: fix,
         replyToId: replyTarget?.id,
+        whisperTo: ctx.whisperTo,
       );
       _scrollToBottom();
       return;
@@ -4710,8 +5152,9 @@ class _RoomScreenState extends State<_RoomView>
     // on the LAST one: the stack is drawn as its last item, which puts the
     // quote above the stack. It used to land on the first, which a reply
     // keeps out of a stack, splitting the send in two.
-    final replyTarget = albumId == null ? null : _replyingTo;
-    final replyAlbum = albumId == null ? null : _replyAlbum;
+    final replyCtx = _snapshotSendContext();
+    final replyTarget = albumId == null ? null : replyCtx.reply;
+    final replyAlbum = albumId == null ? null : replyCtx.replyAlbum;
     if (replyTarget != null) setState(() => _replyingTo = null);
     for (var i = 0; i < photos.length; i++) {
       final last = i == photos.length - 1;
@@ -4723,6 +5166,11 @@ class _RoomScreenState extends State<_RoomView>
         albumId: albumId,
         replyTo: last ? replyTarget : null,
         replyToAlbumCount: last ? replyAlbum : null,
+        context: _SendContext(
+          reply: last ? replyTarget : null,
+          replyAlbum: last ? replyAlbum : null,
+          whisperTo: replyCtx.whisperTo,
+        ),
       );
     }
     if (outcome.dropped > 0) {
@@ -4749,7 +5197,8 @@ class _RoomScreenState extends State<_RoomView>
   /// swallowed: a scheduled photo that silently never queued looks exactly
   /// like one that did, until the day it does not arrive.
   Future<void> _schedulePhotos(EditorSend outcome, DateTime at) async {
-    final replyTarget = _replyingTo;
+    final ctx = _snapshotSendContext();
+    final replyTarget = ctx.reply;
     if (replyTarget != null) setState(() => _replyingTo = null);
     final code = await widget.repo.schedulePhotos(
       widget.roomId,
@@ -4762,6 +5211,7 @@ class _RoomScreenState extends State<_RoomView>
       viewOnce: outcome.viewOnce,
       mediaSpoiler: outcome.spoiler,
       replyToId: replyTarget?.id,
+      whisperTo: ctx.whisperTo,
     );
     if (code == null || !mounted) return;
     if (code == kChildApprovalRequired || code == kChildNotAllowed) {
@@ -4782,8 +5232,10 @@ class _RoomScreenState extends State<_RoomView>
     String? albumId,
     ChatMessage? replyTo,
     int? replyToAlbumCount,
+    _SendContext? context,
   }) {
     _sendMedia(
+      context: context,
       bytes: image.bytes,
       type: MessageType.image,
       contentType: image.contentType,
@@ -5326,8 +5778,9 @@ class _RoomScreenState extends State<_RoomView>
     ];
     _picker.close();
     _composer.clear();
-    final replyTarget = _replyingTo;
-    final replyAlbum = _replyAlbum;
+    final ctx = _snapshotSendContext();
+    final replyTarget = ctx.reply;
+    final replyAlbum = ctx.replyAlbum;
     if (replyTarget != null) setState(() => _replyingTo = null);
     // The switches as they stand now, then back off for the next send.
     final options = _picker.options;
@@ -5372,6 +5825,11 @@ class _RoomScreenState extends State<_RoomView>
       final last = i == ready.length - 1;
       final reply = last ? replyTarget : null;
       final replyCount = last ? replyAlbum : null;
+      final itemCtx = _SendContext(
+        reply: reply,
+        replyAlbum: replyCount,
+        whisperTo: ctx.whisperTo,
+      );
       final photo = r.photo;
       // View once is a photo's: there is no sealed bubble for a clip, so a
       // video in the same send goes as itself (the strip only marks photos).
@@ -5388,9 +5846,11 @@ class _RoomScreenState extends State<_RoomView>
             albumId: albumId,
             replyTo: reply,
             replyToAlbumCount: replyCount,
+            context: itemCtx,
           );
         } else {
           _sendMedia(
+            context: itemCtx,
             bytes: r.videoBytes!,
             type: MessageType.video,
             contentType: r.contentType!,
@@ -5420,6 +5880,7 @@ class _RoomScreenState extends State<_RoomView>
           albumId: albumId,
           replyToId: reply?.id,
           replyAlbumCount: replyCount,
+          whisperTo: ctx.whisperTo,
         );
       }
     }
@@ -5430,6 +5891,7 @@ class _RoomScreenState extends State<_RoomView>
         // With nothing sent ahead of it, the comment is the reply.
         replyToId: ready.isEmpty ? replyTarget?.id : null,
         replyAlbumCount: ready.isEmpty ? replyAlbum : null,
+        whisperTo: ctx.whisperTo,
       );
     }
     if (dropped > 0) {
@@ -5449,8 +5911,9 @@ class _RoomScreenState extends State<_RoomView>
   /// is often followed by another, and snapping the keyboard back up after each
   /// one is the behaviour people complain about.
   void _sendExpression(ExpressionItem item, {String? query}) {
-    final replyTarget = _replyingTo;
-    final replyAlbum = _replyAlbum;
+    final ctx = _snapshotSendContext();
+    final replyTarget = ctx.reply;
+    final replyAlbum = ctx.replyAlbum;
     if (replyTarget != null) setState(() => _replyingTo = null);
     widget.repo.exitHistoryWindow(widget.roomId);
     unawaited(widget.repo.sendExpression(
@@ -5458,6 +5921,7 @@ class _RoomScreenState extends State<_RoomView>
       item,
       replyToId: replyTarget?.id,
       replyAlbumCount: replyAlbum,
+      whisperTo: ctx.whisperTo,
     ));
     final store = ExpressionStore.instance;
     store.noteUsed(item);
@@ -5641,6 +6105,8 @@ class _RoomScreenState extends State<_RoomView>
     return {
       AppShortcuts.roomInfo: () => _openRoomInfo(room),
       AppShortcuts.jumpToLatest: _onJumpToLatestTapped,
+      if (composing && _whispersAvailable)
+        AppShortcuts.whisper: _openWhisperPicker,
       if (composing) AppShortcuts.attach: _onAttach,
       if (composing)
         AppShortcuts.emoji: () {
@@ -5666,7 +6132,11 @@ class _RoomScreenState extends State<_RoomView>
         messageId: m.id,
         fallbackMessage: m,
         currentUserId: me,
-        roster: () => _members.values.toList(),
+        // A whisper's "seen by" lists only the people it went to.
+        roster: () => [
+          for (final u in _members.values)
+            if (!m.isWhisper || (m.whisperTo?.contains(u.id) ?? false)) u,
+        ],
         onOpenProfile: _openProfile,
       ),
     ));
@@ -5769,8 +6239,16 @@ class _RoomScreenState extends State<_RoomView>
   /// [RoomSidePane]); asking again for the same person closes it.
   void _openProfile(ChatUser u) {
     if (u.isSystem) return;
-    Widget page(BuildContext _) =>
-        ProfileScreen(user: u, repo: widget.repo, api: widget.api);
+    // "Whisper" on the card: only for another member of a group that allows it.
+    final canWhisper = _whispersAvailable &&
+        u.id != widget.repo.userId &&
+        _members.containsKey(u.id);
+    Widget page(BuildContext _) => ProfileScreen(
+          user: u,
+          repo: widget.repo,
+          api: widget.api,
+          onWhisper: canWhisper ? () => _setWhisperTo([u.id]) : null,
+        );
     final pane = RoomSidePane.maybeOf(context);
     if (pane != null) {
       pane.open<void>(page, tag: 'profile:${u.id}');
@@ -5876,6 +6354,9 @@ class _RoomScreenState extends State<_RoomView>
     bool confirm = true,
   }) async {
     if (videos.isEmpty) return;
+    // The audience chosen when the user hit send: size checks, a confirm sheet
+    // and compression all happen before the first video is delivered.
+    final whisperTo = whisperAudience;
     final toast = AppToast.of(context);
     final loc = AppLocalizations.of(context);
     final cap = formatFileSize(kMaxFileUploadBytes);
@@ -5920,7 +6401,7 @@ class _RoomScreenState extends State<_RoomView>
       for (var i = 0; i < videos.length; i++) {
         final v = videos[i];
         if (plan.asIs.contains(i)) {
-          await _deliverVideo(v, v.path);
+          await _deliverVideo(v, v.path, whisperTo);
         } else if (shrink.contains(i)) {
           final out = await VideoShrink.shrink(v.path);
           if (out == null) {
@@ -5928,7 +6409,7 @@ class _RoomScreenState extends State<_RoomView>
             continue;
           }
           try {
-            await _deliverVideo(v, out);
+            await _deliverVideo(v, out, whisperTo);
           } finally {
             try {
               await File(out).delete();
@@ -5958,13 +6439,22 @@ class _RoomScreenState extends State<_RoomView>
   /// Reads [sendPath] and sends it as [v]. The poster comes from the original:
   /// same picture, and the original is the file the extractor has already
   /// opened once.
-  Future<void> _deliverVideo(_OutgoingVideo v, String sendPath) async {
+  Future<void> _deliverVideo(
+    _OutgoingVideo v,
+    String sendPath,
+    List<String>? whisperTo,
+  ) async {
     final still =
         v.poster ?? (kIsWeb ? null : await VideoPoster.extract(v.path));
     final bytes = await File(sendPath).readAsBytes();
     final contentType = videoContentTypeFor(sendPath);
     if (mounted) {
       _sendMedia(
+        context: _SendContext(
+          reply: _replyingTo,
+          replyAlbum: _replyAlbum,
+          whisperTo: whisperTo,
+        ),
         bytes: bytes,
         type: MessageType.video,
         contentType: contentType,
@@ -5981,6 +6471,7 @@ class _RoomScreenState extends State<_RoomView>
         type: MessageType.video,
         posterBytes: still,
         mediaDurationMs: v.durationMs,
+        whisperTo: whisperTo,
       );
     }
   }
@@ -6102,6 +6593,12 @@ class _RoomScreenState extends State<_RoomView>
     /// instead of the composer's.
     ChatMessage? replyTo,
     int? replyToAlbumCount,
+
+    /// A snapshot the caller took at the start of a longer send (photos are
+    /// compressed first), so the audience is the one chosen when the user hit
+    /// send, not whatever the lane says by the time an item is ready. Its
+    /// reply is the item's own reply.
+    _SendContext? context,
   }) {
     // Snapshot and disarm up front — see _send. Deliberately NOT restored on
     // failure the way this used to be: the failure now arrives long after the
@@ -6109,8 +6606,13 @@ class _RoomScreenState extends State<_RoomView>
     // started typing something else is worse than losing it. Nothing is lost
     // anyway — the reply rides on the pending bubble, so retrying it keeps the
     // tether.
-    final replyTarget = replyTo ?? _replyingTo;
-    final replyAlbum = replyTo != null ? replyToAlbumCount : _replyAlbum;
+    final ctx = context ??
+        _snapshotSendContext(
+          replyOverride: replyTo,
+          replyOverrideAlbum: replyToAlbumCount,
+        );
+    final replyTarget = ctx.reply;
+    final replyAlbum = ctx.replyAlbum;
     if (replyTarget != null) setState(() => _replyingTo = null);
     // Same two lines the text send does, for the same two reasons: a send while
     // reading old history has to drop the window or the sender is left looking
@@ -6134,6 +6636,7 @@ class _RoomScreenState extends State<_RoomView>
       viewOnce: viewOnce,
       mediaSpoiler: mediaSpoiler,
       caption: caption,
+      whisperTo: ctx.whisperTo,
     );
     _scrollToBottom();
     _touchShareTarget();
@@ -6158,6 +6661,9 @@ class _RoomScreenState extends State<_RoomView>
     // `ThemeScope` lookup and can change under a live screen. The controller
     // only reads it while painting, so assigning on every build is free.
     _composer.tint = theme.accent;
+    // The typing heartbeat reads the audience off the repository, so every
+    // `noteTyping()` call site (both docks) is whisper-aware without carrying it.
+    widget.repo.typingWhisperTo = whisperAudience;
     // Remembers how tall the keyboard is, so the expression panel can take
     // exactly its place and nothing above the two moves when they swap.
     _expressions.noteKeyboardInset(MediaQuery.viewInsetsOf(context).bottom);
@@ -6230,6 +6736,7 @@ class _RoomScreenState extends State<_RoomView>
                 !_picker.isOpen &&
                 _editing == null &&
                 _replyingTo == null &&
+                whisperAudience == null &&
                 !widget.inShellPane,
             onPopInvokedWithResult: (didPop, _) {
               if (didPop) {
@@ -6253,8 +6760,16 @@ class _RoomScreenState extends State<_RoomView>
                 setState(() => _replyingTo = null);
               } else if (_selection.active) {
                 _selection.clear();
+              } else if (whisperAudience != null && _composer.text.isEmpty) {
+                // Esc on an empty field ends whisper mode, after the reply
+                // card (the order of the lanes, top to bottom).
+                _closeWhisperMode();
               } else if (widget.inShellPane) {
                 UiSelectionStore.instance.selectRoom(null);
+              } else {
+                // Whisper mode held the pop (so Esc could end it) but there is
+                // a draft in the field: leave the room as a plain back would.
+                Navigator.of(context).pop();
               }
             },
             // Files dragged in from Finder, a browser or any other Mac app
@@ -6291,6 +6806,12 @@ class _RoomScreenState extends State<_RoomView>
                     // The violet wave: a flat wash over the chat's background,
                     // under every bubble, while vanish is on.
                     Positioned.fill(child: VanishTint(on: room.vanishMode)),
+                    // Zero-size: keeps the whisper receipts in step with the
+                    // transcript (no widget, only a check on each build).
+                    Builder(builder: (_) {
+                      _syncWhisperSeen(messages, me);
+                      return const SizedBox.shrink();
+                    }),
                     if (chatStyle == ChatStyle.classic)
                       _buildClassic(context, room, messages, items, me)
                     else
@@ -6579,6 +7100,7 @@ class _RoomScreenState extends State<_RoomView>
                       api: widget.api,
                       onCancel: () => setState(() => _replyingTo = null),
                     ),
+              whisper: _whisperLane(),
               mention: _mention.isOpen
                   ? MentionPicker(session: _mention, api: widget.api)
                   : null,
@@ -6604,6 +7126,8 @@ class _RoomScreenState extends State<_RoomView>
                   ephemeral: room.isEphemeral,
                   onSend: _send,
                   onSchedule: _composerSchedule,
+                  whisper: whisperAudience != null,
+                  sendOptions: _sendOptions,
                   scheduledCount: indicator.showsBadge
                       ? widget.repo.pendingScheduledCount(room.id)
                       : 0,
@@ -6615,9 +7139,10 @@ class _RoomScreenState extends State<_RoomView>
                   hasAttachments: _picker.hasPicks,
                   hint: _picker.hasPicks
                       ? AppLocalizations.of(context).inlinePickerCommentHint
-                      : room.vanishMode
-                          ? AppLocalizations.of(context).vanishComposerHint
-                          : null,
+                      : _whisperHint ??
+                          (room.vanishMode
+                              ? AppLocalizations.of(context).vanishComposerHint
+                              : null),
                   onCamera: _posting
                           .allowsAny(const {PostKind.image, PostKind.video})
                       ? _onCamera
@@ -6904,6 +7429,7 @@ class _RoomScreenState extends State<_RoomView>
                       api: widget.api,
                       onCancel: () => setState(() => _replyingTo = null),
                     ),
+              whisper: _whisperLane(),
               mention: _mention.isOpen
                   ? MentionPicker(session: _mention, api: widget.api)
                   : null,
@@ -6927,6 +7453,8 @@ class _RoomScreenState extends State<_RoomView>
                   ephemeral: room.isEphemeral,
                   onSend: _send,
                   onSchedule: _composerSchedule,
+                  whisper: whisperAudience != null,
+                  sendOptions: _sendOptions,
                   scheduledCount: indicator.showsBadge
                       ? widget.repo.pendingScheduledCount(room.id)
                       : 0,
@@ -6938,9 +7466,10 @@ class _RoomScreenState extends State<_RoomView>
                   hasAttachments: _picker.hasPicks,
                   hint: _picker.hasPicks
                       ? AppLocalizations.of(context).inlinePickerCommentHint
-                      : room.vanishMode
-                          ? AppLocalizations.of(context).vanishComposerHint
-                          : null,
+                      : _whisperHint ??
+                          (room.vanishMode
+                              ? AppLocalizations.of(context).vanishComposerHint
+                              : null),
                   onCamera: _posting
                           .allowsAny(const {PostKind.image, PostKind.video})
                       ? _onCamera
@@ -7393,6 +7922,18 @@ class _RoomScreenState extends State<_RoomView>
                     final messageItem = item as MessageItem;
                     final m = messageItem.message;
                     final grouped = messageItem.grouped;
+                    // A run of whispers from one person to the same list shares
+                    // one header; the older neighbour is the next item here.
+                    final olderIdx = i - typingRows - insetRows + 1;
+                    final olderItem =
+                        olderIdx < items.length ? items[olderIdx] : null;
+                    final showWhisperHeader = !(m.isWhisper &&
+                        grouped &&
+                        olderItem is MessageItem &&
+                        olderItem.message.isWhisper &&
+                        olderItem.message.senderId == m.senderId &&
+                        listEquals(
+                            olderItem.message.whisperTo, m.whisperTo));
                     final replyMarker = messageItem.replyMarker;
                 final author = _members[m.senderId];
                 final isMine = m.senderId == me;
@@ -7421,9 +7962,15 @@ class _RoomScreenState extends State<_RoomView>
                 // message's timestamp — "somebody's cursor is at or past you".
                 // Group rooms therefore read as "at least one other member",
                 // which is the same promise the SEEN indicator has always made.
-                final othersRead = widget.repo.latestOthersReadAt;
+                // A whisper has no room-wide receipt cursors to read: it shows
+                // no delivered state, and "Seen by 2 of 2" comes from the
+                // server's own count over the list (`whispers:seen`), drawn
+                // under the newest of my whispers.
+                final othersRead =
+                    m.isWhisper ? null : widget.repo.latestOthersReadAt;
                 final seenByOthers = isMine && othersRead != null && !othersRead.isBefore(m.createdAt);
-                final othersDelivered = widget.repo.latestOthersDeliveredAt;
+                final othersDelivered =
+                    m.isWhisper ? null : widget.repo.latestOthersDeliveredAt;
                 final deliveredToOthers = isMine &&
                     othersDelivered != null &&
                     !othersDelivered.isBefore(m.createdAt);
@@ -7615,10 +8162,17 @@ class _RoomScreenState extends State<_RoomView>
                     );
                   }
                   final MessageActionResult? result;
+                  // "Whisper to {name}": someone else's message, whispers on.
+                  final whisperName = !isMine &&
+                          _whispersAvailable &&
+                          target.type != MessageType.system
+                      ? _members[target.senderId]?.displayName
+                      : null;
                   if (pointer) {
                     result = await showMessageContextMenu(
                       context: context,
                       position: at,
+                      whisperName: whisperName,
                       capabilities: capabilities,
                       myReactions: myReactions,
                       reactionsOnly: reactionsOnly,
@@ -7641,6 +8195,7 @@ class _RoomScreenState extends State<_RoomView>
                   result = await showMessageActionMenu(
                     context: context,
                     anchorKey: anchor!,
+                    whisperName: whisperName,
                     isMine: isMine,
                     myReactions: myReactions,
                     capabilities: capabilities,
@@ -7807,6 +8362,9 @@ class _RoomScreenState extends State<_RoomView>
                   switch (result.action!) {
                     case MessageAction.reply:
                       _armReply(target);
+                      break;
+                    case MessageAction.whisper:
+                      _whisperToSender(target);
                       break;
                     case MessageAction.edit:
                       _armEdit(target);
@@ -8052,6 +8610,12 @@ class _RoomScreenState extends State<_RoomView>
                         currentUserId: me,
                         api: widget.api,
                         exits: _exits,
+                        showWhisperHeader: showWhisperHeader,
+                        whisperSeen: m.id == _newestOwnWhisperId(messages, me)
+                            ? _whisperSeen[m.id]
+                            : null,
+                        whisperFixes:
+                            sendFailed ? _whisperFixesFor(m) : const [],
                         rowKey: rowKey,
                         author: author,
                         onLongPress: isPending
@@ -8155,6 +8719,12 @@ class _RoomScreenState extends State<_RoomView>
                         onRetrySend: sendFailed ? onRetrySend : null,
                         onDiscardSend: sendFailed ? onDiscardSend : null,
                         album: messageItem.album,
+                        showWhisperHeader: showWhisperHeader,
+                        whisperSeen: m.id == _newestOwnWhisperId(messages, me)
+                            ? _whisperSeen[m.id]
+                            : null,
+                        whisperFixes:
+                            sendFailed ? _whisperFixesFor(m) : const [],
                         callRun: messageItem.callRun,
                         onCallTap: _callBubbleTapFor(room),
                         // The block does not pulse when one of its pictures

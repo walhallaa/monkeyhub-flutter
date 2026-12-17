@@ -17457,4 +17457,215 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get fileViewerMdToolRedo => '다시 실행';
+
+  @override
+  String get sendOptionSchedule => '예약 전송…';
+
+  @override
+  String get whisperAction => '속삭이기…';
+
+  @override
+  String whisperTo(String names) {
+    return '$names에게 속삭이기';
+  }
+
+  @override
+  String get whisperPickerTitle => '속삭일 사람';
+
+  @override
+  String get whisperEveryoneBut => '이 사람만 빼고…';
+
+  @override
+  String get whisperWontSee => '볼 수 없음';
+
+  @override
+  String get whisperRecent => '최근';
+
+  @override
+  String get whisperSearchHint => '사람 검색';
+
+  @override
+  String whisperSummarySee(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names에게만 보입니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperSummaryWont(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names에게는 보이지 않습니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperSummaryNone => '볼 수 있는 사람을 선택하세요.';
+
+  @override
+  String get whisperSummaryEveryone => '모두 선택했어요. 일반 메시지로 보낼까요?';
+
+  @override
+  String get whisperSendEveryone => '모두에게 보내기';
+
+  @override
+  String whisperButton(int count) {
+    return '$count명에게 속삭이기';
+  }
+
+  @override
+  String whisperLaneTitle(String names) {
+    return '$names에게 속삭이는 중';
+  }
+
+  @override
+  String get whisperLaneHint => '이 메시지는 해당 사람들만 볼 수 있어요';
+
+  @override
+  String get whisperFirstUse => '여기 있는 다른 사람에게는 보이지 않아요. 상대는 스크린샷을 찍을 수 있어요.';
+
+  @override
+  String get whisperGotIt => '확인';
+
+  @override
+  String whisperBubbleHeaderTheirs(String names) {
+    return '나와 $names에게 속삭임';
+  }
+
+  @override
+  String get whisperBubbleHeaderYou => '나에게 속삭임';
+
+  @override
+  String get whisperNeedsUpdate => '최신 앱이 필요해요';
+
+  @override
+  String whisperTyping(String name) {
+    return '$name님이 속삭이는 중…';
+  }
+
+  @override
+  String whisperLeft(String name) {
+    return '$name님은 더 이상 그룹에 없어요';
+  }
+
+  @override
+  String whisperNeedsUpdateName(String name) {
+    return '$name님은 최신 앱이 필요해요';
+  }
+
+  @override
+  String whisperBlockedName(String name) {
+    return '$name님에게는 속삭일 수 없어요';
+  }
+
+  @override
+  String whisperSendWithout(String name) {
+    return '$name 없이 보내기';
+  }
+
+  @override
+  String whisperSendOnly(String names) {
+    return '$names에게만 보내기';
+  }
+
+  @override
+  String get whisperOff => '이 그룹에서는 속삭임이 꺼져 있어요';
+
+  @override
+  String get whisperSetting => '속삭임 허용';
+
+  @override
+  String get whisperSettingFooter => '멤버는 선택한 사람만 볼 수 있는 메시지를 보낼 수 있어요.';
+
+  @override
+  String get whisperSettingsTitle => '속삭임';
+
+  @override
+  String get whisperSettingsIconHeader => '아이콘';
+
+  @override
+  String get whisperSettingsBubbleHeader => '말풍선 모양';
+
+  @override
+  String get whisperGlyphBubbles => '기울어진 말풍선';
+
+  @override
+  String get whisperGlyphEar => '귀';
+
+  @override
+  String get whisperGlyphHush => '쉿';
+
+  @override
+  String get whisperStyleTinted => '색조';
+
+  @override
+  String get whisperStyleEdge => '테두리만';
+
+  @override
+  String get whisperSettingsFooter =>
+      '이 기기에서 속삭임이 보이는 방식만 바뀌며, 전송되는 내용은 바뀌지 않아요.';
+
+  @override
+  String get whisperPreviewText => '아직 알리한텐 말하지 마';
+
+  @override
+  String get whisperSettingsKw => '속삭임, 비밀, 비공개, 숨김';
+
+  @override
+  String get whisperPickerEmpty => '여기에는 아직 속삭일 수 있는 사람이 없어요';
+
+  @override
+  String get whisperPickerError => '사람을 불러오지 못했어요. 다시 시도하세요.';
+
+  @override
+  String get whisperChangeSemantic => '볼 수 있는 사람 변경';
+
+  @override
+  String whisperNamesTwo(String first, String second) {
+    return '$first, $second';
+  }
+
+  @override
+  String whisperNamesThree(String first, String second, String third) {
+    return '$first, $second, $third';
+  }
+
+  @override
+  String whisperNamesMore(int count, String first, String second) {
+    return '$first, $second 외 $count명';
+  }
+
+  @override
+  String get whisperPickerCapped => '처음 200명만 표시돼요. 검색해서 좁혀 보세요.';
+
+  @override
+  String whisperSeenBy(int seen, int total) {
+    return '$total명 중 $seen명이 봄';
+  }
+
+  @override
+  String whisperNamesOneMore(int count, String first) {
+    return '$first 님 외 $count명';
+  }
+
+  @override
+  String whisperPeopleCount(int count) {
+    return '$count명';
+  }
+
+  @override
+  String whisperBubbleHeaderTheirsCount(int count) {
+    return '나와 $count명에게 보낸 귓속말';
+  }
+
+  @override
+  String get whisperEveryoneLeft => '속삭이던 사람이 모두 나갔어요';
+
+  @override
+  String get whisperProfileAction => '속삭이기';
 }

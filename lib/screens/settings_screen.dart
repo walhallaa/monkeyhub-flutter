@@ -49,6 +49,7 @@ import '../widgets/settings_search.dart';
 import '../widgets/user_avatar.dart';
 import 'bubble_style_screen.dart';
 import 'chat_style_screen.dart';
+import 'whisper_style_screen.dart';
 import 'companions/companion_page.dart'
     show CompanionStorageLine, bartlebyStatusListenable, companionStatusLine;
 import 'companions/bartleby_screen.dart';
@@ -337,6 +338,15 @@ class _SettingsScreenState extends State<SettingsScreen>
       case BubbleStyle.slab:
         return l10n.settingsScreenValueBubbleSlab;
     }
+  }
+
+  String get _whisperLabel {
+    final l10n = AppLocalizations.of(context);
+    return switch (SettingsStore.instance.whisperGlyph) {
+      WhisperGlyph.leaningBubbles => l10n.whisperGlyphBubbles,
+      WhisperGlyph.ear => l10n.whisperGlyphEar,
+      WhisperGlyph.hush => l10n.whisperGlyphHush,
+    };
   }
 
   String get _replyStyleLabel {
@@ -859,6 +869,15 @@ class _SettingsScreenState extends State<SettingsScreen>
                   onTap: () => _open('mapApps', (_) => const MapAppsScreen()),
                 ),
                 _HubRow(
+                  icon: CupertinoIcons.bubble_left_bubble_right_fill,
+                  tone: TileTone.teal,
+                  title: l10n.whisperSettingsTitle,
+                  value: _whisperLabel,
+                  selected: _isOpen('whispers'),
+                  onTap: () =>
+                      _open('whispers', (_) => const WhisperStyleScreen()),
+                ),
+                _HubRow(
                   icon: CupertinoIcons.reply,
                   tone: TileTone.indigo,
                   title: l10n.settingsHubReplyStyle,
@@ -1262,6 +1281,15 @@ class _SettingsScreenState extends State<SettingsScreen>
           enKw: en.settingsSearchKwSpeakers,
           onOpen: () =>
               _open('speakerColors', (_) => const SpeakerColorScreen())),
+      page('whispers',
+          title: l10n.whisperSettingsTitle,
+          enTitle: en.whisperSettingsTitle,
+          section: chats,
+          icon: CupertinoIcons.bubble_left_bubble_right_fill,
+          tone: TileTone.teal,
+          kw: l10n.whisperSettingsKw,
+          enKw: en.whisperSettingsKw,
+          onOpen: () => _open('whispers', (_) => const WhisperStyleScreen())),
       page('replyStyle',
           title: l10n.settingsHubReplyStyle,
           enTitle: en.settingsHubReplyStyle,

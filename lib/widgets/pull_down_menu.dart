@@ -23,6 +23,7 @@ class PullDownItem<T> {
     this.destructive = false,
     this.startsGroup = false,
     this.badge,
+    this.iconBuilder,
   });
 
   final T value;
@@ -31,6 +32,9 @@ class PullDownItem<T> {
   final String? badge;
   final String label;
   final IconData? icon;
+
+  /// A drawn glyph instead of [icon]; see [MenuRow.iconBuilder].
+  final Widget Function(Color ink, double size)? iconBuilder;
 
   /// Draws the leading checkmark: the current choice of a picker.
   final bool checked;
@@ -199,6 +203,7 @@ class _PullDownOverlayState<T> extends State<_PullDownOverlay<T>>
       rows.add(MenuRow(
         label: item.label,
         icon: item.icon,
+        iconBuilder: item.iconBuilder,
         destructive: item.destructive,
         badge: item.badge,
         height: _PullDownOverlayState._rowH - 1,

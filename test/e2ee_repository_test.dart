@@ -96,6 +96,7 @@ class _Api extends FakeE2eeApi {
     dynamic liveDurationMs,
     dynamic formatting,
     dynamic expression,
+    dynamic whisperTo,
   }) async {
     plaintextSends.add(clientId);
     plaintextMedia.add({'mediaStorageId': mediaStorageId, 'type': type});

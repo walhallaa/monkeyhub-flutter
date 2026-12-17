@@ -1002,10 +1002,31 @@ class PushManager {
       );
       _syncedLocale = locale;
       _syncedTzOffset = tz;
+      unawaited(_markWhisperReady(api, userId, deviceId));
     } catch (e) {
       // Left unrecorded on failure, so the next resume retries rather than
       // believing a value the server never received.
       debugPrint('PushManager: setDeviceContext failed: $e');
+    }
+  }
+
+  String? _whisperReadyFor;
+
+  /// Tells the server this install understands whispers, once per (user,
+  /// install): the device row exists by now (the context sync just wrote it),
+  /// and the flag is kept so later launches skip the call. Failures are left
+  /// unrecorded and retried on the next sync.
+  Future<void> _markWhisperReady(
+      ChatApi api, String userId, String deviceId) async {
+    if (_whisperReadyFor == userId) return;
+    _whisperReadyFor = userId;
+    try {
+      if (await DeviceIdentity.whisperReadyMarked(userId)) return;
+      await api.markWhisperDeviceReady(deviceId: deviceId);
+      await DeviceIdentity.setWhisperReadyMarked(userId);
+    } catch (e) {
+      _whisperReadyFor = null;
+      debugPrint('PushManager: markDeviceReady failed: $e');
     }
   }
 

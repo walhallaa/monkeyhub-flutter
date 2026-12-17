@@ -16,6 +16,7 @@
 ///   ------------------------------------------------
 ///   Lane 3 Shelf   : persistent room state, 1 row   (measured)
 ///   Lane 2 Context : edit > reply, capacity 1       (measured)
+///   Lane 2b Whisper: the whisper mode lane          (measured)
 ///   Lane 1 Input   : mention picker, stickers,
 ///                    picked media, then the field   (measured)
 /// ```
@@ -175,6 +176,7 @@ class ChatDock extends StatelessWidget {
     this.media,
     this.edit,
     this.reply,
+    this.whisper,
     this.shelf = const [],
     this.mentionOpen = false,
     this.recording = false,
@@ -198,6 +200,12 @@ class ChatDock extends StatelessWidget {
   /// the "two banners" state cannot render even if the host's invariant breaks.
   final Widget? edit;
   final Widget? reply;
+
+  /// Lane 2b: the whisper lane (docs/design/whispers.html 4.3), its own slot
+  /// directly above the input lane so it sits together with a reply or edit
+  /// card. A mode, not a context card: it stays on while a recording takes
+  /// the field, because what the voice note will do is exactly what it says.
+  final Widget? whisper;
 
   /// Lane 3. Any number of items; see [DockShelfItem]. Empty means no shelf.
   final List<DockShelfItem> shelf;
@@ -232,6 +240,8 @@ class ChatDock extends StatelessWidget {
         // Lane 2: directly on top of the input lane. One slot, so edit and
         // reply can never both show. The cards animate themselves in.
         card ?? const SizedBox.shrink(),
+        // Lane 2b: the whisper mode, under the card it can accompany.
+        whisper ?? const SizedBox.shrink(),
         // Lane 1.
         mention ?? const SizedBox.shrink(),
         stickers ?? const SizedBox.shrink(),

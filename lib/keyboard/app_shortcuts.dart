@@ -275,6 +275,13 @@ abstract final class AppShortcuts {
     ShortcutGroup.chat,
     [KeyCombo(LogicalKeyboardKey.keyJ, primary: true)],
   );
+  /// Opens the whisper picker (a message only some of the group can see).
+  /// Not ⌘W (closes the window) and not ⌘⇧W.
+  static const whisper = ShortcutDef(
+    'whisper',
+    ShortcutGroup.chat,
+    [KeyCombo(LogicalKeyboardKey.keyJ, primary: true, shift: true)],
+  );
   static const attach = ShortcutDef(
     'attach',
     ShortcutGroup.chat,
@@ -491,6 +498,7 @@ abstract final class AppShortcuts {
     roomInfo,
     searchInChat,
     jumpToLatest,
+    whisper,
     attach,
     voiceCall,
     videoCall,
@@ -564,6 +572,7 @@ abstract final class AppShortcuts {
       'roomInfo' => l10n.kbdRoomInfo,
       'searchInChat' => l10n.kbdSearchInChat,
       'jumpToLatest' => l10n.kbdJumpToLatest,
+      'whisper' => l10n.whisperAction,
       'attach' => l10n.kbdAttach,
       'voiceCall' => l10n.kbdVoiceCall,
       'videoCall' => l10n.kbdVideoCall,

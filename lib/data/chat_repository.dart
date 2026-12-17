@@ -15,6 +15,7 @@ import '../e2ee/e2ee_plain_cache.dart';
 import '../e2ee/e2ee_rows.dart';
 import '../e2ee/e2ee_service.dart';
 import '../e2ee/e2ee_wire.dart';
+import '../models/whisper.dart';
 import '../l10n/app_labels.dart' show appLabels;
 import '../push/device_identity.dart';
 import '../privacy/capture_protection.dart';
@@ -71,6 +72,12 @@ const kSendLimitCodes = [
   'MESSAGE_TOO_LONG',
 ];
 
+/// Whether [e] is a `WHISPER_*` refusal. Every one is permanent for the outbox:
+/// a retry with the same audience is refused the same way, so the bubble stays
+/// failed with a parsed [WhisperFailure] (see [ChatRepository.whisperFailureOf])
+/// until the sender re-sends with a reduced list or discards it.
+bool isWhisperRefusal(Object e) => WhisperFailure.parse(e) != null;
+
 /// Longest text message, in UTF-16 units: `MAX_CONTENT_CHARS` in
 /// `backend/convex/messages.ts`. Keep the two in step. Anything longer goes as
 /// a text file instead ([ChatRepository.sendText]), so the server's
@@ -123,7 +130,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     ];
     final sig = [
       for (final m in unsent)
-        '${m.id}|${m.status.index}|${m.mediaStorageId}|${m.posterStorageId}',
+        '${m.id}|${m.status.index}|${m.mediaStorageId}|${m.posterStorageId}|${m.whisperTo?.join('+')}',
     ].join(',');
     if (sig == _outboxSig) return;
     _outboxSig = sig;
@@ -797,6 +804,13 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
             });
           }
         }
+        // Rooms where what is being typed is a whisper to me.
+        final whisperRooms = <String>{
+          if (data is Map && data['whisperRooms'] is List)
+            for (final r in data['whisperRooms'] as List) r.toString(),
+          if (data is Map && data['whisperRooms'] is Map)
+            for (final r in (data['whisperRooms'] as Map).keys) r.toString(),
+        };
         if (rooms is Map) {
           rooms.forEach((roomId, names) {
             if (names is List) {
@@ -808,7 +822,12 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
               _typingByRoom[roomId.toString()] = names
                   .map((e) => e.toString())
                   .where((s) => s.isNotEmpty)
-                  .map((n) => ChatUser(id: '', username: '', name: n))
+                  .map((n) {
+                    final u = ChatUser(id: '', username: '', name: n);
+                    return whisperRooms.contains(roomId.toString())
+                        ? markWhisperTypist(u)
+                        : u;
+                  })
                   .toList();
             }
           });
@@ -2363,6 +2382,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     _outboxLoadedFor = null;
     _outboxSig = '';
     _heldFromLastRun.clear();
+    _whisperFailures.clear();
     _sendFailures.clear();
     _sendRetryTimer?.cancel();
     _sendRetryTimer = null;
@@ -3464,7 +3484,12 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
         onData: (data) {
           final list = (data as List?) ?? const [];
           final rows = list.whereType<Map>().map((e) => e.cast<String, dynamic>());
-          _openTypingUsers = rows.map(ChatUser.fromJson).toList();
+          _openTypingUsers = [
+            for (final r in rows)
+              r['whisper'] == true
+                  ? markWhisperTypist(ChatUser.fromJson(r))
+                  : ChatUser.fromJson(r),
+          ];
           _openTypingUntil = {
             for (final r in rows)
               if (r['typingUntil'] is num)
@@ -3914,21 +3939,47 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
   /// Call on each keystroke. Sends `typing:setTyping` immediately, then
   /// re-pings every 2s while [keepAlive] keeps being called. Schedule a
   /// final `clearTyping` 3s after the last call.
-  void noteTyping() {
+  ///
+  /// [whisperTo]: while whispering, only those people see the indicator. The
+  /// heartbeat reads the latest audience, so switching lanes mid-sentence
+  /// moves the next ping (and one is sent at once, so the old audience's row
+  /// is not the one left standing).
+  void noteTyping({List<String>? whisperTo}) {
     final id = _userId;
     final roomId = _activeRoomId;
     if (id == null || roomId == null) return;
+    whisperTo ??= typingWhisperTo;
+    final audience =
+        (whisperTo == null || whisperTo.isEmpty) ? null : whisperTo;
+    final changed = _typingAudience?.join(',') != audience?.join(',');
+    _typingAudience = audience;
+    if (_typingActive && changed) {
+      api
+          .setTyping(roomId: roomId, userId: id, whisperTo: audience)
+          .catchError((_) {});
+    }
     if (!_typingActive) {
       _typingActive = true;
-      api.setTyping(roomId: roomId, userId: id).catchError((_) {});
+      api
+          .setTyping(roomId: roomId, userId: id, whisperTo: audience)
+          .catchError((_) {});
       _typingHeartbeat?.cancel();
       _typingHeartbeat = Timer.periodic(const Duration(seconds: 2), (_) {
-        api.setTyping(roomId: roomId, userId: id).catchError((_) {});
+        api
+            .setTyping(roomId: roomId, userId: id, whisperTo: _typingAudience)
+            .catchError((_) {});
       });
     }
     // Reset the idle timer: stop typing 3s after the most recent keystroke.
     _scheduleStopTyping();
   }
+
+  /// The whisper audience of whoever is typing in the open room, set by the
+  /// room screen on every build. [noteTyping] uses it when not given one.
+  List<String>? typingWhisperTo;
+
+  /// The audience of the typing row being kept alive, or null for the room.
+  List<String>? _typingAudience;
 
   Timer? _stopTypingTimer;
   void _scheduleStopTyping() {
@@ -3967,6 +4018,10 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     List<MessageMention> mentions = const [],
     bool mentionsEveryone = false,
     List<FormattingEntity> formatting = const [],
+
+    /// Whisper audience: only these people (and you) see it. See
+    /// [ChatMessage.whisperTo].
+    List<String>? whisperTo,
   }) async {
     // Too long for one message: sent as a text file rather than refused. A
     // refusal used to leave a failed bubble that every reconnect re-posted,
@@ -3983,6 +4038,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
         fileSize: bytes.length,
         replyToId: replyToId,
         replyAlbumCount: replyAlbumCount,
+        whisperTo: whisperTo,
       );
     }
     return _send(
@@ -3994,6 +4050,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
       mentions: mentions,
       mentionsEveryone: mentionsEveryone,
       formatting: formatting,
+      whisperTo: whisperTo,
     );
   }
 
@@ -4007,6 +4064,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     ExpressionItem item, {
     String? replyToId,
     int? replyAlbumCount,
+    List<String>? whisperTo,
   }) {
     return _send(
       roomId: roomId,
@@ -4018,6 +4076,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
       replyToId: replyToId,
       replyAlbumCount: replyAlbumCount,
       expression: item,
+      whisperTo: whisperTo,
     );
   }
 
@@ -4040,6 +4099,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
 
     /// Sent as a spoiler; see [ChatMessage.mediaSpoiler].
     bool mediaSpoiler = false,
+    List<String>? whisperTo,
   }) async {
     return _send(
       roomId: roomId,
@@ -4054,6 +4114,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
       mediaHeight: viewOnce ? null : mediaHeight,
       replyToId: replyToId,
       viewOnce: viewOnce,
+      whisperTo: whisperTo,
     );
   }
 
@@ -4217,12 +4278,14 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     required String roomId,
     required LocationFix fix,
     String? replyToId,
+    List<String>? whisperTo,
   }) async {
     await _send(
       roomId: roomId,
       content: '',
       type: MessageType.location,
       replyToId: replyToId,
+      whisperTo: whisperTo,
       latitude: fix.latitude,
       longitude: fix.longitude,
       locationAccuracyM: fix.accuracyM,
@@ -4267,6 +4330,10 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     DateTime? endsAt,
     String? place,
     String? replyToId,
+
+    /// Whisper audience. A refusal is readable once via [takeWhisperFailure]
+    /// (this send has no bubble to hang it on).
+    List<String>? whisperTo,
   }) async {
     final me = _userId;
     if (me == null) return null;
@@ -4299,8 +4366,10 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
         // The server returns the existing message id on a repeat and skips
         // writing a second body; see `interactions:create`.
         clientId: 'int_${DateTime.now().microsecondsSinceEpoch}',
+        whisperTo: whisperTo,
       );
-    } catch (_) {
+    } catch (e) {
+      _noteUnbubbledWhisperFailure(roomId, e);
       return null;
     }
   }
@@ -4638,8 +4707,10 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     double? longitude,
     double? locationAccuracyM,
     ExpressionItem? expression,
+    List<String>? whisperTo,
   }) async {
     final optimistic = _buildOptimistic(
+      whisperTo: whisperTo,
       mediaSpoiler: mediaSpoiler,
       roomId: roomId,
       content: content,
@@ -4797,6 +4868,11 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     /// picture at once, and so [_postMessage] — and both reconnect sweepers,
     /// which re-post from the bubble alone — send the same picture on a retry.
     ExpressionItem? expression,
+
+    /// The whisper audience, carried on the bubble so it renders as a whisper
+    /// at once, persists in the outbox, and every re-post (both sweepers read
+    /// off the bubble alone) goes to the same people.
+    List<String>? whisperTo,
   }) {
     final id = _userId;
     if (id == null) return null;
@@ -4894,6 +4970,9 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
       stickerFormat: expression == null || !expression.isSticker
           ? null
           : expression.format,
+      whisperTo: (whisperTo == null || whisperTo.isEmpty)
+          ? null
+          : List<String>.unmodifiable(whisperTo),
     );
   }
 
@@ -4922,6 +5001,11 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
       // Off and nothing seen: no await, so the plaintext path is unchanged.
       final encrypted =
           (_e2eeSeen.isEmpty && _e2ee == null) ? false : await _e2eeGate(roomId);
+      // Fail closed: a whisper must never go to an encrypted room without its
+      // list (the group would read it) nor be sealed to the whole group.
+      if (encrypted && optimistic.isWhisper) {
+        throw Exception('WHISPER_E2EE');
+      }
       final serverId = encrypted
           ? await _sendEncrypted(roomId, optimistic)
           : await api.sendMessage(
@@ -4982,6 +5066,9 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
         // Read off the message like everything above: a sweeper re-posting a
         // GIF must still name the GIF.
         expression: optimistic.expression,
+        // Read off the bubble like everything above: a retry that dropped the
+        // list would publish the whisper to the whole room.
+        whisperTo: optimistic.whisperTo,
       );
       // The filter's refusal comes back as a VALUE, not a throw, so the server
       // can keep the moderator card it filed (see `messages.send`). Turned
@@ -5019,6 +5106,19 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
         optimistic.upload?.dispose();
         _lastChildGateError = e.toString();
         _sendFailures.remove(optimistic.id);
+        notifyListeners();
+        return false;
+      }
+      // A whisper refusal is permanent for this audience: failed, held out of
+      // every automatic re-post, with the parsed reason for the inline fix.
+      final whisperFailure =
+          optimistic.isWhisper ? WhisperFailure.parse(e) : null;
+      if (whisperFailure != null) {
+        _whisperFailures[optimistic.id] = whisperFailure;
+        _heldFromLastRun.add(optimistic.id);
+        _sendFailures.remove(optimistic.id);
+        optimistic.upload?.dispose();
+        optimistic.status = MessageStatus.error;
         notifyListeners();
         return false;
       }
@@ -5135,6 +5235,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
 
     /// Sent as a spoiler; see [ChatMessage.mediaSpoiler].
     bool mediaSpoiler = false,
+    List<String>? whisperTo,
   }) async {
     // Play-once voice and video notes keep their length: it gives nothing
     // away, and the sealed bubble says it. A photo's or video's armed fields
@@ -5181,6 +5282,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
       mediaSpoiler: mediaSpoiler,
       status: MessageStatus.uploading,
       upload: upload,
+      whisperTo: whisperTo,
     );
     if (optimistic == null) {
       upload.dispose();
@@ -5212,6 +5314,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
               viewOnce: viewOnce,
               mediaSpoiler: mediaSpoiler,
               status: MessageStatus.error,
+              whisperTo: whisperTo,
             )!,
           );
       notifyListeners();
@@ -5242,12 +5345,15 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
           final roomId = entry.key;
           final text = m.content;
           final replyToId = m.replyToId;
+          final audience = m.whisperTo;
           discardPending(m.id);
-          return sendText(roomId, text, replyToId: replyToId);
+          return sendText(roomId, text,
+              replyToId: replyToId, whisperTo: audience);
         }
         // The sender has decided; from here it is an ordinary send, and a
         // failure is swept up on the next reconnect like any other.
         _heldFromLastRun.remove(m.id);
+        _whisperFailures.remove(m.id);
         final up = m.upload;
         if (up != null && !up.disposed && m.mediaStorageId == null) {
           m.status = MessageStatus.uploading;
@@ -5269,8 +5375,65 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Why each failed whisper was refused, by pending message id. Memory only:
+  /// after a restart the bubble is held, and its first re-send gets the
+  /// server's answer again.
+  final Map<String, WhisperFailure> _whisperFailures = {};
+
+  /// The parsed refusal behind a failed whisper bubble, or null when it failed
+  /// for any other reason. The UI offers "Send to Ayşe only" / "Send without
+  /// Can" from [WhisperFailure.canSendWithoutThem] and [WhisperFailure.userIds].
+  WhisperFailure? whisperFailureOf(String messageId) =>
+      _whisperFailures[messageId];
+
+  (String, WhisperFailure, DateTime)? _lastBubblelessWhisperFailure;
+
+  void _noteUnbubbledWhisperFailure(String roomId, Object e) {
+    final f = WhisperFailure.parse(e);
+    if (f != null) _lastBubblelessWhisperFailure = (roomId, f, DateTime.now());
+  }
+
+  /// The whisper refusal of the last [sendInteraction] in [roomId] (a poll has
+  /// no bubble to carry it), read-and-clear and only while fresh.
+  WhisperFailure? takeWhisperFailure(String roomId) {
+    final last = _lastBubblelessWhisperFailure;
+    if (last == null) return null;
+    final (room, failure, at) = last;
+    if (room != roomId) return null;
+    _lastBubblelessWhisperFailure = null;
+    if (DateTime.now().difference(at) > const Duration(seconds: 10)) {
+      return null;
+    }
+    return failure;
+  }
+
+  /// Re-sends a failed whisper to [audience] (usually the old list minus
+  /// [WhisperFailure.userIds], i.e. `failure.reduce(m.whisperTo!)`). Returns
+  /// false when nothing was sent: the message is gone or isn't failed, or
+  /// [audience] is empty (the bubble is discarded then, never widened into a
+  /// public message).
+  Future<bool> resendWhisper(String messageId, List<String> audience) async {
+    for (final entry in _pending.entries) {
+      final list = entry.value;
+      final i = list.indexWhere((m) => m.id == messageId);
+      if (i < 0) continue;
+      final m = list[i];
+      if (m.status != MessageStatus.error || !m.isWhisper) return false;
+      if (audience.isEmpty) {
+        discardPending(messageId);
+        return false;
+      }
+      _whisperFailures.remove(messageId);
+      list[i] = m.copyWith(whisperTo: List<String>.unmodifiable(audience));
+      await retryPending(messageId);
+      return true;
+    }
+    return false;
+  }
+
   /// Throw a failed send away, bytes and all.
   void discardPending(String messageId) {
+    _whisperFailures.remove(messageId);
     for (final list in _pending.values) {
       final i = list.indexWhere((m) => m.id == messageId);
       if (i < 0) continue;
@@ -6038,11 +6201,13 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     List<MessageMention> mentions = const [],
     bool mentionsEveryone = false,
     List<FormattingEntity> formatting = const [],
+    List<String>? whisperTo,
   }) async {
     final id = _userId;
     if (id == null) return 'SCHEDULE_FAILED';
     try {
       await api.scheduleMessage(
+        whisperTo: whisperTo,
         roomId: roomId,
         userId: id,
         content: text,
@@ -6080,6 +6245,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     bool viewOnce = false,
     bool mediaSpoiler = false,
     String? replyToId,
+    List<String>? whisperTo,
   }) async {
     final id = _userId;
     if (id == null) return 'SCHEDULE_FAILED';
@@ -6102,6 +6268,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
           mediaHeight: photo.image.height.toDouble(),
           viewOnce: viewOnce,
           mediaSpoiler: mediaSpoiler,
+          whisperTo: whisperTo,
           clientId: 'sch_${stamp}_$i',
         );
       }
@@ -6213,6 +6380,10 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     // send leaves in `takeChildGateError`.
     if (s.contains(kChildNotAllowed)) return kChildNotAllowed;
     if (s.contains(kChildApprovalRequired)) return kChildApprovalRequired;
+    // A whisper refusal, verbatim (`WHISPER_NOT_MEMBER:id,id`): the room screen
+    // reads it back with [WhisperFailure.parseText].
+    final whisper = WhisperFailure.parse(e);
+    if (whisper != null) return whisper.wire;
     return 'SCHEDULE_FAILED';
   }
 

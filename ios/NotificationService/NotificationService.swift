@@ -315,10 +315,13 @@ class NotificationService: UNNotificationServiceExtension {
     let sender = (info["senderName"] as? String) ?? ""
     let mentioned = (info["mention"] as? String) == "true"
     let roomName = (info["roomName"] as? String) ?? ""
+    // A whisper's body already names its sender ("Ayşe whispered: text", or the
+    // hidden-preview copy): prefixing the sender again would double it.
+    let whisper = (info["whisper"] as? String) == "1"
     if isGroup(info), !roomName.isEmpty {
       mutable.title = roomName
       mutable.subtitle = ""
-      if !sender.isEmpty {
+      if !sender.isEmpty && !whisper {
         mutable.body = mentioned
           ? "\(sender) mentioned you: \(content.body)"
           : "\(sender): \(content.body)"

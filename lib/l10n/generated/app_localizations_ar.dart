@@ -18458,4 +18458,253 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get fileViewerMdToolRedo => 'إعادة';
+
+  @override
+  String get sendOptionSchedule => 'جدولة…';
+
+  @override
+  String get whisperAction => 'همس…';
+
+  @override
+  String whisperTo(String names) {
+    return 'همس إلى $names';
+  }
+
+  @override
+  String get whisperPickerTitle => 'همس إلى';
+
+  @override
+  String get whisperEveryoneBut => 'الجميع عدا…';
+
+  @override
+  String get whisperWontSee => 'لن يراها';
+
+  @override
+  String get whisperRecent => 'الأخيرة';
+
+  @override
+  String get whisperSearchHint => 'ابحث عن أشخاص';
+
+  @override
+  String whisperSummarySee(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names سيرونها.',
+      one: '$names سيراها.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperSummaryWont(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names لن يروها.',
+      one: '$names لن يراها.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperSummaryNone => 'اختر من يمكنه رؤيتها.';
+
+  @override
+  String get whisperSummaryEveryone => 'هذا يعني الجميع. هل ترسلها بشكل عادي؟';
+
+  @override
+  String get whisperSendEveryone => 'إرسال إلى الجميع';
+
+  @override
+  String whisperButton(int count) {
+    return 'همس إلى $count';
+  }
+
+  @override
+  String whisperLaneTitle(String names) {
+    return 'تهمس إلى $names';
+  }
+
+  @override
+  String get whisperLaneHint => 'هم فقط يمكنهم رؤية هذه الرسائل';
+
+  @override
+  String get whisperFirstUse =>
+      'مخفية عن الجميع هنا. لكن يمكنهم التقاط صورة للشاشة.';
+
+  @override
+  String get whisperGotIt => 'حسنًا';
+
+  @override
+  String whisperBubbleHeaderTheirs(String names) {
+    return 'همس إليك وإلى $names';
+  }
+
+  @override
+  String get whisperBubbleHeaderYou => 'همس إليك';
+
+  @override
+  String get whisperNeedsUpdate => 'يحتاج إلى أحدث إصدار من التطبيق';
+
+  @override
+  String whisperTyping(String name) {
+    return '$name يهمس…';
+  }
+
+  @override
+  String whisperLeft(String name) {
+    return '$name لم يعد في المجموعة';
+  }
+
+  @override
+  String whisperNeedsUpdateName(String name) {
+    return '$name يحتاج إلى أحدث إصدار';
+  }
+
+  @override
+  String whisperBlockedName(String name) {
+    return 'لا يمكنك الهمس إلى $name';
+  }
+
+  @override
+  String whisperSendWithout(String name) {
+    return 'إرسال بدون $name';
+  }
+
+  @override
+  String whisperSendOnly(String names) {
+    return 'إرسال إلى $names فقط';
+  }
+
+  @override
+  String get whisperOff => 'الهمس متوقف في هذه المجموعة';
+
+  @override
+  String get whisperSetting => 'السماح بالهمس';
+
+  @override
+  String get whisperSettingFooter =>
+      'يمكن للأعضاء إرسال رسائل لا يراها إلا من يختارونهم.';
+
+  @override
+  String get whisperSettingsTitle => 'الهمس';
+
+  @override
+  String get whisperSettingsIconHeader => 'الأيقونة';
+
+  @override
+  String get whisperSettingsBubbleHeader => 'شكل الفقاعة';
+
+  @override
+  String get whisperGlyphBubbles => 'فقاعتان متقاربتان';
+
+  @override
+  String get whisperGlyphEar => 'أذن';
+
+  @override
+  String get whisperGlyphHush => 'صمت';
+
+  @override
+  String get whisperStyleTinted => 'ملوّن';
+
+  @override
+  String get whisperStyleEdge => 'الحافة فقط';
+
+  @override
+  String get whisperSettingsFooter =>
+      'هذه الخيارات تغيّر شكل الهمس على هذا الجهاز فقط، وليس ما يُرسل.';
+
+  @override
+  String get whisperPreviewText => 'لا تخبر علي بعد';
+
+  @override
+  String get whisperSettingsKw => 'همس, سري, خاص, مخفي';
+
+  @override
+  String get whisperPickerEmpty => 'لا يمكن الهمس لأي شخص هنا بعد';
+
+  @override
+  String get whisperPickerError => 'تعذّر تحميل الأشخاص. حاول مرة أخرى.';
+
+  @override
+  String get whisperChangeSemantic => 'تغيير من يمكنه الرؤية';
+
+  @override
+  String whisperNamesTwo(String first, String second) {
+    return '$first و$second';
+  }
+
+  @override
+  String whisperNamesThree(String first, String second, String third) {
+    return '$first و$second و$third';
+  }
+
+  @override
+  String whisperNamesMore(int count, String first, String second) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$first و$second و$count آخرين',
+      one: '$first و$second وشخص آخر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperPickerCapped =>
+      'تم عرض أول 200 شخص فقط. ابحث لتضييق القائمة.';
+
+  @override
+  String whisperSeenBy(int seen, int total) {
+    return 'شاهدها $seen من $total';
+  }
+
+  @override
+  String whisperNamesOneMore(int count, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$first و$count آخرين',
+      many: '$first و$count آخرين',
+      few: '$first و$count آخرين',
+      two: '$first وشخصان آخران',
+      one: '$first وشخص آخر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count شخص',
+      many: '$count شخصًا',
+      few: '$count أشخاص',
+      two: 'شخصين',
+      one: 'شخص واحد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperBubbleHeaderTheirsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'همسة لك و$count آخرين',
+      many: 'همسة لك و$count آخرين',
+      few: 'همسة لك و$count آخرين',
+      two: 'همسة لك ولشخصين آخرين',
+      one: 'همسة لك ولشخص آخر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperEveryoneLeft => 'غادر جميع من كنت تهمس إليهم';
+
+  @override
+  String get whisperProfileAction => 'همس';
 }

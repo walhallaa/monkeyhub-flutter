@@ -21253,5 +21253,343 @@
   "fileViewerMdToolRedo": "Redo",
   "@fileViewerMdToolRedo": {
     "description": "Accessibility label of the markdown formatting toolbar button: Redo."
+  },
+  "sendOptionSchedule": "Schedule…",
+  "@sendOptionSchedule": {
+    "description": "Hold-send menu row that opens the schedule sheet."
+  },
+  "whisperAction": "Whisper…",
+  "@whisperAction": {
+    "description": "Hold-send menu row, and shortcut name: start a whisper (a message only some people in the group can see)."
+  },
+  "whisperTo": "Whisper to {names}",
+  "@whisperTo": {
+    "description": "Whisper to some people: hold menu row, composer hint and the header on your own whisper bubble. {names} is a joined list of names.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperPickerTitle": "Whisper to",
+  "@whisperPickerTitle": {
+    "description": "Title of the sheet where you choose who a whisper goes to."
+  },
+  "whisperEveryoneBut": "Everyone but…",
+  "@whisperEveryoneBut": {
+    "description": "First row of the whisper picker: ticks everyone so you untick the exceptions."
+  },
+  "whisperWontSee": "won't see it",
+  "@whisperWontSee": {
+    "description": "Second line on an unticked row after Everyone but: this person will not see the whisper."
+  },
+  "whisperRecent": "Recent",
+  "@whisperRecent": {
+    "description": "Label of the row of recently used whisper lists in the picker."
+  },
+  "whisperSearchHint": "Search people",
+  "@whisperSearchHint": {
+    "description": "Search field hint in the whisper picker."
+  },
+  "whisperSummarySee": "{count, plural, one{{names} will see it.} other{{names} will see it.}}",
+  "@whisperSummarySee": {
+    "description": "Picker summary: who will see the whisper. {names} is a joined list; {count} is how many people.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperSummaryWont": "{count, plural, one{{names} won't.} other{{names} won't.}}",
+  "@whisperSummaryWont": {
+    "description": "Picker summary: who will NOT see the whisper, after the sentence naming who will. {names} is a joined list; {count} is how many people.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperSummaryNone": "Pick who can see it.",
+  "@whisperSummaryNone": {
+    "description": "Picker summary before anyone is picked."
+  },
+  "whisperSummaryEveryone": "That's everyone. Send it normally instead?",
+  "@whisperSummaryEveryone": {
+    "description": "Picker summary when every pickable person is ticked."
+  },
+  "whisperSendEveryone": "Send to everyone",
+  "@whisperSendEveryone": {
+    "description": "Picker button when everyone is ticked: closes whisper mode."
+  },
+  "whisperButton": "Whisper to {count}",
+  "@whisperButton": {
+    "description": "Picker button: confirm the whisper list. {count} is how many people.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "whisperLaneTitle": "Whispering to {names}",
+  "@whisperLaneTitle": {
+    "description": "Title of the composer lane while whisper mode is on. {names} is a joined list.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperLaneHint": "Only they can see these messages",
+  "@whisperLaneHint": {
+    "description": "Second line of the whisper lane."
+  },
+  "whisperFirstUse": "Hidden from everyone else here. They can still screenshot it.",
+  "@whisperFirstUse": {
+    "description": "One-time line inside the whisper lane the first time someone whispers."
+  },
+  "whisperGotIt": "Got it",
+  "@whisperGotIt": {
+    "description": "Dismiss button of the first-use whisper line."
+  },
+  "whisperBubbleHeaderTheirs": "Whisper to you and {names}",
+  "@whisperBubbleHeaderTheirs": {
+    "description": "Header inside a received whisper bubble. {names} is the other people on the list (not you).",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperBubbleHeaderYou": "Whisper to you",
+  "@whisperBubbleHeaderYou": {
+    "description": "Header inside a received whisper bubble when you are the only recipient."
+  },
+  "whisperNeedsUpdate": "Needs the latest app",
+  "@whisperNeedsUpdate": {
+    "description": "Second line on a person in the whisper picker who cannot receive whispers yet."
+  },
+  "whisperTyping": "{name} is whispering…",
+  "@whisperTyping": {
+    "description": "Typing line when someone whispers to you. {name} is the person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperLeft": "{name} isn't in the group any more",
+  "@whisperLeft": {
+    "description": "Failure reason on a whisper: this person left the group before it was sent.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperNeedsUpdateName": "{name} needs the latest app",
+  "@whisperNeedsUpdateName": {
+    "description": "Failure reason on a whisper: this person cannot receive whispers (old app).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperBlockedName": "You can't whisper to {name}",
+  "@whisperBlockedName": {
+    "description": "Failure reason on a whisper: a block now stands between you and this person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperSendWithout": "Send without {name}",
+  "@whisperSendWithout": {
+    "description": "Inline fix on a failed whisper: send it again without this person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperSendOnly": "Send to {names} only",
+  "@whisperSendOnly": {
+    "description": "Inline fix on a failed whisper: send it again to the people who remain.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperOff": "Whispers are off in this group",
+  "@whisperOff": {
+    "description": "Toast when whispers are switched off in the group mid-whisper."
+  },
+  "whisperSetting": "Allow whispers",
+  "@whisperSetting": {
+    "description": "Group settings switch: allow whispers in this group."
+  },
+  "whisperSettingFooter": "Members can send messages that only the people they pick can see.",
+  "@whisperSettingFooter": {
+    "description": "Footer under the Allow whispers switch."
+  },
+  "whisperSettingsTitle": "Whispers",
+  "@whisperSettingsTitle": {
+    "description": "Title of the Whispers settings page and its row in Settings."
+  },
+  "whisperSettingsIconHeader": "Icon",
+  "@whisperSettingsIconHeader": {
+    "description": "Section header: which icon marks a whisper."
+  },
+  "whisperSettingsBubbleHeader": "Bubble look",
+  "@whisperSettingsBubbleHeader": {
+    "description": "Section header: how a whisper bubble looks."
+  },
+  "whisperGlyphBubbles": "Leaning bubbles",
+  "@whisperGlyphBubbles": {
+    "description": "Whisper icon option: two bubbles leaning together."
+  },
+  "whisperGlyphEar": "Ear",
+  "@whisperGlyphEar": {
+    "description": "Whisper icon option: an ear."
+  },
+  "whisperGlyphHush": "Hush",
+  "@whisperGlyphHush": {
+    "description": "Whisper icon option: a finger to the lips."
+  },
+  "whisperStyleTinted": "Tinted",
+  "@whisperStyleTinted": {
+    "description": "Whisper bubble look: the whole bubble is washed in the whisper colour."
+  },
+  "whisperStyleEdge": "Edge only",
+  "@whisperStyleEdge": {
+    "description": "Whisper bubble look: normal bubble colour with a coloured edge."
+  },
+  "whisperSettingsFooter": "These only change how whispers look on this device, never what is sent.",
+  "@whisperSettingsFooter": {
+    "description": "Footer of the Whispers settings page."
+  },
+  "whisperPreviewText": "Don't tell Ali yet",
+  "@whisperPreviewText": {
+    "description": "Sample text in the live preview bubble on the Whispers settings page."
+  },
+  "whisperSettingsKw": "whisper, secret, private, hidden, gossip",
+  "@whisperSettingsKw": {
+    "description": "Comma-separated search keywords for the Whispers entry in Settings search. Not shown on screen."
+  },
+  "whisperPickerEmpty": "No one here can be whispered to yet",
+  "@whisperPickerEmpty": {
+    "description": "Empty state of the whisper picker."
+  },
+  "whisperPickerError": "Couldn't load people. Try again.",
+  "@whisperPickerError": {
+    "description": "Error line of the whisper picker when the people could not be loaded."
+  },
+  "whisperChangeSemantic": "Change who can see this",
+  "@whisperChangeSemantic": {
+    "description": "Screen reader label of the whisper lane: tapping it reopens the picker."
+  },
+  "whisperNamesTwo": "{first} and {second}",
+  "@whisperNamesTwo": {
+    "description": "Two names joined in a sentence.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperNamesThree": "{first}, {second} and {third}",
+  "@whisperNamesThree": {
+    "description": "Three names joined in a sentence.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "third": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperNamesMore": "{count, plural, one{{first}, {second} and 1 other} other{{first}, {second} and {count} others}}",
+  "@whisperNamesMore": {
+    "description": "Two names and a count of the rest, in a sentence. {count} is how many others.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperPickerCapped": "Only the first 200 people are listed. Search to narrow them down.",
+  "@whisperPickerCapped": {
+    "description": "Footnote in the whisper picker when the group is so large that only the first 200 people are listed."
+  },
+  "whisperSeenBy": "Seen by {seen} of {total}",
+  "@whisperSeenBy": {
+    "description": "Under your own whisper: how many of the people it went to have seen it. {seen} of {total}.",
+    "placeholders": {
+      "seen": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "whisperNamesOneMore": "{count, plural, one{{first} and 1 other} other{{first} and {count} others}}",
+  "@whisperNamesOneMore": {
+    "description": "One name and a count of the rest, in a whisper sentence (used when other names have not loaded yet, or to keep a line short). {count} is how many others.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "whisperPeopleCount": "{count, plural, one{1 person} other{{count} people}}",
+  "@whisperPeopleCount": {
+    "description": "How many people a whisper goes to, when their names have not loaded yet. Follows 'Whisper to'.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "whisperBubbleHeaderTheirsCount": "{count, plural, one{Whisper to you and 1 other} other{Whisper to you and {count} others}}",
+  "@whisperBubbleHeaderTheirsCount": {
+    "description": "Header inside a received whisper bubble when the other recipients' names have not loaded yet. {count} is how many other people besides you.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "whisperEveryoneLeft": "Everyone you were whispering to has left",
+  "@whisperEveryoneLeft": {
+    "description": "Toast: whisper mode ended because everyone on the whisper list has left the group."
+  },
+  "whisperProfileAction": "Whisper",
+  "@whisperProfileAction": {
+    "description": "Profile card action in a group: start a whisper to this person."
   }
 }

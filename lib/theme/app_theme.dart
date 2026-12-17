@@ -116,12 +116,17 @@ extension BubbleGeometry on AppTheme {
     bool lastInRun = true,
     Color? fill,
     Color? edge,
+    Color? whisperEdge,
   }) {
-    final base = _speakerTinted(
+    var base = _speakerTinted(
       messageBubbleDecoration(isMine: isMine, ephemeral: ephemeral),
       fill: fill,
       edge: edge,
     );
+    // A whisper wears a hush hairline even on themes that draw no border.
+    if (whisperEdge != null) {
+      base = base.copyWith(border: Border.all(color: whisperEdge, width: 1));
+    }
     return ShapeDecoration(
       color: base.color,
       gradient: base.gradient,

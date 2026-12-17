@@ -18176,4 +18176,222 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get fileViewerMdToolRedo => 'फिर से करें';
+
+  @override
+  String get sendOptionSchedule => 'शेड्यूल करें…';
+
+  @override
+  String get whisperAction => 'फुसफुसाएँ…';
+
+  @override
+  String whisperTo(String names) {
+    return '$names को फुसफुसाएँ';
+  }
+
+  @override
+  String get whisperPickerTitle => 'किसे फुसफुसाएँ';
+
+  @override
+  String get whisperEveryoneBut => 'सबको, इनके अलावा…';
+
+  @override
+  String get whisperWontSee => 'नहीं देख पाएगा';
+
+  @override
+  String get whisperRecent => 'हाल के';
+
+  @override
+  String get whisperSearchHint => 'लोगों को खोजें';
+
+  @override
+  String whisperSummarySee(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names इसे देख पाएँगे।',
+      one: '$names इसे देख पाएगा।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperSummaryWont(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names नहीं देख पाएँगे।',
+      one: '$names नहीं देख पाएगा।',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperSummaryNone => 'चुनें कि कौन देख सकता है।';
+
+  @override
+  String get whisperSummaryEveryone =>
+      'यह तो सभी हैं। क्या इसे सामान्य रूप से भेजें?';
+
+  @override
+  String get whisperSendEveryone => 'सभी को भेजें';
+
+  @override
+  String whisperButton(int count) {
+    return '$count को फुसफुसाएँ';
+  }
+
+  @override
+  String whisperLaneTitle(String names) {
+    return '$names को फुसफुसा रहे हैं';
+  }
+
+  @override
+  String get whisperLaneHint => 'ये संदेश सिर्फ़ वही देख सकते हैं';
+
+  @override
+  String get whisperFirstUse =>
+      'यहाँ बाक़ी सबसे छिपा है। वे फिर भी स्क्रीनशॉट ले सकते हैं।';
+
+  @override
+  String get whisperGotIt => 'समझ गया';
+
+  @override
+  String whisperBubbleHeaderTheirs(String names) {
+    return 'आपको और $names को फुसफुसाहट';
+  }
+
+  @override
+  String get whisperBubbleHeaderYou => 'आपको फुसफुसाहट';
+
+  @override
+  String get whisperNeedsUpdate => 'ऐप का नया वर्शन चाहिए';
+
+  @override
+  String whisperTyping(String name) {
+    return '$name फुसफुसा रहे हैं…';
+  }
+
+  @override
+  String whisperLeft(String name) {
+    return '$name अब ग्रुप में नहीं हैं';
+  }
+
+  @override
+  String whisperNeedsUpdateName(String name) {
+    return '$name को ऐप का नया वर्शन चाहिए';
+  }
+
+  @override
+  String whisperBlockedName(String name) {
+    return 'आप $name को फुसफुसा नहीं सकते';
+  }
+
+  @override
+  String whisperSendWithout(String name) {
+    return '$name के बिना भेजें';
+  }
+
+  @override
+  String whisperSendOnly(String names) {
+    return 'सिर्फ़ $names को भेजें';
+  }
+
+  @override
+  String get whisperOff => 'इस ग्रुप में फुसफुसाहट बंद है';
+
+  @override
+  String get whisperSetting => 'फुसफुसाहट की अनुमति दें';
+
+  @override
+  String get whisperSettingFooter =>
+      'सदस्य ऐसे संदेश भेज सकते हैं जिन्हें सिर्फ़ उनके चुने हुए लोग देख सकें।';
+
+  @override
+  String get whisperSettingsTitle => 'फुसफुसाहट';
+
+  @override
+  String get whisperSettingsIconHeader => 'आइकन';
+
+  @override
+  String get whisperSettingsBubbleHeader => 'बबल का रूप';
+
+  @override
+  String get whisperGlyphBubbles => 'झुके बबल';
+
+  @override
+  String get whisperGlyphEar => 'कान';
+
+  @override
+  String get whisperGlyphHush => 'श्श';
+
+  @override
+  String get whisperStyleTinted => 'रंगीन';
+
+  @override
+  String get whisperStyleEdge => 'सिर्फ़ किनारा';
+
+  @override
+  String get whisperSettingsFooter =>
+      'ये सिर्फ़ इस डिवाइस पर फुसफुसाहट का रूप बदलते हैं, भेजे गए संदेश नहीं।';
+
+  @override
+  String get whisperPreviewText => 'अभी अली को मत बताना';
+
+  @override
+  String get whisperSettingsKw => 'फुसफुसाहट, गुप्त, निजी, छिपा';
+
+  @override
+  String get whisperPickerEmpty => 'यहाँ अभी किसी को फुसफुसाया नहीं जा सकता';
+
+  @override
+  String get whisperPickerError => 'लोग लोड नहीं हो सके। फिर कोशिश करें।';
+
+  @override
+  String get whisperChangeSemantic => 'बदलें कि कौन देख सकता है';
+
+  @override
+  String whisperNamesTwo(String first, String second) {
+    return '$first और $second';
+  }
+
+  @override
+  String whisperNamesThree(String first, String second, String third) {
+    return '$first, $second और $third';
+  }
+
+  @override
+  String whisperNamesMore(int count, String first, String second) {
+    return '$first, $second और $count अन्य';
+  }
+
+  @override
+  String get whisperPickerCapped =>
+      'सिर्फ़ पहले 200 लोग दिख रहे हैं। छाँटने के लिए खोजें।';
+
+  @override
+  String whisperSeenBy(int seen, int total) {
+    return '$total में से $seen ने देखा';
+  }
+
+  @override
+  String whisperNamesOneMore(int count, String first) {
+    return '$first और $count अन्य';
+  }
+
+  @override
+  String whisperPeopleCount(int count) {
+    return '$count लोग';
+  }
+
+  @override
+  String whisperBubbleHeaderTheirsCount(int count) {
+    return 'आपको और $count अन्य को फुसफुसाहट';
+  }
+
+  @override
+  String get whisperEveryoneLeft =>
+      'जिन्हें आप फुसफुसा रहे थे वे सब जा चुके हैं';
+
+  @override
+  String get whisperProfileAction => 'फुसफुसाएँ';
 }

@@ -18367,4 +18367,246 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fileViewerMdToolRedo => 'Rehacer';
+
+  @override
+  String get sendOptionSchedule => 'Programar…';
+
+  @override
+  String get whisperAction => 'Susurrar…';
+
+  @override
+  String whisperTo(String names) {
+    return 'Susurrar a $names';
+  }
+
+  @override
+  String get whisperPickerTitle => 'Susurrar a';
+
+  @override
+  String get whisperEveryoneBut => 'Todos menos…';
+
+  @override
+  String get whisperWontSee => 'no lo verá';
+
+  @override
+  String get whisperRecent => 'Recientes';
+
+  @override
+  String get whisperSearchHint => 'Buscar personas';
+
+  @override
+  String whisperSummarySee(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names lo verán.',
+      one: '$names lo verá.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperSummaryWont(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names no lo verán.',
+      one: '$names no lo verá.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperSummaryNone => 'Elige quién puede verlo.';
+
+  @override
+  String get whisperSummaryEveryone =>
+      'Eso es todo el mundo. ¿Mejor enviarlo normal?';
+
+  @override
+  String get whisperSendEveryone => 'Enviar a todos';
+
+  @override
+  String whisperButton(int count) {
+    return 'Susurrar a $count';
+  }
+
+  @override
+  String whisperLaneTitle(String names) {
+    return 'Susurrando a $names';
+  }
+
+  @override
+  String get whisperLaneHint => 'Solo ellos pueden ver estos mensajes';
+
+  @override
+  String get whisperFirstUse =>
+      'Oculto para todos los demás aquí. Aun así pueden hacer una captura.';
+
+  @override
+  String get whisperGotIt => 'Entendido';
+
+  @override
+  String whisperBubbleHeaderTheirs(String names) {
+    return 'Susurro para ti y $names';
+  }
+
+  @override
+  String get whisperBubbleHeaderYou => 'Susurro para ti';
+
+  @override
+  String get whisperNeedsUpdate => 'Necesita la última versión de la app';
+
+  @override
+  String whisperTyping(String name) {
+    return '$name está susurrando…';
+  }
+
+  @override
+  String whisperLeft(String name) {
+    return '$name ya no está en el grupo';
+  }
+
+  @override
+  String whisperNeedsUpdateName(String name) {
+    return '$name necesita la última versión';
+  }
+
+  @override
+  String whisperBlockedName(String name) {
+    return 'No puedes susurrar a $name';
+  }
+
+  @override
+  String whisperSendWithout(String name) {
+    return 'Enviar sin $name';
+  }
+
+  @override
+  String whisperSendOnly(String names) {
+    return 'Enviar solo a $names';
+  }
+
+  @override
+  String get whisperOff => 'Los susurros están desactivados en este grupo';
+
+  @override
+  String get whisperSetting => 'Permitir susurros';
+
+  @override
+  String get whisperSettingFooter =>
+      'Los miembros pueden enviar mensajes que solo ven las personas que elijan.';
+
+  @override
+  String get whisperSettingsTitle => 'Susurros';
+
+  @override
+  String get whisperSettingsIconHeader => 'Icono';
+
+  @override
+  String get whisperSettingsBubbleHeader => 'Aspecto de la burbuja';
+
+  @override
+  String get whisperGlyphBubbles => 'Burbujas inclinadas';
+
+  @override
+  String get whisperGlyphEar => 'Oreja';
+
+  @override
+  String get whisperGlyphHush => 'Silencio';
+
+  @override
+  String get whisperStyleTinted => 'Teñido';
+
+  @override
+  String get whisperStyleEdge => 'Solo borde';
+
+  @override
+  String get whisperSettingsFooter =>
+      'Esto solo cambia el aspecto de los susurros en este dispositivo, nunca lo que se envía.';
+
+  @override
+  String get whisperPreviewText => 'No se lo digas aún a Ali';
+
+  @override
+  String get whisperSettingsKw => 'susurro, secreto, privado, oculto, cotilleo';
+
+  @override
+  String get whisperPickerEmpty => 'Aún no se puede susurrar a nadie aquí';
+
+  @override
+  String get whisperPickerError =>
+      'No se pudieron cargar las personas. Inténtalo de nuevo.';
+
+  @override
+  String get whisperChangeSemantic => 'Cambiar quién puede verlo';
+
+  @override
+  String whisperNamesTwo(String first, String second) {
+    return '$first y $second';
+  }
+
+  @override
+  String whisperNamesThree(String first, String second, String third) {
+    return '$first, $second y $third';
+  }
+
+  @override
+  String whisperNamesMore(int count, String first, String second) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$first, $second y $count más',
+      one: '$first, $second y 1 más',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperPickerCapped =>
+      'Solo se muestran las primeras 200 personas. Busca para acotar.';
+
+  @override
+  String whisperSeenBy(int seen, int total) {
+    return 'Visto por $seen de $total';
+  }
+
+  @override
+  String whisperNamesOneMore(int count, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$first y $count más',
+      one: '$first y 1 más',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personas',
+      one: '1 persona',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperBubbleHeaderTheirsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Susurro para ti y $count más',
+      one: 'Susurro para ti y 1 más',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperEveryoneLeft => 'Todos a quienes susurrabas se han ido';
+
+  @override
+  String get whisperProfileAction => 'Susurrar';
 }

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../backend/chat_api.dart';
 import '../data/settings_store.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../models/whisper.dart';
+import 'whisper_text.dart';
 import '../models/chat_message.dart';
 import '../models/chat_user.dart';
 import '../theme/app_theme.dart';
@@ -26,6 +28,12 @@ String typingLabel(BuildContext context, List<ChatUser> typists) {
   if (typists.isEmpty) return '';
   final l10n = AppLocalizations.of(context);
   final names = typists.map((u) => u.withLiveProfile(context).displayName).toList();
+  // "{name} is whispering…": what is being typed is a whisper to this viewer.
+  if (typists.every(isWhisperTypist)) {
+    return l10n.whisperTyping(names.length == 1
+        ? names[0]
+        : whisperNames(l10n, names));
+  }
   if (names.length == 1) return l10n.typingIndicatorOnePersonTyping(names[0]);
   if (names.length == 2) {
     return l10n.typingIndicatorTwoPeopleTyping(names[0], names[1]);

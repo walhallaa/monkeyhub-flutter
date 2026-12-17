@@ -36,6 +36,8 @@ class ChatRoom {
     this.vanishMode = false,
     this.vanishAfterSeen = 10,
     this.e2ee = false,
+    this.lastMessageWhisper = false,
+    this.whispersAllowed = false,
     List<String>? participantIds,
   }) : participantIds = participantIds ?? const [];
 
@@ -158,6 +160,16 @@ class ChatRoom {
   /// `e2eeRooms.upgradeRoom` and never cleared). False on any backend that
   /// predates the field. docs/design/e2ee.html 8.3.
   bool e2ee;
+
+  /// [lastMessage] is a whisper this viewer can see (the server overrides the
+  /// preview per viewer, `lastMessageWhisper: true`). The list row draws the
+  /// whisper glyph before the preview.
+  bool lastMessageWhisper;
+
+  /// Whether whispers are on in this room (`whispersAllowed`, already resolved
+  /// by the server: false for DMs, E2EE and system rooms). False on a backend
+  /// that predates the field, which hides every whisper surface.
+  bool whispersAllowed;
 
   /// Whether vanish mode is on (`rooms.vanishMode`): new messages disappear
   /// once everyone has seen them, or after 24 hours at most. False on every
@@ -299,6 +311,8 @@ class ChatRoom {
         if (vanishMode) 'vanishMode': true,
         if (vanishMode) 'vanishAfterSeen': vanishAfterSeen,
         if (e2ee) 'e2ee': 1,
+        if (lastMessageWhisper) 'lastMessageWhisper': true,
+        if (whispersAllowed) 'whispersAllowed': true,
       };
 
   factory ChatRoom.fromJson(Map<String, dynamic> j) {
@@ -356,6 +370,8 @@ class ChatRoom {
       postingPolicy: j['postingPolicy'] as String?,
       vanishMode: j['vanishMode'] == true,
       e2ee: j['e2ee'] == 1,
+      lastMessageWhisper: j['lastMessageWhisper'] == true,
+      whispersAllowed: j['whispersAllowed'] == true,
       vanishAfterSeen:
           j['vanishAfterSeen'] is num ? (j['vanishAfterSeen'] as num).toInt() : 10,
       participantIds: (j['participantIds'] as List?)?.map((e) => e.toString()).toList() ?? const [],

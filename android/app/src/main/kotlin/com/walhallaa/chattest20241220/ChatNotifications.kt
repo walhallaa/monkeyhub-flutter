@@ -455,6 +455,15 @@ object ChatNotifications {
         return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
     }
 
+    /// The line text for MessagingStyle: a whisper's unprefixed `whisperBody`
+    /// (the server's `body` already names the sender, which the style does
+    /// too), otherwise the body. The plain BigTextStyle keeps the full body.
+    private fun whisperStyleBody(data: Map<String, String>): String {
+        val body = data["body"].orEmpty()
+        if (data["whisper"] != "1") return body
+        return data["whisperBody"].orEmpty().ifEmpty { body }
+    }
+
     @Synchronized
     private fun appendLine(ctx: Context, roomId: String, data: Map<String, String>, fresh: Boolean) {
         val id = data["collapseId"].orEmpty().ifEmpty { data["messageId"].orEmpty() }
@@ -469,6 +478,10 @@ object ChatNotifications {
             .put("avatar", data["senderAvatarUrl"].orEmpty())
             .put("at", data["createdAt"]?.toLongOrNull() ?: System.currentTimeMillis())
             .put("mention", data["mention"] == "true")
+            // A whisper's `body` reads "Ayşe whispered: text"; MessagingStyle
+            // already names the sender on the line, so it gets the bare text.
+            .put("whisper", data["whisper"] == "1")
+            .put("styleBody", whisperStyleBody(data))
         val lines = (kept + line).takeLast(MAX_LINES)
         writeRecord(
             ctx,
@@ -558,7 +571,11 @@ object ChatNotifications {
                     .setKey(l.optString("key").ifEmpty { roomId })
                     .apply { if (lineFace != null) setIcon(IconCompat.createWithBitmap(lineFace)) }
                     .build()
-                style.addMessage(l.optString("body"), l.optLong("at"), sender)
+                style.addMessage(
+                    l.optString("styleBody").ifEmpty { l.optString("body") },
+                    l.optLong("at"),
+                    sender,
+                )
             }
             if (isGroup && roomName.isNotEmpty()) {
                 style.conversationTitle = roomName
@@ -566,7 +583,8 @@ object ChatNotifications {
             }
             builder.setStyle(style)
         }.onFailure { Log.w(TAG, "MessagingStyle refused, posting plain: ${it.message}") }
-        if (last.optBoolean("mention")) builder.setSubText("Mentioned you")
+        if (last.optBoolean("whisper")) builder.setSubText("Whisper")
+        else if (last.optBoolean("mention")) builder.setSubText("Mentioned you")
 
         try {
             nm.notify(roomTag(roomId), ID, builder.build())
@@ -816,7 +834,7 @@ object ChatNotifications {
                 val style = NotificationCompat.MessagingStyle(
                     Person.Builder().setName("You").build()
                 ).addMessage(
-                    body,
+                    whisperStyleBody(data),
                     data["createdAt"]?.toLongOrNull() ?: System.currentTimeMillis(),
                     sender,
                 )
@@ -838,7 +856,8 @@ object ChatNotifications {
             // is left — small, but a marker for a fact the body carries in
             // full is the right weight, and it is never the room's name any
             // more (see the comment above for why that was invisible).
-            if (data["mention"] == "true") builder.setSubText("Mentioned you")
+            if (data["whisper"] == "1") builder.setSubText("Whisper")
+            else if (data["mention"] == "true") builder.setSubText("Mentioned you")
         } else if (isGroup && roomName.isNotEmpty()) {
             // Approvals and call banners keep the plain layout — nobody is
             // "talking" in either, and MessagingStyle would attribute a

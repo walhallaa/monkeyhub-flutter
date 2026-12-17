@@ -11,6 +11,7 @@ import '../data/chat_repository.dart';
 import '../data/mention_session.dart';
 import '../data/settings_store.dart';
 import '../models/chat_message.dart';
+import '../models/whisper_audience.dart';
 import '../models/chat_user.dart';
 import '../models/enums.dart';
 import '../models/location_share.dart' show formatCoordinates;
@@ -335,6 +336,12 @@ class _ThreadSheetState extends State<_ThreadSheet>
   /// Sends a GIF or sticker into the thread, tethered to the same reply
   /// target a text send would take — see [_resolveTarget] for why an untethered
   /// one would land outside the thread and seem to vanish.
+  /// A reply to a whisper is a whisper to the same people (the whisper's list
+  /// plus its sender, minus me); a reply to anything else carries no audience.
+  /// Without it the server refuses the reply (`WHISPER_REPLY_PUBLIC`).
+  List<String>? _audienceFor(ChatMessage target) =>
+      parentWhisperAudience(target, widget.repo.userId);
+
   Future<void> _sendExpression(ExpressionItem item, {String? query}) async {
     final target = _resolveTarget(_messages);
     if (target == null) {
@@ -355,7 +362,8 @@ class _ThreadSheetState extends State<_ThreadSheet>
     if (item.source == ExpressionSource.klipy && slug != null) {
       unawaited(store.klipy?.registerShare(item.kind, slug, query: query));
     }
-    await widget.repo.sendExpression(widget.roomId, item, replyToId: target.id);
+    await widget.repo.sendExpression(widget.roomId, item, replyToId: target.id,
+        whisperTo: _audienceFor(target));
     // Read-and-clear, as `_send` does: a guardian's refusal is handed to the
     // host, whose approval sheet this overlay would otherwise sit on top of.
     final gate = widget.repo.takeChildGateError();
@@ -396,6 +404,7 @@ class _ThreadSheetState extends State<_ThreadSheet>
       mediaWidth: size?.width,
       mediaHeight: size?.height,
       replyToId: target.id,
+      whisperTo: _audienceFor(target),
     );
   }
 
@@ -648,6 +657,7 @@ class _ThreadSheetState extends State<_ThreadSheet>
           posterBytes: poster,
           mediaDurationMs: outcome.duration.inMilliseconds,
           replyToId: target.id,
+          whisperTo: _audienceFor(target),
           viewOnce: outcome.viewOnce,
         );
     if (!outcome.viewOnce) {
@@ -853,6 +863,7 @@ class _ThreadSheetState extends State<_ThreadSheet>
       widget.roomId,
       text,
       replyToId: target.id,
+      whisperTo: _audienceFor(target),
       mentions: mentions,
       mentionsEveryone: everyone,
       formatting: formatting,
@@ -1041,6 +1052,9 @@ class _ThreadSheetState extends State<_ThreadSheet>
         break;
       case MessageAction.translateAgain:
         Sebastian.instance.translateAgain(m);
+        break;
+      case MessageAction.whisper:
+        // Not offered inside a thread (no whisperName is passed).
         break;
       case MessageAction.reply:
         // Stays in the thread now that there's a composer here — retarget

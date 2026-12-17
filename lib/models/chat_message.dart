@@ -169,6 +169,7 @@ class ChatMessage {
     this.stickerFormat,
     this.gameMove,
     this.moderationCard,
+    this.whisperTo,
   })  : reactions = reactions ?? [],
         formatting = formatting ?? const [],
         mentions = mentions ?? const [];
@@ -331,6 +332,14 @@ class ChatMessage {
 
   final String? replyToId;
   final ReplyPreview? replyToPreview;
+
+  /// The people (besides the author) who can see this message, or null for an
+  /// ordinary one. The server only ever returns it to the author and to people
+  /// on the list. An empty list is treated as null: see [isWhisper].
+  final List<String>? whisperTo;
+
+  /// True when only [whisperTo] (and the author) can see this message.
+  bool get isWhisper => whisperTo != null && whisperTo!.isNotEmpty;
 
   /// Id of the message at the top of this reply chain. Set by the server on
   /// replies only — a root message has no [rootId], which is why thread
@@ -621,7 +630,13 @@ class ChatMessage {
           : ExpressionItem.parseFormat(j['stickerFormat']),
       gameMove: GameMoveSnapshot.tryParse(j['gameMove']),
       moderationCard: ModerationCard.tryParse(j['moderationCard']),
+      whisperTo: _parseWhisperTo(j['whisperTo']),
     );
+  }
+
+  static List<String>? _parseWhisperTo(Object? v) {
+    if (v is! List || v.isEmpty) return null;
+    return List<String>.unmodifiable(v.map((e) => e.toString()));
   }
 
   static DateTime? _epochMs(Object? v) => v is num
@@ -719,6 +734,7 @@ class ChatMessage {
         // The move bubble IS this, like the GIF fields above.
         if (gameMove != null) 'gameMove': gameMove!.toJson(),
         if (moderationCard != null) 'moderationCard': moderationCard!.toJson(),
+        if (isWhisper) 'whisperTo': whisperTo,
       };
 
   ChatMessage copyWith({
@@ -742,6 +758,8 @@ class ChatMessage {
     // Only the outbox passes this: a send read back from disk after a restart
     // gets its bytes back on the copy that marks it failed.
     PendingUpload? upload,
+    // The whisper-resend path: a failed whisper re-sent to fewer people.
+    List<String>? whisperTo,
   }) => ChatMessage(
         id: id ?? this.id,
         roomId: roomId,
@@ -819,6 +837,8 @@ class ChatMessage {
         // Carried, or a reaction on a move would blank its board.
         gameMove: gameMove,
         moderationCard: moderationCard,
+        // Carried, or a reaction on a whisper would turn it into a public bubble.
+        whisperTo: whisperTo ?? this.whisperTo,
       );
 }
 

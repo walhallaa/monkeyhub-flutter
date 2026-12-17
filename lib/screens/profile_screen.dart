@@ -75,6 +75,7 @@ class ProfileScreen extends StatefulWidget {
     this.api,
     this.auth,
     this.family,
+    this.onWhisper,
   });
   final ChatUser user;
   final ChatRepository? repo;
@@ -92,6 +93,11 @@ class ProfileScreen extends StatefulWidget {
   /// header avatar. Every other one opens somebody else's, which has no ACCOUNT
   /// section at all.
   final FamilyService? family;
+
+  /// Set when the profile was opened from a group where whispers are allowed:
+  /// adds a "Whisper" action that closes the profile and starts a whisper to
+  /// this person in that chat.
+  final VoidCallback? onWhisper;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -1483,6 +1489,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
           busy: _busy,
           onTap: primaryBlocked ? null : _friendshipAction,
         ),
+        if (widget.onWhisper != null)
+          QuickAction(
+            icon: CupertinoIcons.eye_slash_fill,
+            label: l10n.whisperProfileAction,
+            onTap: _busy
+                ? null
+                : () {
+                    Navigator.of(context).maybePop();
+                    widget.onWhisper!();
+                  },
+          ),
         if (status == FriendshipStatus.friend)
           QuickAction(
             icon: CupertinoIcons.person_badge_minus_fill,

@@ -29946,6 +29946,330 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Redo'**
   String get fileViewerMdToolRedo;
+
+  /// Hold-send menu row that opens the schedule sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule…'**
+  String get sendOptionSchedule;
+
+  /// Hold-send menu row, and shortcut name: start a whisper (a message only some people in the group can see).
+  ///
+  /// In en, this message translates to:
+  /// **'Whisper…'**
+  String get whisperAction;
+
+  /// Whisper to some people: hold menu row, composer hint and the header on your own whisper bubble. {names} is a joined list of names.
+  ///
+  /// In en, this message translates to:
+  /// **'Whisper to {names}'**
+  String whisperTo(String names);
+
+  /// Title of the sheet where you choose who a whisper goes to.
+  ///
+  /// In en, this message translates to:
+  /// **'Whisper to'**
+  String get whisperPickerTitle;
+
+  /// First row of the whisper picker: ticks everyone so you untick the exceptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone but…'**
+  String get whisperEveryoneBut;
+
+  /// Second line on an unticked row after Everyone but: this person will not see the whisper.
+  ///
+  /// In en, this message translates to:
+  /// **'won\'t see it'**
+  String get whisperWontSee;
+
+  /// Label of the row of recently used whisper lists in the picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get whisperRecent;
+
+  /// Search field hint in the whisper picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Search people'**
+  String get whisperSearchHint;
+
+  /// Picker summary: who will see the whisper. {names} is a joined list; {count} is how many people.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{names} will see it.} other{{names} will see it.}}'**
+  String whisperSummarySee(int count, String names);
+
+  /// Picker summary: who will NOT see the whisper, after the sentence naming who will. {names} is a joined list; {count} is how many people.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{names} won\'t.} other{{names} won\'t.}}'**
+  String whisperSummaryWont(int count, String names);
+
+  /// Picker summary before anyone is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick who can see it.'**
+  String get whisperSummaryNone;
+
+  /// Picker summary when every pickable person is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s everyone. Send it normally instead?'**
+  String get whisperSummaryEveryone;
+
+  /// Picker button when everyone is ticked: closes whisper mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to everyone'**
+  String get whisperSendEveryone;
+
+  /// Picker button: confirm the whisper list. {count} is how many people.
+  ///
+  /// In en, this message translates to:
+  /// **'Whisper to {count}'**
+  String whisperButton(int count);
+
+  /// Title of the composer lane while whisper mode is on. {names} is a joined list.
+  ///
+  /// In en, this message translates to:
+  /// **'Whispering to {names}'**
+  String whisperLaneTitle(String names);
+
+  /// Second line of the whisper lane.
+  ///
+  /// In en, this message translates to:
+  /// **'Only they can see these messages'**
+  String get whisperLaneHint;
+
+  /// One-time line inside the whisper lane the first time someone whispers.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden from everyone else here. They can still screenshot it.'**
+  String get whisperFirstUse;
+
+  /// Dismiss button of the first-use whisper line.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get whisperGotIt;
+
+  /// Header inside a received whisper bubble. {names} is the other people on the list (not you).
+  ///
+  /// In en, this message translates to:
+  /// **'Whisper to you and {names}'**
+  String whisperBubbleHeaderTheirs(String names);
+
+  /// Header inside a received whisper bubble when you are the only recipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Whisper to you'**
+  String get whisperBubbleHeaderYou;
+
+  /// Second line on a person in the whisper picker who cannot receive whispers yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs the latest app'**
+  String get whisperNeedsUpdate;
+
+  /// Typing line when someone whispers to you. {name} is the person.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is whispering…'**
+  String whisperTyping(String name);
+
+  /// Failure reason on a whisper: this person left the group before it was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} isn\'t in the group any more'**
+  String whisperLeft(String name);
+
+  /// Failure reason on a whisper: this person cannot receive whispers (old app).
+  ///
+  /// In en, this message translates to:
+  /// **'{name} needs the latest app'**
+  String whisperNeedsUpdateName(String name);
+
+  /// Failure reason on a whisper: a block now stands between you and this person.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t whisper to {name}'**
+  String whisperBlockedName(String name);
+
+  /// Inline fix on a failed whisper: send it again without this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Send without {name}'**
+  String whisperSendWithout(String name);
+
+  /// Inline fix on a failed whisper: send it again to the people who remain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to {names} only'**
+  String whisperSendOnly(String names);
+
+  /// Toast when whispers are switched off in the group mid-whisper.
+  ///
+  /// In en, this message translates to:
+  /// **'Whispers are off in this group'**
+  String get whisperOff;
+
+  /// Group settings switch: allow whispers in this group.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow whispers'**
+  String get whisperSetting;
+
+  /// Footer under the Allow whispers switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Members can send messages that only the people they pick can see.'**
+  String get whisperSettingFooter;
+
+  /// Title of the Whispers settings page and its row in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Whispers'**
+  String get whisperSettingsTitle;
+
+  /// Section header: which icon marks a whisper.
+  ///
+  /// In en, this message translates to:
+  /// **'Icon'**
+  String get whisperSettingsIconHeader;
+
+  /// Section header: how a whisper bubble looks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bubble look'**
+  String get whisperSettingsBubbleHeader;
+
+  /// Whisper icon option: two bubbles leaning together.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaning bubbles'**
+  String get whisperGlyphBubbles;
+
+  /// Whisper icon option: an ear.
+  ///
+  /// In en, this message translates to:
+  /// **'Ear'**
+  String get whisperGlyphEar;
+
+  /// Whisper icon option: a finger to the lips.
+  ///
+  /// In en, this message translates to:
+  /// **'Hush'**
+  String get whisperGlyphHush;
+
+  /// Whisper bubble look: the whole bubble is washed in the whisper colour.
+  ///
+  /// In en, this message translates to:
+  /// **'Tinted'**
+  String get whisperStyleTinted;
+
+  /// Whisper bubble look: normal bubble colour with a coloured edge.
+  ///
+  /// In en, this message translates to:
+  /// **'Edge only'**
+  String get whisperStyleEdge;
+
+  /// Footer of the Whispers settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'These only change how whispers look on this device, never what is sent.'**
+  String get whisperSettingsFooter;
+
+  /// Sample text in the live preview bubble on the Whispers settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t tell Ali yet'**
+  String get whisperPreviewText;
+
+  /// Comma-separated search keywords for the Whispers entry in Settings search. Not shown on screen.
+  ///
+  /// In en, this message translates to:
+  /// **'whisper, secret, private, hidden, gossip'**
+  String get whisperSettingsKw;
+
+  /// Empty state of the whisper picker.
+  ///
+  /// In en, this message translates to:
+  /// **'No one here can be whispered to yet'**
+  String get whisperPickerEmpty;
+
+  /// Error line of the whisper picker when the people could not be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load people. Try again.'**
+  String get whisperPickerError;
+
+  /// Screen reader label of the whisper lane: tapping it reopens the picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Change who can see this'**
+  String get whisperChangeSemantic;
+
+  /// Two names joined in a sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String whisperNamesTwo(String first, String second);
+
+  /// Three names joined in a sentence.
+  ///
+  /// In en, this message translates to:
+  /// **'{first}, {second} and {third}'**
+  String whisperNamesThree(String first, String second, String third);
+
+  /// Two names and a count of the rest, in a sentence. {count} is how many others.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{first}, {second} and 1 other} other{{first}, {second} and {count} others}}'**
+  String whisperNamesMore(int count, String first, String second);
+
+  /// Footnote in the whisper picker when the group is so large that only the first 200 people are listed.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the first 200 people are listed. Search to narrow them down.'**
+  String get whisperPickerCapped;
+
+  /// Under your own whisper: how many of the people it went to have seen it. {seen} of {total}.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen by {seen} of {total}'**
+  String whisperSeenBy(int seen, int total);
+
+  /// One name and a count of the rest, in a whisper sentence (used when other names have not loaded yet, or to keep a line short). {count} is how many others.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{first} and 1 other} other{{first} and {count} others}}'**
+  String whisperNamesOneMore(int count, String first);
+
+  /// How many people a whisper goes to, when their names have not loaded yet. Follows 'Whisper to'.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 person} other{{count} people}}'**
+  String whisperPeopleCount(int count);
+
+  /// Header inside a received whisper bubble when the other recipients' names have not loaded yet. {count} is how many other people besides you.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Whisper to you and 1 other} other{Whisper to you and {count} others}}'**
+  String whisperBubbleHeaderTheirsCount(int count);
+
+  /// Toast: whisper mode ended because everyone on the whisper list has left the group.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone you were whispering to has left'**
+  String get whisperEveryoneLeft;
+
+  /// Profile card action in a group: start a whisper to this person.
+  ///
+  /// In en, this message translates to:
+  /// **'Whisper'**
+  String get whisperProfileAction;
 }
 
 class _AppLocalizationsDelegate

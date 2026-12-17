@@ -17428,4 +17428,214 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get fileViewerMdToolRedo => 'やり直す';
+
+  @override
+  String get sendOptionSchedule => '予約送信…';
+
+  @override
+  String get whisperAction => 'ささやく…';
+
+  @override
+  String whisperTo(String names) {
+    return '$names にささやく';
+  }
+
+  @override
+  String get whisperPickerTitle => 'ささやく相手';
+
+  @override
+  String get whisperEveryoneBut => 'この人以外全員…';
+
+  @override
+  String get whisperWontSee => '見えません';
+
+  @override
+  String get whisperRecent => '最近';
+
+  @override
+  String get whisperSearchHint => '人を検索';
+
+  @override
+  String whisperSummarySee(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names に見えます。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperSummaryWont(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names には見えません。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperSummaryNone => '見せる相手を選んでください。';
+
+  @override
+  String get whisperSummaryEveryone => '全員が選ばれています。通常のメッセージとして送りますか？';
+
+  @override
+  String get whisperSendEveryone => '全員に送信';
+
+  @override
+  String whisperButton(int count) {
+    return '$count人にささやく';
+  }
+
+  @override
+  String whisperLaneTitle(String names) {
+    return '$names にささやき中';
+  }
+
+  @override
+  String get whisperLaneHint => 'このメッセージは相手だけに見えます';
+
+  @override
+  String get whisperFirstUse => 'ここにいる他の人には見えません。相手はスクリーンショットを撮れます。';
+
+  @override
+  String get whisperGotIt => 'わかりました';
+
+  @override
+  String whisperBubbleHeaderTheirs(String names) {
+    return 'あなたと $names へのささやき';
+  }
+
+  @override
+  String get whisperBubbleHeaderYou => 'あなたへのささやき';
+
+  @override
+  String get whisperNeedsUpdate => 'アプリを最新にする必要があります';
+
+  @override
+  String whisperTyping(String name) {
+    return '$name がささやいています…';
+  }
+
+  @override
+  String whisperLeft(String name) {
+    return '$name はもうグループにいません';
+  }
+
+  @override
+  String whisperNeedsUpdateName(String name) {
+    return '$name はアプリの更新が必要です';
+  }
+
+  @override
+  String whisperBlockedName(String name) {
+    return '$name にはささやけません';
+  }
+
+  @override
+  String whisperSendWithout(String name) {
+    return '$name を除いて送信';
+  }
+
+  @override
+  String whisperSendOnly(String names) {
+    return '$names のみに送信';
+  }
+
+  @override
+  String get whisperOff => 'このグループではささやきがオフです';
+
+  @override
+  String get whisperSetting => 'ささやきを許可';
+
+  @override
+  String get whisperSettingFooter => 'メンバーは、選んだ人にだけ見えるメッセージを送れます。';
+
+  @override
+  String get whisperSettingsTitle => 'ささやき';
+
+  @override
+  String get whisperSettingsIconHeader => 'アイコン';
+
+  @override
+  String get whisperSettingsBubbleHeader => '吹き出しの見た目';
+
+  @override
+  String get whisperGlyphBubbles => '寄り添う吹き出し';
+
+  @override
+  String get whisperGlyphEar => '耳';
+
+  @override
+  String get whisperGlyphHush => 'しーっ';
+
+  @override
+  String get whisperStyleTinted => '色付き';
+
+  @override
+  String get whisperStyleEdge => '縁のみ';
+
+  @override
+  String get whisperSettingsFooter => 'この端末でのささやきの見た目だけが変わります。送信内容は変わりません。';
+
+  @override
+  String get whisperPreviewText => 'まだアリには内緒ね';
+
+  @override
+  String get whisperSettingsKw => 'ささやき, 秘密, 非公開, 内緒';
+
+  @override
+  String get whisperPickerEmpty => 'ここにはまだささやける相手がいません';
+
+  @override
+  String get whisperPickerError => '読み込めませんでした。もう一度お試しください。';
+
+  @override
+  String get whisperChangeSemantic => '見える相手を変更';
+
+  @override
+  String whisperNamesTwo(String first, String second) {
+    return '$first、$second';
+  }
+
+  @override
+  String whisperNamesThree(String first, String second, String third) {
+    return '$first、$second、$third';
+  }
+
+  @override
+  String whisperNamesMore(int count, String first, String second) {
+    return '$first、$secondほか$count人';
+  }
+
+  @override
+  String get whisperPickerCapped => '最初の200人のみ表示しています。検索で絞り込めます。';
+
+  @override
+  String whisperSeenBy(int seen, int total) {
+    return '$total人中$seen人が既読';
+  }
+
+  @override
+  String whisperNamesOneMore(int count, String first) {
+    return '$firstさんとほか$count人';
+  }
+
+  @override
+  String whisperPeopleCount(int count) {
+    return '$count人';
+  }
+
+  @override
+  String whisperBubbleHeaderTheirsCount(int count) {
+    return 'あなたとほか$count人へのささやき';
+  }
+
+  @override
+  String get whisperEveryoneLeft => 'ささやき相手が全員いなくなりました';
+
+  @override
+  String get whisperProfileAction => 'ささやく';
 }

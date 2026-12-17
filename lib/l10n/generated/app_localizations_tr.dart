@@ -18125,4 +18125,221 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get fileViewerMdToolRedo => 'Yinele';
+
+  @override
+  String get sendOptionSchedule => 'Zamanla…';
+
+  @override
+  String get whisperAction => 'Fısılda…';
+
+  @override
+  String whisperTo(String names) {
+    return 'Fısılda: $names';
+  }
+
+  @override
+  String get whisperPickerTitle => 'Fısılda';
+
+  @override
+  String get whisperEveryoneBut => 'Biri hariç herkes…';
+
+  @override
+  String get whisperWontSee => 'görmeyecek';
+
+  @override
+  String get whisperRecent => 'Son kullanılanlar';
+
+  @override
+  String get whisperSearchHint => 'Kişi ara';
+
+  @override
+  String whisperSummarySee(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names görecek.',
+      one: '$names görecek.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperSummaryWont(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names görmeyecek.',
+      one: '$names görmeyecek.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperSummaryNone => 'Kimin görebileceğini seç.';
+
+  @override
+  String get whisperSummaryEveryone =>
+      'Bu herkes demek. Bunun yerine normal gönderelim mi?';
+
+  @override
+  String get whisperSendEveryone => 'Herkese gönder';
+
+  @override
+  String whisperButton(int count) {
+    return '$count kişiye fısılda';
+  }
+
+  @override
+  String whisperLaneTitle(String names) {
+    return '$names kişisine fısıldıyorsun';
+  }
+
+  @override
+  String get whisperLaneHint => 'Bu mesajları yalnızca onlar görebilir';
+
+  @override
+  String get whisperFirstUse =>
+      'Buradaki diğer herkesten gizli. Yine de ekran görüntüsü alabilirler.';
+
+  @override
+  String get whisperGotIt => 'Anladım';
+
+  @override
+  String whisperBubbleHeaderTheirs(String names) {
+    return 'Sana ve $names için fısıltı';
+  }
+
+  @override
+  String get whisperBubbleHeaderYou => 'Sana fısıltı';
+
+  @override
+  String get whisperNeedsUpdate => 'En son uygulama sürümü gerekli';
+
+  @override
+  String whisperTyping(String name) {
+    return '$name fısıldıyor…';
+  }
+
+  @override
+  String whisperLeft(String name) {
+    return '$name artık grupta değil';
+  }
+
+  @override
+  String whisperNeedsUpdateName(String name) {
+    return '$name için en son uygulama gerekli';
+  }
+
+  @override
+  String whisperBlockedName(String name) {
+    return '$name kişisine fısıldayamazsın';
+  }
+
+  @override
+  String whisperSendWithout(String name) {
+    return '$name olmadan gönder';
+  }
+
+  @override
+  String whisperSendOnly(String names) {
+    return 'Yalnızca $names kişisine gönder';
+  }
+
+  @override
+  String get whisperOff => 'Bu grupta fısıltılar kapalı';
+
+  @override
+  String get whisperSetting => 'Fısıltılara izin ver';
+
+  @override
+  String get whisperSettingFooter =>
+      'Üyeler, yalnızca seçtikleri kişilerin görebileceği mesajlar gönderebilir.';
+
+  @override
+  String get whisperSettingsTitle => 'Fısıltılar';
+
+  @override
+  String get whisperSettingsIconHeader => 'Simge';
+
+  @override
+  String get whisperSettingsBubbleHeader => 'Balon görünümü';
+
+  @override
+  String get whisperGlyphBubbles => 'Eğik balonlar';
+
+  @override
+  String get whisperGlyphEar => 'Kulak';
+
+  @override
+  String get whisperGlyphHush => 'Sessiz';
+
+  @override
+  String get whisperStyleTinted => 'Renkli';
+
+  @override
+  String get whisperStyleEdge => 'Yalnızca kenar';
+
+  @override
+  String get whisperSettingsFooter =>
+      'Bunlar yalnızca fısıltıların bu cihazda nasıl göründüğünü değiştirir, gönderilenleri asla.';
+
+  @override
+  String get whisperPreviewText => 'Ali\'ye henüz söyleme';
+
+  @override
+  String get whisperSettingsKw => 'fısıltı, gizli, özel, dedikodu';
+
+  @override
+  String get whisperPickerEmpty => 'Burada henüz fısıldanabilecek kimse yok';
+
+  @override
+  String get whisperPickerError => 'Kişiler yüklenemedi. Tekrar dene.';
+
+  @override
+  String get whisperChangeSemantic => 'Kimin göreceğini değiştir';
+
+  @override
+  String whisperNamesTwo(String first, String second) {
+    return '$first ve $second';
+  }
+
+  @override
+  String whisperNamesThree(String first, String second, String third) {
+    return '$first, $second ve $third';
+  }
+
+  @override
+  String whisperNamesMore(int count, String first, String second) {
+    return '$first, $second ve $count kişi daha';
+  }
+
+  @override
+  String get whisperPickerCapped =>
+      'Yalnızca ilk 200 kişi listeleniyor. Daraltmak için ara.';
+
+  @override
+  String whisperSeenBy(int seen, int total) {
+    return '$total kişiden $seen kişi gördü';
+  }
+
+  @override
+  String whisperNamesOneMore(int count, String first) {
+    return '$first ve $count kişi daha';
+  }
+
+  @override
+  String whisperPeopleCount(int count) {
+    return '$count kişi';
+  }
+
+  @override
+  String whisperBubbleHeaderTheirsCount(int count) {
+    return 'Sana ve $count kişiye fısıltı';
+  }
+
+  @override
+  String get whisperEveryoneLeft => 'Fısıldadığın herkes gruptan ayrıldı';
+
+  @override
+  String get whisperProfileAction => 'Fısılda';
 }

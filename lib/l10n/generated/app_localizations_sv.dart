@@ -18245,4 +18245,239 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get fileViewerMdToolRedo => 'Gör om';
+
+  @override
+  String get sendOptionSchedule => 'Schemalägg…';
+
+  @override
+  String get whisperAction => 'Viska…';
+
+  @override
+  String whisperTo(String names) {
+    return 'Viska till $names';
+  }
+
+  @override
+  String get whisperPickerTitle => 'Viska till';
+
+  @override
+  String get whisperEveryoneBut => 'Alla utom…';
+
+  @override
+  String get whisperWontSee => 'ser inte det';
+
+  @override
+  String get whisperRecent => 'Senaste';
+
+  @override
+  String get whisperSearchHint => 'Sök personer';
+
+  @override
+  String whisperSummarySee(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names ser det.',
+      one: '$names ser det.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperSummaryWont(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names ser det inte.',
+      one: '$names ser det inte.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperSummaryNone => 'Välj vem som får se det.';
+
+  @override
+  String get whisperSummaryEveryone =>
+      'Det är alla. Skicka det som vanligt i stället?';
+
+  @override
+  String get whisperSendEveryone => 'Skicka till alla';
+
+  @override
+  String whisperButton(int count) {
+    return 'Viska till $count';
+  }
+
+  @override
+  String whisperLaneTitle(String names) {
+    return 'Viskar till $names';
+  }
+
+  @override
+  String get whisperLaneHint => 'Bara de kan se de här meddelandena';
+
+  @override
+  String get whisperFirstUse =>
+      'Dolt för alla andra här. De kan ändå ta en skärmdump.';
+
+  @override
+  String get whisperGotIt => 'Uppfattat';
+
+  @override
+  String whisperBubbleHeaderTheirs(String names) {
+    return 'Viskning till dig och $names';
+  }
+
+  @override
+  String get whisperBubbleHeaderYou => 'Viskning till dig';
+
+  @override
+  String get whisperNeedsUpdate => 'Behöver den senaste appen';
+
+  @override
+  String whisperTyping(String name) {
+    return '$name viskar…';
+  }
+
+  @override
+  String whisperLeft(String name) {
+    return '$name finns inte i gruppen längre';
+  }
+
+  @override
+  String whisperNeedsUpdateName(String name) {
+    return '$name behöver den senaste appen';
+  }
+
+  @override
+  String whisperBlockedName(String name) {
+    return 'Du kan inte viska till $name';
+  }
+
+  @override
+  String whisperSendWithout(String name) {
+    return 'Skicka utan $name';
+  }
+
+  @override
+  String whisperSendOnly(String names) {
+    return 'Skicka endast till $names';
+  }
+
+  @override
+  String get whisperOff => 'Viskningar är avstängda i den här gruppen';
+
+  @override
+  String get whisperSetting => 'Tillåt viskningar';
+
+  @override
+  String get whisperSettingFooter =>
+      'Medlemmar kan skicka meddelanden som bara de de väljer kan se.';
+
+  @override
+  String get whisperSettingsTitle => 'Viskningar';
+
+  @override
+  String get whisperSettingsIconHeader => 'Ikon';
+
+  @override
+  String get whisperSettingsBubbleHeader => 'Pratbubblans utseende';
+
+  @override
+  String get whisperGlyphBubbles => 'Lutande bubblor';
+
+  @override
+  String get whisperGlyphEar => 'Öra';
+
+  @override
+  String get whisperGlyphHush => 'Sch';
+
+  @override
+  String get whisperStyleTinted => 'Färgad';
+
+  @override
+  String get whisperStyleEdge => 'Bara kant';
+
+  @override
+  String get whisperSettingsFooter =>
+      'Det här ändrar bara hur viskningar ser ut på den här enheten, aldrig vad som skickas.';
+
+  @override
+  String get whisperPreviewText => 'Säg inget till Ali än';
+
+  @override
+  String get whisperSettingsKw => 'viskning, hemlig, privat, dold, skvaller';
+
+  @override
+  String get whisperPickerEmpty => 'Det går inte att viska till någon här ännu';
+
+  @override
+  String get whisperPickerError => 'Kunde inte ladda personer. Försök igen.';
+
+  @override
+  String get whisperChangeSemantic => 'Ändra vem som kan se det';
+
+  @override
+  String whisperNamesTwo(String first, String second) {
+    return '$first och $second';
+  }
+
+  @override
+  String whisperNamesThree(String first, String second, String third) {
+    return '$first, $second och $third';
+  }
+
+  @override
+  String whisperNamesMore(int count, String first, String second) {
+    return '$first, $second och $count till';
+  }
+
+  @override
+  String get whisperPickerCapped =>
+      'Bara de första 200 visas. Sök för att begränsa.';
+
+  @override
+  String whisperSeenBy(int seen, int total) {
+    return 'Sedd av $seen av $total';
+  }
+
+  @override
+  String whisperNamesOneMore(int count, String first) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$first och $count till',
+      one: '$first och 1 till',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperPeopleCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personer',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperBubbleHeaderTheirsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Viskning till dig och $count till',
+      one: 'Viskning till dig och 1 till',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperEveryoneLeft => 'Alla du viskade till har lämnat';
+
+  @override
+  String get whisperProfileAction => 'Viska';
 }

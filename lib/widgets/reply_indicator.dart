@@ -15,6 +15,7 @@ import '../models/enums.dart';
 import '../theme/app_theme.dart';
 import '../theme/layout.dart';
 import '../theme/theme_scope.dart';
+import '../theme/whisper_palette.dart';
 import '../ui/foundation/ui_kit.dart';
 import '../models/expression_item.dart';
 import 'chrome_motion.dart' show ContextRail;
@@ -1618,7 +1619,12 @@ class InlineReplyQuote extends StatelessWidget {
     required this.api,
     required this.onTap,
     this.standalone = false,
+    this.whisper = false,
   });
+
+  /// The quote sits in a whisper: its rail wears the hush colour, so a quote
+  /// can't be mistaken for one in a public message.
+  final bool whisper;
 
   final ReplyPreview preview;
   final bool isMine;
@@ -1634,7 +1640,9 @@ class InlineReplyQuote extends StatelessWidget {
     final onAccent = isMine && !standalone;
     final rail = deleted
         ? theme.inkMuted
-        : (onAccent ? theme.accentInk : tone.mark);
+        : whisper
+            ? theme.whisper.hush
+            : (onAccent ? theme.accentInk : tone.mark);
     final nameInk = onAccent ? theme.accentInk : tone.ink;
     final lineInk = onAccent
         ? theme.accentInk.withValues(alpha: 0.82)

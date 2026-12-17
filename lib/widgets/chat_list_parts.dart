@@ -1,4 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import '../theme/whisper_palette.dart';
+import 'whisper_glyph.dart';
 import 'package:flutter/material.dart';
 
 import '../calls/live_calls_store.dart';
@@ -264,15 +266,40 @@ class ChatListPreview extends StatelessWidget {
       return TypingLine(typists: typists, fontSize: fontSize);
     }
     final subtitle = roomSubtitle(context, room);
+    final style = theme.bodySoft.copyWith(
+      fontSize: fontSize,
+      height: lineHeight,
+      color: subtitle.kind == RoomSubtitleKind.message
+          ? theme.inkMuted
+          : theme.inkMuted.withValues(alpha: 0.7),
+    );
+    // A whisper this viewer can see leads with the whisper glyph, the way
+    // other kinds of message lead with theirs.
+    if (room.lastMessageWhisper && subtitle.kind == RoomSubtitleKind.message) {
+      return Text.rich(
+        TextSpan(
+          children: [
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: WhisperGlyphIcon(
+                  color: theme.whisper.ink,
+                  size: fontSize + 1,
+                ),
+              ),
+            ),
+            TextSpan(text: subtitle.text),
+          ],
+        ),
+        style: style,
+        maxLines: maxLines,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
     return Text(
       subtitle.text,
-      style: theme.bodySoft.copyWith(
-        fontSize: fontSize,
-        height: lineHeight,
-        color: subtitle.kind == RoomSubtitleKind.message
-            ? theme.inkMuted
-            : theme.inkMuted.withValues(alpha: 0.7),
-      ),
+      style: style,
       maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
     );

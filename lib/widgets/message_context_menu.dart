@@ -48,6 +48,7 @@ Future<MessageActionResult?> showMessageContextMenu({
   bool isSaved = false,
   bool isTranslated = false,
   String? fileName,
+  String? whisperName,
   Set<String> myReactions = const {},
   bool reactionsOnly = false,
 
@@ -71,6 +72,7 @@ Future<MessageActionResult?> showMessageContextMenu({
       isSaved: isSaved,
       isTranslated: isTranslated,
       fileName: fileName,
+      whisperName: whisperName,
       myReactions: myReactions,
       reactionsOnly: reactionsOnly,
       showReactions: showReactions,
@@ -100,6 +102,7 @@ class MessageContextMenu extends StatefulWidget {
     this.isSaved = false,
     this.isTranslated = false,
     this.fileName,
+    this.whisperName,
     this.myReactions = const {},
     this.reactionsOnly = false,
     this.showReactions = true,
@@ -113,6 +116,9 @@ class MessageContextMenu extends StatefulWidget {
   final bool isSaved;
   final bool isTranslated;
   final String? fileName;
+
+  /// See [showMessageActionMenu]'s `whisperName`.
+  final String? whisperName;
   final Set<String> myReactions;
   final bool reactionsOnly;
   final bool showReactions;
@@ -196,6 +202,7 @@ class _MessageContextMenuState extends State<MessageContextMenu>
           isSaved: widget.isSaved,
           isTranslated: widget.isTranslated,
           hasFileName: !_onAlbum && widget.fileName != null,
+          whisperName: _onAlbum ? null : widget.whisperName,
         );
 
   /// Where a separator goes: ahead of the first destructive row, so the red
@@ -392,6 +399,7 @@ class _MessageContextMenuState extends State<MessageContextMenu>
       children.add(MenuRow.pointer(
         label: spec.label,
         icon: spec.icon,
+        iconBuilder: spec.iconBuilder,
         destructive: spec.destructive,
         height: MessageContextMenu.rowH,
         highlighted: i == _hi,

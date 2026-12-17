@@ -298,7 +298,9 @@ MessageCapabilities messageCapabilitiesFor({
         !isSystem &&
         !roomIsEphemeral &&
         !message.viewOnce &&
-        !vanishing,
+        !vanishing &&
+        // A whisper never leaves its list: the server refuses it too.
+        !message.isWhisper,
     canViewThread: message.isReply,
     // `isEditableText`, not a bare `type == text`: `url` is the same
     // grandfathered text-with-a-link content EDIT already treats as text
@@ -337,7 +339,12 @@ MessageCapabilities messageCapabilitiesFor({
     // top of a room is one of the better reasons the banner exists — "vote on
     // this" is exactly what a pin says — and the banner renders it through
     // `messagePreviewLine`, which gives the prompt.
-    canPin: !isPending && isSent && !isSystem && posting.canPin && !vanishing,
+    canPin: !isPending &&
+        isSent &&
+        !isSystem &&
+        posting.canPin &&
+        !vanishing &&
+        !message.isWhisper,
     // Same three gates as pinning, plus the room capability — which is what
     // keeps Saved Messages from offering to save into itself. See
     // `RoomCapabilities.canSaveMessages`.

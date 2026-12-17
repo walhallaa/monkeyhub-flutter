@@ -17,6 +17,7 @@ import 'package:monkeyhub/models/chat_user.dart';
 import 'package:monkeyhub/models/enums.dart';
 import 'package:monkeyhub/models/friend_request.dart';
 import 'package:monkeyhub/models/pending_upload.dart';
+import 'package:monkeyhub/models/whisper.dart';
 
 /// A message stuck on "sending" used to live only in memory, so restarting
 /// the app threw it away without a word. These pin the outbox: it reaches the
@@ -52,6 +53,9 @@ class _FakeApi extends Fake implements ChatApi {
   /// A server refusal every send gets, like `MESSAGE_TOO_LONG`.
   String? refuseWith;
 
+  /// The `whisperTo` of every attempt, in order, refused or not.
+  final List<List<String>?> whisperSends = [];
+
   /// `clientId` of every send that got through.
   final List<String?> delivered = [];
 
@@ -86,7 +90,9 @@ class _FakeApi extends Fake implements ChatApi {
     int? liveDurationMs,
     List<FormattingEntity> formatting = const [],
     ExpressionItem? expression,
+    List<String>? whisperTo,
   }) async {
+    whisperSends.add(whisperTo);
     if (offline) throw TimeoutException('MutationTimeout');
     final refusal = refuseWith;
     if (refusal != null) throw Exception(refusal);
@@ -332,6 +338,77 @@ void main() {
     expect(repo.takeSendLimit('r1'), 'MESSAGE_TOO_LONG');
     expect(repo.takeSendLimit('r1'), isNull);
     repo.discardPending(repo.messagesFor('r1').single.id);
+    await repo.detach();
+  });
+
+  test('a whisper keeps its list through the outbox and a restart', () async {
+    const me = 'outbox_whisper';
+    final api = _FakeApi();
+    final before = ChatRepository(api: api, cv: _FakeCv());
+    await before.attach(me);
+    await before.sendText('r1', 'psst', whisperTo: ['ayse', 'can']);
+    final pending = before.messagesFor('r1').single;
+    expect(pending.isWhisper, isTrue);
+    expect(pending.whisperTo, ['ayse', 'can']);
+    final onDisk = await settled(me, 1);
+    expect(onDisk.single['message']['whisperTo'], ['ayse', 'can']);
+    await before.detach();
+
+    final after = ChatRepository(api: api, cv: _FakeCv());
+    await after.attach(me);
+    final back = after.messagesFor('r1').single;
+    expect(back.whisperTo, ['ayse', 'can']);
+    api.offline = false;
+    await after.flushPending();
+    // The re-post named the same people, never the whole room.
+    expect(api.whisperSends.last, ['ayse', 'can']);
+    await settled(me, 0);
+    await after.detach();
+  });
+
+  test('a refused whisper stays failed, parsed, and is never re-posted',
+      () async {
+    const me = 'outbox_whisper_refused';
+    final api = _FakeApi()
+      ..offline = false
+      ..refuseWith = 'Uncaught Error: WHISPER_NOT_MEMBER:ali at handler';
+    final repo = ChatRepository(api: api, cv: _FakeCv());
+    await repo.attach(me);
+    await repo.sendText('r1', 'psst', whisperTo: ['ayse', 'ali']);
+    final bubble = repo.messagesFor('r1').single;
+    expect(bubble.status, MessageStatus.error);
+    final failure = repo.whisperFailureOf(bubble.id)!;
+    expect(failure.code, WhisperFailureCode.notMember);
+    expect(failure.userIds, ['ali']);
+    expect(failure.reduce(bubble.whisperTo!), ['ayse']);
+
+    // A reconnect must not retry it: same list, same refusal.
+    final attempts = api.whisperSends.length;
+    await repo.flushPending();
+    expect(api.whisperSends.length, attempts);
+
+    // "Send to Ayşe only": the same bubble goes again with the reduced list.
+    api.refuseWith = null;
+    expect(await repo.resendWhisper(bubble.id, ['ayse']), isTrue);
+    expect(api.whisperSends.last, ['ayse']);
+    expect(repo.whisperFailureOf(bubble.id), isNull);
+    await repo.detach();
+  });
+
+  test('re-sending a whisper to nobody discards it instead of going public',
+      () async {
+    const me = 'outbox_whisper_nobody';
+    final api = _FakeApi()
+      ..offline = false
+      ..refuseWith = 'WHISPER_NOT_MEMBER:ali';
+    final repo = ChatRepository(api: api, cv: _FakeCv());
+    await repo.attach(me);
+    await repo.sendText('r1', 'psst', whisperTo: ['ali']);
+    final id = repo.messagesFor('r1').single.id;
+    final attempts = api.whisperSends.length;
+    expect(await repo.resendWhisper(id, const []), isFalse);
+    expect(repo.messagesFor('r1'), isEmpty);
+    expect(api.whisperSends.length, attempts);
     await repo.detach();
   });
 }

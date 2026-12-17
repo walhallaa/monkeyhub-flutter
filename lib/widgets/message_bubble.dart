@@ -83,6 +83,8 @@ import 'vanish_scope.dart';
 import 'vanish_sealed.dart';
 import 'support_notice_line.dart';
 import 'vanish_stamp.dart';
+import 'whisper_bubble_header.dart';
+import '../theme/whisper_palette.dart';
 
 class MessageBubble extends StatelessWidget {
   const MessageBubble({
@@ -116,6 +118,9 @@ class MessageBubble extends StatelessWidget {
     this.showAvatarSlot = true,
     this.showAvatar = true,
     this.senderName,
+    this.showWhisperHeader = true,
+    this.whisperFixes = const [],
+    this.whisperSeen,
     this.onOpenViewOnce,
     this.onStopLiveShare,
     this.publishingLiveShare = false,
@@ -334,6 +339,17 @@ class MessageBubble extends StatelessWidget {
   /// first row of a run, and never for the current user or in a DM.
   final String? senderName;
 
+  /// A whisper's header (glyph + "Whisper to …") shows on the first of a run
+  /// of consecutive whispers from one sender to the same list, the way sender
+  /// names group. The tint stays on every bubble; the caller decides.
+  final bool showWhisperHeader;
+
+  /// One-tap repairs on a failed whisper ("Send to Ayşe only").
+  final List<WhisperFix> whisperFixes;
+
+  /// "Seen by {seen} of {of}" under my newest whisper, counted over its list.
+  final ({int seen, int of})? whisperSeen;
+
   /// The row of reactions to a whole album, under its stack: the flagged
   /// reactions its first message carries (see `MessageReaction.album`). Null
   /// when there are none, or nowhere to send a tap.
@@ -453,6 +469,7 @@ class MessageBubble extends StatelessWidget {
         quoteFitsInside(message);
     final Widget? insideQuote = quoteInside
         ? InlineReplyQuote(
+            whisper: message.isWhisper,
             preview: message.replyToPreview!,
             isMine: isMine,
             api: api,
@@ -525,9 +542,18 @@ class MessageBubble extends StatelessWidget {
     final liveName = resolvedName == kProfileNamePlaceholder ? null : resolvedName;
     final showInlineName =
         marker == ReplyMarker.full && (liveName?.isNotEmpty ?? false);
+    final footer = _whisperFooter(
+        context, theme, isMine, whisperFixes, whisperSeen);
     final Widget bubbleArea;
     if (marker == ReplyMarker.none) {
-      bubbleArea = keyed;
+      bubbleArea = footer.isEmpty
+          ? keyed
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment:
+                  isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              children: [keyed, ...footer],
+            );
     } else {
       bubbleArea = Column(
         mainAxisSize: MainAxisSize.min,
@@ -569,6 +595,7 @@ class MessageBubble extends StatelessWidget {
               left: (isMine ? 0 : tailGutter) + 4,
             ),
           keyed,
+          ...footer,
         ],
       );
     }
@@ -631,6 +658,53 @@ class MessageBubble extends StatelessWidget {
   }
 
   Widget _bubbleContent(BuildContext context, AppTheme theme, bool isMine,
+      {required bool ephemeral,
+      required BubbleStyle bubbleStyle,
+      ChatMetrics? metrics,
+      Widget? quote}) {
+    if (message.isWhisper && showWhisperHeader) {
+      final header = WhisperBubbleHeader(
+        message: message,
+        currentUserId: currentUserId,
+      );
+      if (quoteFitsInside(message)) {
+        // Inside the bubble, ahead of the quote.
+        quote = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            header,
+            if (quote != null) ...[const SizedBox(height: 5), quote],
+          ],
+        );
+      } else {
+        // Media and cards have no bubble to hold it: the header rides above.
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment:
+              isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 6, 3),
+              child: header,
+            ),
+            _bubbleBody(context, theme, isMine,
+                ephemeral: ephemeral,
+                bubbleStyle: bubbleStyle,
+                metrics: metrics,
+                quote: quote),
+          ],
+        );
+      }
+    }
+    return _bubbleBody(context, theme, isMine,
+        ephemeral: ephemeral,
+        bubbleStyle: bubbleStyle,
+        metrics: metrics,
+        quote: quote);
+  }
+
+  Widget _bubbleBody(BuildContext context, AppTheme theme, bool isMine,
       {required bool ephemeral,
       required BubbleStyle bubbleStyle,
       ChatMetrics? metrics,
@@ -703,6 +777,31 @@ bool quoteFitsInside(ChatMessage message) {
 @visibleForTesting
 const Key ephemeralSignatureKey = Key('ephemeral-signature');
 
+/// What sits under a whisper bubble: the one-tap repairs of a failed send,
+/// then "Seen by X of Y". Shared by [MessageBubble] and
+/// [EphemeralMessageBubble]; empty for every ordinary message.
+List<Widget> _whisperFooter(
+  BuildContext context,
+  AppTheme theme,
+  bool isMine,
+  List<WhisperFix> fixes,
+  ({int seen, int of})? seen,
+) {
+  if (fixes.isEmpty && seen == null) return const [];
+  return [
+    for (final f in fixes) WhisperFixRow(fix: f, isMine: isMine),
+    if (seen != null)
+      Padding(
+        padding: const EdgeInsets.only(top: 3, right: 6),
+        child: Text(
+          AppLocalizations.of(context).whisperSeenBy(seen.seen, seen.of),
+          style: theme.bodySoft
+              .copyWith(fontSize: 11.5, color: theme.whisper.ink),
+        ),
+      ),
+  ];
+}
+
 class EphemeralMessageBubble extends StatelessWidget {
   const EphemeralMessageBubble({
     super.key,
@@ -744,7 +843,19 @@ class EphemeralMessageBubble extends StatelessWidget {
     this.interactionActions = InteractionActions.none,
     this.exits,
     this.rowKey,
+    this.showWhisperHeader = true,
+    this.whisperFixes = const [],
+    this.whisperSeen,
   });
+
+  /// See [MessageBubble.showWhisperHeader].
+  final bool showWhisperHeader;
+
+  /// See [MessageBubble.whisperFixes].
+  final List<WhisperFix> whisperFixes;
+
+  /// See [MessageBubble.whisperSeen].
+  final ({int seen, int of})? whisperSeen;
 
   /// Where this bubble reports its own expiry, and what rasters it for the
   /// exit. Null (a lifted preview, a thread pane, a test) means the bubble
@@ -962,11 +1073,19 @@ class EphemeralMessageBubble extends StatelessWidget {
       );
     }
 
-    final inner = buildMessageContent(
+    // The whisper header: inside the bubble, ahead of the text, where the
+    // content has a bubble to hold it; above the media otherwise (see
+    // [MessageBubble._bubbleContent], same rule).
+    final whisperHeader = message.isWhisper && showWhisperHeader
+        ? WhisperBubbleHeader(message: message, currentUserId: currentUserId)
+        : null;
+    final headerInside = whisperHeader != null && quoteFitsInside(message);
+    var inner = buildMessageContent(
       context: context,
       theme: theme,
       message: message,
       isMine: isMine,
+      quote: headerInside ? whisperHeader : null,
       ephemeral: true,
       author: author,
       api: api,
@@ -990,6 +1109,20 @@ class EphemeralMessageBubble extends StatelessWidget {
       interaction: interaction,
       interactionActions: interactionActions,
     );
+    if (whisperHeader != null && !headerInside) {
+      inner = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment:
+            isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 0, 6, 3),
+            child: whisperHeader,
+          ),
+          inner,
+        ],
+      );
+    }
 
     // `inner` is built ONCE per clock tick, out here, and handed to the
     // animation by reference. `Element.updateChild` short-circuits on an
@@ -1113,9 +1246,18 @@ class EphemeralMessageBubble extends StatelessWidget {
     final liveName = resolvedName == kProfileNamePlaceholder ? null : resolvedName;
     final showInlineName =
         marker == ReplyMarker.full && (liveName?.isNotEmpty ?? false);
+    final footer = _whisperFooter(
+        context, theme, isMine, whisperFixes, whisperSeen);
     final Widget bubbleArea;
     if (marker == ReplyMarker.none) {
-      bubbleArea = keyed;
+      bubbleArea = footer.isEmpty
+          ? keyed
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment:
+                  isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              children: [keyed, ...footer],
+            );
     } else {
       bubbleArea = Column(
         mainAxisSize: MainAxisSize.min,
@@ -1158,6 +1300,7 @@ class EphemeralMessageBubble extends StatelessWidget {
               left: (isMine ? 0 : tailGutter) + 4,
             ),
           keyed,
+          ...footer,
         ],
       );
     }
@@ -1775,13 +1918,31 @@ Widget buildMessageContent({
   final vanishFill = (isMine && vanishScope != null && vanishScope.roomVanishOn)
       ? VanishPalette(theme).bubbleFill
       : null;
+  // A whisper: tinted takes the hush wash (yours deepened toward it), edge-only
+  // keeps the normal colour with a hush hairline. The header says it either way.
+  Color? whisperFill;
+  Color? whisperEdge;
+  if (message.isWhisper) {
+    final w = theme.whisper;
+    final tinted =
+        SettingsStore.instance.whisperBubbleStyle == WhisperBubbleStyle.tinted;
+    final base = speakerFill ??
+        vanishFill ??
+        authoredFill ??
+        theme.bubbleFill(isMine: isMine);
+    if (tinted) {
+      whisperFill = isMine ? w.mine(base) : Color.alphaBlend(w.wash, base);
+    }
+    if (!isMine || !tinted) whisperEdge = w.hairline;
+  }
   final deco = theme.bubbleDecoration(
     isMine: isMine,
     ephemeral: ephemeral,
     style: bubbleStyle,
     firstInRun: firstInRun,
     lastInRun: lastInRun,
-    fill: speakerFill ?? vanishFill,
+    whisperEdge: whisperEdge,
+    fill: whisperFill ?? speakerFill ?? vanishFill,
     // Only ever handed over alongside a fill, so a reader who asked for names
     // alone never gets a recoloured border out of it.
     edge: speakerFill == null

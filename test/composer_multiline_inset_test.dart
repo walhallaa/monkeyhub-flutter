@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:monkeyhub/widgets/timeline_list_view.dart';
 import 'package:monkeyhub/backend/chat_api.dart';
 import 'package:monkeyhub/backend/convex_client.dart';
@@ -89,7 +90,9 @@ class _OfflineApi extends Fake implements ChatApi {
       DateTime? upTo}) async {}
   @override
   Future<void> setTyping(
-      {required String roomId, required String userId}) async {}
+      {required String roomId,
+      required String userId,
+      List<String>? whisperTo}) async {}
 }
 
 final _t0 = DateTime(2026, 3, 1, 12, 0);
@@ -123,6 +126,9 @@ void main() {
   late ChatRepository repo;
 
   setUp(() async {
+    // The room restores its saved whisper mode from SharedPreferences, which
+    // has no platform side under the test binding.
+    SharedPreferences.setMockInitialValues({});
     cv = _FakeCv();
     repo = ChatRepository(api: _OfflineApi(), cv: cv);
     await repo.attach('me');

@@ -17271,4 +17271,214 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get fileViewerMdToolRedo => '重做';
+
+  @override
+  String get sendOptionSchedule => '定时发送…';
+
+  @override
+  String get whisperAction => '悄悄话…';
+
+  @override
+  String whisperTo(String names) {
+    return '悄悄告诉 $names';
+  }
+
+  @override
+  String get whisperPickerTitle => '悄悄告诉';
+
+  @override
+  String get whisperEveryoneBut => '除了…之外的所有人';
+
+  @override
+  String get whisperWontSee => '看不到';
+
+  @override
+  String get whisperRecent => '最近';
+
+  @override
+  String get whisperSearchHint => '搜索联系人';
+
+  @override
+  String whisperSummarySee(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names 可以看到。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String whisperSummaryWont(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names 看不到。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get whisperSummaryNone => '选择谁可以看到。';
+
+  @override
+  String get whisperSummaryEveryone => '这就是所有人了。改为普通发送吗？';
+
+  @override
+  String get whisperSendEveryone => '发送给所有人';
+
+  @override
+  String whisperButton(int count) {
+    return '悄悄告诉 $count 人';
+  }
+
+  @override
+  String whisperLaneTitle(String names) {
+    return '正在悄悄告诉 $names';
+  }
+
+  @override
+  String get whisperLaneHint => '只有他们能看到这些消息';
+
+  @override
+  String get whisperFirstUse => '这里的其他人看不到。对方仍可以截屏。';
+
+  @override
+  String get whisperGotIt => '知道了';
+
+  @override
+  String whisperBubbleHeaderTheirs(String names) {
+    return '悄悄告诉你和 $names';
+  }
+
+  @override
+  String get whisperBubbleHeaderYou => '悄悄告诉你';
+
+  @override
+  String get whisperNeedsUpdate => '需要最新版应用';
+
+  @override
+  String whisperTyping(String name) {
+    return '$name 正在悄悄说…';
+  }
+
+  @override
+  String whisperLeft(String name) {
+    return '$name 已不在群里';
+  }
+
+  @override
+  String whisperNeedsUpdateName(String name) {
+    return '$name 需要最新版应用';
+  }
+
+  @override
+  String whisperBlockedName(String name) {
+    return '无法向 $name 发送悄悄话';
+  }
+
+  @override
+  String whisperSendWithout(String name) {
+    return '不发给 $name';
+  }
+
+  @override
+  String whisperSendOnly(String names) {
+    return '只发给 $names';
+  }
+
+  @override
+  String get whisperOff => '此群已关闭悄悄话';
+
+  @override
+  String get whisperSetting => '允许悄悄话';
+
+  @override
+  String get whisperSettingFooter => '成员可以发送只有所选的人能看到的消息。';
+
+  @override
+  String get whisperSettingsTitle => '悄悄话';
+
+  @override
+  String get whisperSettingsIconHeader => '图标';
+
+  @override
+  String get whisperSettingsBubbleHeader => '气泡样式';
+
+  @override
+  String get whisperGlyphBubbles => '倚靠的气泡';
+
+  @override
+  String get whisperGlyphEar => '耳朵';
+
+  @override
+  String get whisperGlyphHush => '嘘';
+
+  @override
+  String get whisperStyleTinted => '着色';
+
+  @override
+  String get whisperStyleEdge => '仅边框';
+
+  @override
+  String get whisperSettingsFooter => '这只会改变悄悄话在此设备上的外观，不会影响发送的内容。';
+
+  @override
+  String get whisperPreviewText => '先别告诉阿里';
+
+  @override
+  String get whisperSettingsKw => '悄悄话, 秘密, 私密, 隐藏';
+
+  @override
+  String get whisperPickerEmpty => '这里暂时没有可以悄悄告诉的人';
+
+  @override
+  String get whisperPickerError => '无法加载联系人，请重试。';
+
+  @override
+  String get whisperChangeSemantic => '更改谁可以看到';
+
+  @override
+  String whisperNamesTwo(String first, String second) {
+    return '$first和$second';
+  }
+
+  @override
+  String whisperNamesThree(String first, String second, String third) {
+    return '$first、$second和$third';
+  }
+
+  @override
+  String whisperNamesMore(int count, String first, String second) {
+    return '$first、$second等$count人';
+  }
+
+  @override
+  String get whisperPickerCapped => '仅列出前 200 人。可搜索缩小范围。';
+
+  @override
+  String whisperSeenBy(int seen, int total) {
+    return '$total 人中 $seen 人已读';
+  }
+
+  @override
+  String whisperNamesOneMore(int count, String first) {
+    return '$first和另外$count人';
+  }
+
+  @override
+  String whisperPeopleCount(int count) {
+    return '$count人';
+  }
+
+  @override
+  String whisperBubbleHeaderTheirsCount(int count) {
+    return '发给你和另外$count人的悄悄话';
+  }
+
+  @override
+  String get whisperEveryoneLeft => '你悄悄说话的所有人都已离开';
+
+  @override
+  String get whisperProfileAction => '悄悄话';
 }
