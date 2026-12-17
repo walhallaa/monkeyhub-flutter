@@ -2,6 +2,7 @@ import { mutation, query } from "./functions";
 import { v } from "convex/values";
 import { sanitizeViewOnce } from "./messages";
 import { readerFor, shapeForReader } from "./e2eeRead";
+import { canSeeMessage } from "./whisperCore";
 
 /**
  * Per-reader message bookmarks — "SAVE" in the bubble menu, "Saved messages" in
@@ -38,7 +39,9 @@ export const save = mutation({
   },
   handler: async (ctx, { messageId, userId }) => {
     const msg = await ctx.db.get(messageId);
-    if (!msg) throw new Error("MESSAGE_NOT_FOUND");
+    // Saving your own copy of a whisper you are on is fine (D7); one you are not
+    // on does not exist for you.
+    if (!msg || !canSeeMessage(userId, msg)) throw new Error("MESSAGE_NOT_FOUND");
 
     // Membership, not authorship: you save things other people said far more
     // often than your own. What it rules out is a non-member minting rows
@@ -169,7 +172,10 @@ export const listForRoom = query({
         // Defensive. `removeMessageAndFanout` drops the bookmark with the
         // message, so a dangling row means that path was bypassed — return
         // nothing rather than a row the client can neither render nor clear.
-        if (!msg) return null;
+        // A bookmark row outlives nothing it should: a whisper the caller can
+        // no longer see (they left and were readded without being on the list)
+        // is not returned.
+        if (!msg || !canSeeMessage(userId, msg)) return null;
         // Mandatory, not optional, for the reason `pins:listForRoom` states:
         // without it this becomes a read path that hands out a view-once
         // mediaStorageId. A burned view-once message keeps its row and its

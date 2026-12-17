@@ -24,6 +24,7 @@ import { consume } from "./rateLimit";
 import { assertRoomAllows } from "./roomPolicy";
 import { callerSessionId } from "./sessionCore";
 import { vanishUntilFor } from "./vanishCore";
+import { canSeeMessage } from "./whisperCore";
 
 /**
  * The encrypted send path (docs/design/e2ee.html 8.5, 9; phase 1).
@@ -368,6 +369,8 @@ export const editEncrypted = mutation({
 async function ciphertextFor(ctx: any, messageId: Id<"messages">, userId: Id<"users">) {
   const m = await ctx.db.get(messageId);
   if (!m || m.e2ee !== 1 || !m.ct || !m.mlsGroupId || m.epoch === undefined) return null;
+  // Not reachable in v1 (whispers are refused in encrypted rooms), gated anyway.
+  if (!canSeeMessage(userId, m)) return null;
   const member = await ctx.db
     .query("roomMembers")
     .withIndex("by_room_user", (q: any) => q.eq("roomId", m.roomId).eq("userId", userId))

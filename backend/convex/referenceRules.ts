@@ -147,6 +147,7 @@ export const REFERENCE_RULES: Record<string, ReferenceRule> = {
   "messageInteractions.choices[].respondents[].userId": { rule: "softRef", why: "Denormalized tally derived from interactionResponses; `recount` rebuilds it on the next write.", today: "dead ids stay in the tally until somebody next writes to the poll (accepted in the user plan)" },
   "messageInteractions.closedBy": { rule: "history", why: "Who closed the poll; attribution only." },
   "messageInteractions.createdBy": { rule: "cascade", via: "by_message", why: "The poll body is the author's message, which the user plan deletes (removeMessageBounded takes the poll body with it)." },
+  "messageInteractions.whisperTo[]": { rule: "softRef", why: "Copy of the poll message's whisper list (it goes with the message); a dead id is harmless." },
   "messageInteractions.messageId": { rule: "cascade", index: "by_message", why: "The body of the poll message." },
   "messageInteractions.roomId": { rule: "cascade", index: "by_room_time", why: "Room teardown." },
 
@@ -194,6 +195,7 @@ export const REFERENCE_RULES: Record<string, ReferenceRule> = {
   "messages.stickerId": { rule: "softRef", why: "Stickers are tombstoned, never hard-deleted, so a sent sticker resolves to 'unavailable'." },
   "messages.stickerStorageId": { rule: "file", fileHold: "ref", why: "Owner: the sticker row (borrowed copy).", today: "verified: a sent personal sticker holds a shared file ref, so deleting the sticker (soft) keeps the art alive for messages already sent; deleting the OWNER'S ACCOUNT force-deletes the file anyway, leaving the id dangling (accepted on privacy grounds, Phase 0 item 7). Official pack art is permanent and never ref'd" },
   "messages.userId": { rule: "cascade", index: "by_user", why: "User plan, `messages` step." },
+  "messages.whisperTo[]": { rule: "softRef", why: "The people a whisper was sent to, fixed at send. A deleted id is harmless (nobody signs in as it); the message goes with its room or author. Account merge repoints it." },
 
   // ── moments ───────────────────────────────────────────────────────────────
   "momentCommentReactions.commentId": { rule: "cascade", index: "by_comment", why: "deleteCommentCore, or the `comment` job." },
@@ -262,6 +264,8 @@ export const REFERENCE_RULES: Record<string, ReferenceRule> = {
   "receiptMoves.userId": { rule: "cascade", index: "by_user", why: "A deleted account's receipt history goes with it." },
   "roomUserState.roomId": { rule: "cascade", index: "by_room_user", why: "Room teardown (generic step); a member's private cursor in a deleted room means nothing." },
   "roomUserState.userId": { rule: "cascade", index: "by_user_archived", why: "A deleted account's per-room state goes with it (generic step; removeMembership and the memberships step delete the row at leave time)." },
+  "roomUserState.whisperLast.messageId": { rule: "softRef", why: "The newest whisper this member can see, for the chat-list preview; a deleted whisper recomputes it (messages.recomputeWhisperLast) and a dangling id is only ever read as a preview line." },
+  "roomUserState.whisperLast.senderId": { rule: "softRef", why: "Who sent that whisper, for the preview's sender name; the profile lookup tolerates a gone user." },
   "roomUserState.dmPeerId": { rule: "softRef", why: "A DM's other member, kept so the chat list needs no member scan. The DM is torn down with either account; a stale id is only read as 'the other person' and the profile lookup tolerates a gone user." },
   "roomReceipts.roomId": { rule: "cascade", index: "by_room_user", why: "Room teardown (generic step); the public cursors of a deleted room mean nothing." },
   "roomReceipts.userId": { rule: "cascade", index: "by_user", why: "A deleted account's cursors go with it (generic step; removeMembership and the memberships step delete the row at leave time)." },
@@ -301,6 +305,7 @@ export const REFERENCE_RULES: Record<string, ReferenceRule> = {
   "scheduledMessages.replyToId": { rule: "softRef", why: "Parent may vanish before sending; the send goes out as a plain message.", today: "verified: a reply to a deleted parent goes out as a plain message (no replyToId, no preview); the sender is not told the tether was lost (accepted)" },
   "scheduledMessages.roomId": { rule: "cascade", index: "by_room_user_due", why: "purgeScheduledForRoom (also on leave, via purgeScheduledForRoomUser)." },
   "scheduledMessages.userId": { rule: "cascade", index: "by_user", why: "purgeScheduledForUser (cancels the job, releases the photo)." },
+  "scheduledMessages.whisperTo[]": { rule: "softRef", why: "A scheduled whisper's list; re-validated by the whisper guard at release, so a member who left or a dead id fails the release like any other refused send." },
   "sessions.userId": { rule: "cascade", index: "by_user", why: "A session for a deleted account must not outlive it.", today: "revoked at purge and deleted later by gcRevokedSessions (800 a day), so rows keep a dead id until then, by design" },
   "mergeOffers.userId": { rule: "cascade", index: "by_user", why: "A pending merge offer is the account's own; it dies with it." },
   "mergeOffers.otherUserId": { rule: "ephemeral", why: "Lives OFFER_TTL_MS (10 minutes) and is deleted by its expiry job; confirm re-checks the other account is live." },
@@ -323,6 +328,7 @@ export const REFERENCE_RULES: Record<string, ReferenceRule> = {
   "userRoomCounts.userId": { rule: "cascade", index: "by_user", why: "The per-user room counter (roomCounts.ts) dies with the account; generic step, after memberships." },
 
   // ── typing, uploads, users ────────────────────────────────────────────────
+  "typingIndicators.whisperTo[]": { rule: "softRef", why: "Who may see a whispering indicator; the row lives seconds (TTL sweep), so a dead id has a bounded life." },
   "typingIndicators.roomId": { rule: "cascade", index: "by_room_user", why: "Room teardown (should also go when the user leaves the room)." },
   "typingIndicators.userId": { rule: "cascade", index: "by_user", why: "Account deletion." },
   "fileRefs.storageId": { rule: "file", fileHold: "ledger", index: "by_file_holder", why: "Owner: the ref row IS one use of the file; deleted with its holder (releaseFile), dead ones by repairRefs." },

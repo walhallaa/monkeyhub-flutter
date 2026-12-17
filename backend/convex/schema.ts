@@ -251,6 +251,10 @@ export default defineSchema({
     // `Settings.Global.DEVICE_NAME` etc. at login. Optional — clients
     // fall back to a friendly platform name when missing.
     deviceName: v.optional(v.string()),
+    // Whispers: this build can draw a whisper and answer inside it. Set once by
+    // `whispers:markDeviceReady`; a person is whisper-ready when every counted
+    // device is (see `whisperCore.readinessOf`).
+    whisperReady: v.optional(v.boolean()),
     // The language this device's app SETTLED on — not the device language and
     // not the user's override, but the one Flutter resolved from both against
     // `AppLocalizations.supportedLocales`. A BCP-47-ish tag: "tr", "pt-BR".
@@ -432,6 +436,10 @@ export default defineSchema({
     e2ee: v.optional(v.literal(1)),
     // When the room turned encrypted, for the transcript's "encryption on" line.
     e2eeAt: v.optional(v.number()),
+    // Whispers (docs/design/whispers.html D8): messages only some members see.
+    // Unset = on for private groups, off for public (Discover) rooms. Always
+    // read through `whisperCore.whispersAllowedFor`.
+    whispers: v.optional(v.union(v.literal("on"), v.literal("off"))),
   })
     .index("by_name", ["name"])
     .index("by_last_activity", ["lastMessageTime"])
@@ -583,6 +591,18 @@ export default defineSchema({
     // A DM's other member, so the chat list needs no member scan.
     dmPeerId: v.optional(v.id("users")),
     vanishShareReads: v.optional(v.boolean()),
+    // Whispers: this member's own unread whispers and the newest one they can
+    // see (the per-viewer half of the room's unread and preview; the room doc
+    // never holds a whisper). `text` is the same short preview as `rooms.lastMessage`.
+    whisperUnread: v.optional(v.number()),
+    whisperLast: v.optional(
+      v.object({
+        messageId: v.id("messages"),
+        text: v.string(),
+        at: v.number(),
+        senderId: v.id("users"),
+      }),
+    ),
   })
     .index("by_user_archived", ["userId", "archived"])
     .index("by_room_user", ["roomId", "userId"]),
@@ -1320,6 +1340,13 @@ export default defineSchema({
     // the message may die sooner once everyone it was sent to has seen it.
     // Never set together with `expiresAt`. See vanish.ts.
     vanishUntil: v.optional(v.number()),
+    // Whispers (docs/design/whispers.html): the people besides the author who
+    // may see this message. Sorted, 1 to 32 ids, never patched after insert.
+    // A whisper has NO `seq` (so room-wide unread never counts it), no
+    // `galleryBucket` and no `hasLink` (so no tab or count holds it), and never
+    // moves `rooms.lastMessage*`. Every reader goes through
+    // `whisperCore.canSeeMessage`; `whisperGate.test.ts` pins that.
+    whisperTo: v.optional(v.array(v.id("users"))),
     // Reply support. `replyToId` points at the parent message; `replyToPreview`
     // is a denormalized snapshot of that parent taken at send time so the
     // inline tether keeps rendering even after the parent is deleted/expired
@@ -1705,6 +1732,8 @@ export default defineSchema({
     replyToId: v.optional(v.id("messages")),
     mentionedUserIds: v.optional(v.array(v.id("users"))),
     mentionsEveryone: v.optional(v.boolean()),
+    // A scheduled whisper keeps its list and hands it to `sendCore` on release.
+    whisperTo: v.optional(v.array(v.id("users"))),
     formatting: v.optional(
       v.array(
         v.object({
@@ -2112,6 +2141,9 @@ export default defineSchema({
   // stored tally is a pure function of the rows it summarises, exactly like
   // `galleryBucket` is a pure function of the message it describes.
   messageInteractions: defineTable({
+    // Whispers: copied from the message when it is one, so the room-wide
+    // interaction readers can gate on the row in hand (no extra message read).
+    whisperTo: v.optional(v.array(v.id("users"))),
     // The message this is the body of. One row per message, always — a
     // `poll`-typed message with no row here renders as a bare prompt with no
     // choices, which is why `interactions:create` writes both in one
@@ -2850,6 +2882,9 @@ export default defineSchema({
     // Separate from `updatedAt` because `clearTyping` zeroes that to hide the
     // indicator, and a zeroed timestamp would wave the next write through.
     writtenAt: v.optional(v.number()),
+    // Whispers: set while the user types in whisper mode; the typing queries
+    // return such a row only to the people on this list.
+    whisperTo: v.optional(v.array(v.id("users"))),
     // Name and face resolve from `profiles` by `userId` (the denormalized
     // `userName` / `avatarStorageId` / `avatarVisibility` copies are gone).
   })

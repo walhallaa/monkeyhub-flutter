@@ -4,6 +4,7 @@ import { sanitizeViewOnce } from "./messages";
 import { readerFor, shapeForReader } from "./e2eeRead";
 import { assertRoomAllowsById } from "./roomPolicy";
 import { canReadRoom } from "./roomAccess";
+import { ERR_WHISPER_NO_PIN, canSeeMessage, isWhisper } from "./whisperCore";
 
 /**
  * Ceiling on pins per room.
@@ -22,7 +23,9 @@ export const pin = mutation({
   },
   handler: async (ctx, { messageId, userId }) => {
     const msg = await ctx.db.get(messageId);
-    if (!msg) throw new Error("MESSAGE_NOT_FOUND");
+    if (!msg || !canSeeMessage(userId, msg)) throw new Error("MESSAGE_NOT_FOUND");
+    // A pin is a banner over the whole room (D7): a whisper never is one.
+    if (isWhisper(msg)) throw new Error(ERR_WHISPER_NO_PIN);
 
     // Any member may pin, mirroring `rooms:updateRoom` ("any member can
     // update"). Owner-only would be unusable: `roomMembers.role` is fixed at
@@ -83,7 +86,7 @@ export const unpin = mutation({
     // dropped its pin. Silent rather than a throw: the banner is one
     // subscription frame behind at all times, so a tap on a pin that expired
     // mid-gesture is ordinary, not an error.
-    if (!msg) return;
+    if (!msg || !canSeeMessage(userId, msg)) return;
 
     // `reactions:removeReaction` needs no membership check because it can only
     // ever remove the caller's own row. This removes shared room state, so a
@@ -150,7 +153,7 @@ export const listForRoom = query({
         // Defensive. `removeMessageAndFanout` drops the pin with the message,
         // so a dangling row means that path was bypassed — return nothing
         // rather than a pin the client can neither render nor clear.
-        if (!msg) return null;
+        if (!msg || !canSeeMessage(viewerUserId, msg)) return null;
         // Mandatory, not optional. Without it this becomes the one read path
         // that hands out a view-once mediaStorageId.
         const safe = await shapeForReader(

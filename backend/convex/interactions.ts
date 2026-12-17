@@ -1,6 +1,7 @@
 import { mutation, query } from "./functions";
 import { v } from "convex/values";
 import { sendCore, throttleSend } from "./messages";
+import { canSeeMessage } from "./whisperCore";
 import { isAdminRole, roleOf } from "./roomAdmin";
 import { assertRoomAllowsById } from "./roomPolicy";
 import { canReadRoom } from "./roomAccess";
@@ -127,9 +128,15 @@ function text(raw: unknown, max: number, required: boolean): string {
  * wasn't there" branch, unlike `updateLiveLocation` where a finished share is
  * an expected answer.
  */
-async function resolve(ctx: any, messageId: any) {
+/** [canSeeMessage] for an interaction body, which carries its message's list and author. */
+function interactionVisibleTo(viewer: any, row: any): boolean {
+  return canSeeMessage(viewer, { userId: row.createdBy, whisperTo: row.whisperTo });
+}
+
+async function resolve(ctx: any, messageId: any, viewer: any) {
   const msg = await ctx.db.get(messageId);
-  if (!msg) throw new Error(ERR_NOT_FOUND);
+  // A whisper's poll is its list's alone: anyone else gets "not found".
+  if (!msg || !canSeeMessage(viewer, msg)) throw new Error(ERR_NOT_FOUND);
   const interaction = await ctx.db
     .query("messageInteractions")
     .withIndex("by_message", (q: any) => q.eq("messageId", messageId))
@@ -327,6 +334,8 @@ export const create = mutation({
     replyToId: v.optional(v.id("messages")),
     senderName: v.optional(v.string()),
     clientId: v.optional(v.string()),
+    // Whisper mode: only these people see the poll, checklist or event.
+    whisperTo: v.optional(v.array(v.id("users"))),
   },
   handler: async (ctx, args) => {
     const {
@@ -348,6 +357,7 @@ export const create = mutation({
       replyToId,
       senderName,
       clientId,
+      whisperTo,
     } = args;
 
     await throttleSend(ctx, userId, 1);
@@ -454,6 +464,7 @@ export const create = mutation({
       senderName,
       replyToId,
       clientId,
+      whisperTo,
     });
 
     // The retry case — see the header. `sendCore` handed back a message that
@@ -463,6 +474,8 @@ export const create = mutation({
       .withIndex("by_message", (q: any) => q.eq("messageId", messageId))
       .first();
     if (existing) return messageId;
+    // The poll is a whisper too when its message is: keep the list on the body.
+    const whisperRow = whisperTo !== undefined ? ((await ctx.db.get(messageId)) as any)?.whisperTo : undefined;
 
     await ctx.db.insert("messageInteractions", {
       messageId,
@@ -471,6 +484,7 @@ export const create = mutation({
       roomId,
       kind,
       createdBy: userId,
+      ...(whisperRow ? { whisperTo: whisperRow } : {}),
       createdAt: Date.now(),
       choices,
       respondentCount: 0,
@@ -509,7 +523,7 @@ export const respond = mutation({
     choiceId: v.string(),
   },
   handler: async (ctx, { messageId, userId, choiceId }) => {
-    const { msg, interaction } = await resolve(ctx, messageId);
+    const { msg, interaction } = await resolve(ctx, messageId, userId);
     await assertMember(ctx, msg.roomId, userId);
     // Answering is visible to the room, so the posting policy decides whether
     // members may do it here. Retracting stays open. See `roomPolicy.ts`.
@@ -621,7 +635,7 @@ export const retract = mutation({
     userId: v.id("users"),
   },
   handler: async (ctx, { messageId, userId }) => {
-    const { msg, interaction } = await resolve(ctx, messageId);
+    const { msg, interaction } = await resolve(ctx, messageId, userId);
     await assertMember(ctx, msg.roomId, userId);
     if (interaction.closedAt !== undefined) throw new Error(ERR_CLOSED);
     // Same rule as the toggle path, and stated here as well rather than left
@@ -669,7 +683,7 @@ export const addItem = mutation({
     label: v.string(),
   },
   handler: async (ctx, { messageId, userId, label }) => {
-    const { msg, interaction } = await resolve(ctx, messageId);
+    const { msg, interaction } = await resolve(ctx, messageId, userId);
     await assertMember(ctx, msg.roomId, userId);
     // Adding an item is writing words into the room. See `respond`.
     await assertRoomAllowsById(ctx, msg.roomId, userId, {
@@ -720,7 +734,7 @@ export const removeItem = mutation({
     choiceId: v.string(),
   },
   handler: async (ctx, { messageId, userId, choiceId }) => {
-    const { msg, interaction } = await resolve(ctx, messageId);
+    const { msg, interaction } = await resolve(ctx, messageId, userId);
     await assertMember(ctx, msg.roomId, userId);
     if (interaction.kind !== "checklist") throw new Error(ERR_NOT_ALLOWED);
     if (interaction.closedAt !== undefined) throw new Error(ERR_CLOSED);
@@ -769,7 +783,7 @@ export const close = mutation({
     userId: v.id("users"),
   },
   handler: async (ctx, { messageId, userId }) => {
-    const { msg, interaction } = await resolve(ctx, messageId);
+    const { msg, interaction } = await resolve(ctx, messageId, userId);
     await assertMember(ctx, msg.roomId, userId);
     if (interaction.closedAt !== undefined) return { ok: true };
     if (!(await mayAdminister(ctx, interaction, msg.roomId, userId))) {
@@ -829,6 +843,7 @@ export const listForRoom = query({
       .order("desc")
       .take(ROOM_STATE_LIMIT);
     if (rows.length === 0) return [];
+    const visible = rows.filter((r) => interactionVisibleTo(viewerUserId, r));
 
     // This reader's answers across the whole room, in one range read. Bucketed
     // by message below rather than queried per interaction, which would be one
@@ -849,7 +864,7 @@ export const listForRoom = query({
       else mineByMessage.set(key, [r.choiceId]);
     }
 
-    return rows.map((row) => {
+    return visible.map((row) => {
       const answers = mineByMessage.get(row.messageId.toString()) ?? [];
       return {
         ...sanitizeInteraction(row, answers.length > 0),
@@ -886,7 +901,7 @@ export const stateForMessages = query({
         .query("messageInteractions")
         .withIndex("by_message", (q) => q.eq("messageId", messageId))
         .first();
-      if (!row) continue;
+      if (!row || !interactionVisibleTo(viewerUserId, row)) continue;
       // Membership is checked per row rather than once, because the caller
       // names messages rather than a room and a batch could legitimately span
       // two. A message the caller is not entitled to is skipped, not refused:
@@ -939,7 +954,7 @@ export const respondents = query({
   },
   handler: async (ctx, { messageId, viewerUserId }) => {
     const msg = await ctx.db.get(messageId);
-    if (!msg) throw new Error(ERR_NOT_FOUND);
+    if (!msg || !canSeeMessage(viewerUserId, msg)) throw new Error(ERR_NOT_FOUND);
     const interaction = await ctx.db
       .query("messageInteractions")
       .withIndex("by_message", (q) => q.eq("messageId", messageId))

@@ -3,6 +3,7 @@ import { internalMutation } from "./dbHooks";
 import { mutation, query } from "./functions";
 import { v } from "convex/values";
 import { canReadRoom } from "./roomAccess";
+import { canSeeMessage } from "./whisperCore";
 import { consume } from "./rateLimit";
 import { LIMITED_UPLOAD_URLS_PER_HOUR, capFor, trustOf } from "./trust";
 import { internal } from "./_generated/api";
@@ -370,6 +371,8 @@ export const getFileUrl = query({
     if (owners.length > 0) {
       let readable = false;
       for (const m of owners) {
+        // A whisper's picture opens for its author and list only.
+        if (!canSeeMessage(userId, m)) continue;
         if (await canReadRoom(ctx, m.roomId, userId)) {
           readable = true;
           break;

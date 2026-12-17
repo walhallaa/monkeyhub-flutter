@@ -85,6 +85,7 @@ describe("typing indicators carry their deadline", () => {
     expect(rich).toEqual({
       rooms: { [roomId]: ["zeynep"] },
       until: { [roomId]: NOW - 2000 + 8000 },
+      whisperRooms: [],
     });
   });
 });

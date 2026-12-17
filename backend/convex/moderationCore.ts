@@ -1,5 +1,6 @@
 import { internal } from "./_generated/api";
 import { E2EE_NO_CONTENT } from "./e2eeRead";
+import { canSeeMessage } from "./whisperCore";
 import { attachShared } from "./fileShare";
 import {
   ERR_SYSTEM_ACCOUNT,
@@ -226,6 +227,10 @@ async function collectEvidence(
     rows.unshift(anchor);
   }
   rows.reverse();
+  // Only what the reporter could see (whispers they are not on are left out).
+  for (let i = rows.length - 1; i >= 0; i--) {
+    if (!canSeeMessage(reporterId, rows[i])) rows.splice(i, 1);
+  }
 
   const names = new Map<string, string>();
   const lines: string[] = [];
@@ -545,6 +550,9 @@ export async function fileContentReport(
   } else if (targetType === "message") {
     const id = db.normalizeId("messages", targetId);
     message = id ? await db.get(id) : null;
+    // Gated as the reporter: a whisper they are not on is, to them, a message
+    // that does not exist, so a report can never be a way to read one.
+    if (message && !canSeeMessage(reporterId, message)) message = null;
     if (message) {
       reportedUserId = message.userId;
       room = await db.get(message.roomId);

@@ -3,6 +3,7 @@ import { internal } from "./_generated/api";
 import { mutation, query } from "./functions";
 import { v } from "convex/values";
 import { isTombstoned } from "./deletionCore";
+import { canSeeMessage } from "./whisperCore";
 
 /**
  * The in-room `@` badge: every message that named the reader and that they
@@ -131,6 +132,8 @@ export const pendingForRoom = query({
       if (items.length >= MENTION_STACK_CAP) break;
       const msg: any = await ctx.db.get(r.messageId);
       if (!msg || isTombstoned(msg)) continue;
+      // A mention inside a whisper is the list's alone.
+      if (!canSeeMessage(userId, msg)) continue;
       if (typeof msg.expiresAt === "number" && msg.expiresAt <= now) continue;
       const named =
         msg.mentionsEveryone === true ||

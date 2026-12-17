@@ -46,6 +46,7 @@ import { grantRoomAccess, revokeRoomAccess } from "./roomAccess";
 import { removeUserFromRoomGroupCall } from "./groupCalls";
 import { purgeScheduledForRoomUser } from "./scheduledMessages";
 import { isTombstoned } from "./deletionCore";
+import { whispersAllowedFor } from "./whisperCore";
 import { isVanishRoom, vanishAfterLeave } from "./vanishCore";
 import {
   MAX_ROOMS_PER_USER,
@@ -727,6 +728,7 @@ export const myPermissions = query({
       canSuggestChanges: group && !admin,
       canInvite: group && (admin || membersMayInvite(room)),
       membersCanInvite: membersMayInvite(room),
+      whispersAllowed: whispersAllowedFor(room),
       linkJoinPolicy: linkJoinPolicyOf(room),
     };
   },

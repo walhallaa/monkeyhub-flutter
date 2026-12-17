@@ -13,7 +13,7 @@ import { assertNoSystemAccount, assertNotSystemRoom } from "./systemAccount";
 import { assertCleanName, assertCleanText } from "./contentFilter";
 import { lensFor, levelOf, seenVisibilityOf } from "./visibility";
 import { roomUnread } from "./unread";
-import { muteRoster, stateOf } from "./roomState";
+import { muteRoster, muteRosterFor, stateOf } from "./roomState";
 import { MUTE_ALWAYS, resolveMute } from "./mute";
 import { attachFile, claimUpload, releaseFile } from "./files";
 import { wipeRoomCompletely } from "./roomCleanup";
@@ -32,6 +32,7 @@ import {
   assertNotRemoved,
 } from "./roomAdmin";
 import { grantRoomAccess } from "./roomAccess";
+import { whispersAllowedFor } from "./whisperCore";
 import { personFor } from "./profileView";
 import {
   assertNotLocked,
@@ -528,8 +529,22 @@ export const listUserRooms = query({
             ).map((mem) => mem.userId.toString());
           }
         }
+        // Whispers: the viewer's own newest whisper replaces the room's preview
+        // when it is later, so their row shows it and moves by its time. Nobody
+        // else's row changes (the room doc never holds a whisper).
+        const wl = s.whisperLast;
+        const whisperNewer = wl !== undefined && wl.at > (room.lastMessageTime ?? 0);
         entries.push({
           ...listCard(room),
+          ...(whisperNewer
+            ? {
+                lastMessage: wl.text,
+                lastMessageTime: wl.at,
+                lastMessageSenderId: wl.senderId,
+                lastMessageWhisper: true,
+              }
+            : {}),
+          whispersAllowed: whispersAllowedFor(room),
           participantIds,
           lastReadAt: s.readAt ?? null,
           unreadCount: unread.count,
@@ -552,6 +567,27 @@ export const listUserRooms = query({
  * archived half of the index. Not called by the app yet: it is the server half
  * of the archived-chats split (handbook C4), kept for that app change.
  */
+/**
+ * Group settings: whether members may whisper (messages only some members see).
+ * Admin-only, like every other group-settings edit. Refused where whispers can
+ * never exist (DMs, encrypted and system rooms) with WHISPER_NOT_ALLOWED.
+ */
+export const setWhispersAllowed = mutation({
+  args: { roomId: v.id("rooms"), userId: v.id("users"), allowed: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { roomId, userId, allowed }) => {
+    const room = await ctx.db.get(roomId);
+    if (!room || isTombstoned(room)) throw new Error("ROOM_NOT_FOUND");
+    await assertNotSystemRoom(ctx, roomId);
+    if (!isGroupRoom(room)) throw new Error("WHISPER_NOT_ALLOWED");
+    await assertAdmin(ctx, roomId, userId);
+    if (room.e2ee === 1) throw new Error("WHISPER_NOT_ALLOWED");
+    const next = allowed ? "on" : "off";
+    if (room.whispers !== next) await ctx.db.patch(roomId, { whispers: next });
+    return null;
+  },
+});
+
 export const archivedCount = query({
   args: { userId: v.id("users") },
   returns: v.number(),
@@ -799,10 +835,15 @@ export const getMemberIds = internalQuery({
      * doesn't pay for a lookup it never uses.
      */
     resolvePushContext: v.optional(v.boolean()),
+    /**
+     * Whispers: only these people. The roster, mute flags and everything else
+     * resolve as usual, then are narrowed to this set.
+     */
+    onlyUserIds: v.optional(v.array(v.id("users"))),
   },
   handler: async (
     ctx,
-    { roomId, excludeUserId, messageId, resolvePushContext },
+    { roomId, excludeUserId, messageId, resolvePushContext, onlyUserIds },
   ) => {
     // Two fields ride out on the row this already fetches, so the push can
     // carry enough for the recipient to render the message before the network
@@ -828,10 +869,16 @@ export const getMemberIds = internalQuery({
         msg.mediaSpoiler !== true;
     }
     // Mute lives on `roomUserState` (C1).
-    const memberRows = await muteRoster(ctx, roomId);
+    // A whisper names its people: point reads, not the whole roster.
+    const memberRows = onlyUserIds
+      ? await muteRosterFor(ctx, roomId, onlyUserIds)
+      : await muteRoster(ctx, roomId);
     const now = Date.now();
+    const only = onlyUserIds ? new Set(onlyUserIds.map((id) => id.toString())) : null;
     const filtered = memberRows.filter(
-      (m) => m.userId.toString() !== excludeUserId.toString(),
+      (m) =>
+        m.userId.toString() !== excludeUserId.toString() &&
+        (only === null || only.has(m.userId.toString())),
     );
 
     // isGroup mirrors the client's own `ChatRoom.isDm` getter

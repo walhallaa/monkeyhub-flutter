@@ -27,11 +27,45 @@ export type Unread = { count: number; capped: boolean; hasMention: boolean };
 
 const NONE: Unread = { count: 0, capped: false, hasMention: false };
 
+/**
+ * What the viewer has unread in [room]: the room's messages (exact arithmetic
+ * below) plus their own unread whispers (`state.whisperUnread`, kept on the
+ * state row already in hand: 0 extra reads). A whisper never moves the room's
+ * sequence, so the two never overlap. The badge total follows from this.
+ */
 export async function roomUnread(
   ctx: any,
   room: any,
   state: any,
   now: number = Date.now(),
+): Promise<Unread> {
+  const pub = await publicRoomUnread(ctx, room, state, now);
+  const w: number = state.whisperUnread ?? 0;
+  if (w <= 0) return pub;
+  const raw = pub.count + w;
+  const count = Math.min(raw, UNREAD_CAP);
+  let hasMention = pub.hasMention;
+  if (!hasMention) {
+    // A whisper can name the viewer too: the inbox only holds rows for the list.
+    const mention = await ctx.db
+      .query("mentionInbox")
+      .withIndex("by_user_room", (q: any) =>
+        q
+          .eq("userId", state.userId)
+          .eq("roomId", room._id)
+          .gt("createdAt", state.readAt ?? 0),
+      )
+      .first();
+    hasMention = mention !== null;
+  }
+  return { count, capped: pub.capped || raw > UNREAD_CAP, hasMention };
+}
+
+async function publicRoomUnread(
+  ctx: any,
+  room: any,
+  state: any,
+  now: number,
 ): Promise<Unread> {
   const lastSeq: number = room.lastSeq ?? 0;
   const readSeq: number = state.readSeq ?? 0;

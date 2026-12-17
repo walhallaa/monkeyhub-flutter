@@ -4,6 +4,7 @@ import { v } from "convex/values";
 import { assertRoomAllowsById } from "./roomPolicy";
 import { canReadRoom } from "./roomAccess";
 import { consume } from "./rateLimit";
+import { canSeeMessage } from "./whisperCore";
 
 /**
  * How many distinct emoji one person may leave on one message.
@@ -34,7 +35,9 @@ export const addReaction = mutation({
     const toAlbum = album === true;
     // Verify message exists
     const msg = await ctx.db.get(messageId);
-    if (!msg) throw new Error("MESSAGE_NOT_FOUND");
+    // A whisper the caller is not on is not there for them. A reaction inside
+    // one is open to its list (and author) only.
+    if (!msg || !canSeeMessage(userId, msg)) throw new Error("MESSAGE_NOT_FOUND");
 
     // Verify user is a member of the room
     const membership = await ctx.db

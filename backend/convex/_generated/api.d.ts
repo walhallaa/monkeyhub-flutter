@@ -189,6 +189,9 @@ import type * as visibilityPoint from "../visibilityPoint.js";
 import type * as voipPush from "../voipPush.js";
 import type * as voipTokens from "../voipTokens.js";
 import type * as webPush from "../webPush.js";
+import type * as whisperCopy from "../whisperCopy.js";
+import type * as whisperCore from "../whisperCore.js";
+import type * as whispers from "../whispers.js";
 
 import type {
   ApiFromModules,
@@ -378,6 +381,9 @@ declare const fullApi: ApiFromModules<{
   voipPush: typeof voipPush;
   voipTokens: typeof voipTokens;
   webPush: typeof webPush;
+  whisperCopy: typeof whisperCopy;
+  whisperCore: typeof whisperCore;
+  whispers: typeof whispers;
 }>;
 
 /**

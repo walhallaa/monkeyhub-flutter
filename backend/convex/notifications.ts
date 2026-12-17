@@ -6,6 +6,7 @@ import { challengePushBody } from "./challengeCopy";
 import { displayName } from "./profileCopyGate";
 import { VANISH_PREVIEW } from "./vanishCore";
 import { e2eeAlertData } from "./push";
+import { whisperLine } from "./whisperCopy";
 
 // What each kind of event says on a lock screen.
 //
@@ -202,6 +203,11 @@ export const sendMessagePush = internalAction({
      */
     vanishing: v.optional(v.boolean()),
     /**
+     * The message is a whisper: push ONLY these people, in whisper words (the
+     * list itself never rides in the payload). See whisperCopy.ts.
+     */
+    whisperTo: v.optional(v.array(v.id("users"))),
+    /**
      * The message is ciphertext (`e2eeSend.sendEncrypted`). `ct` is its base64,
      * present only when it is small enough for a sealed envelope. The body is
      * the generic "New message"; see `push.e2eeSpecFor`.
@@ -227,6 +233,7 @@ export const sendMessagePush = internalAction({
       mentionsEveryone,
       burstSince,
       vanishing,
+      whisperTo,
       e2ee,
     },
   ) => {
@@ -264,6 +271,7 @@ export const sendMessagePush = internalAction({
       excludeUserId: senderId,
       messageId,
       resolvePushContext: true,
+      ...(whisperTo ? { onlyUserIds: whisperTo } : {}),
     });
     if (!exists) {
       console.log("sendMessagePush: message deleted before send — skipped.");
@@ -426,6 +434,30 @@ export const sendMessagePush = internalAction({
       }
     }
 
+    // A whisper reads "{name} whispered: {text}" in each recipient's language
+    // (or "New whisper" where the text must stay off the lock screen). Never for
+    // an encrypted row, whose body is the generic line.
+    const whisperBodies: Record<string, string> = {};
+    let whisperLocales: Record<string, string | undefined> = {};
+    if (whisperTo && !e2ee) {
+      const locales: Record<string, string | undefined> = await ctx.runQuery(
+        internal.notifications._pushLocales,
+        { userIds: members.map((m) => m.userId) as any },
+      );
+      whisperLocales = locales;
+      for (const m of members) {
+        const uid = m.userId.toString();
+        whisperBodies[uid] = whisperLine(
+          locales[uid],
+          senderName,
+          vanishing === true ? null : body,
+        );
+      }
+    }
+    const whisperFallback = whisperTo
+      ? whisperLine(undefined, senderName, vanishing === true ? null : body)
+      : undefined;
+
     for (const m of members) {
       const uid = m.userId.toString();
       const mentionedHere = mentionsAll || mentioned.has(uid);
@@ -433,7 +465,15 @@ export const sendMessagePush = internalAction({
       if (senderAvatarUrl && m.avatarVisible) {
         extra.senderAvatarUrl = senderAvatarUrl;
       }
-      const ownBody = challengeBodies[uid];
+      const ownBody = challengeBodies[uid] ?? whisperBodies[uid];
+      // Android's MessagingStyle shows the sender beside each line, so it wants
+      // the text alone. Never more than the body carries: where the body hides
+      // the text, so does this.
+      if (whisperTo && !e2ee) {
+        extra.whisperBody = vanishing === true
+          ? whisperLine(whisperLocales[uid], senderName, null)
+          : body;
+      }
       if (ownBody !== undefined) extra.content = ownBody;
       if (mentionedHere) {
         perUser[uid] = {
@@ -469,14 +509,14 @@ export const sendMessagePush = internalAction({
       // Absent for a DM: `isGroup` there is false, and a DM's `rooms.name` is
       // the internal `dm:...` key, never something worth showing anyone.
       subtitle: isGroup ? roomName : undefined,
-      body,
+      body: whisperFallback ?? body,
       data: {
         kind: "message",
         roomId: roomId.toString(),
         messageId: messageId.toString(),
         senderId: senderId.toString(),
         senderName,
-        content: body,
+        content: whisperFallback ?? body,
         type,
         mention: "false",
         isGroup: isGroup ? "true" : "false",
@@ -488,7 +528,10 @@ export const sendMessagePush = internalAction({
         ...(createdAt !== undefined ? { createdAt: String(createdAt) } : {}),
         // Whether the message is simple enough to seed at all. See
         // `rooms:getMemberIds`, which decides it off the row it already holds.
-        ...(plain && vanishing !== true ? { plain: "true" } : {}),
+        // Never for a whisper: a bubble seeded from the push would draw as an
+        // ordinary one.
+        ...(plain && vanishing !== true && !whisperTo ? { plain: "true" } : {}),
+        ...(whisperTo ? { whisper: "1" } : {}),
         // Duplicated off `subtitle` for Android/web, which have no `aps.alert`
         // to read it from — see ChatNotifications.kt / mh-push-sw.js. iOS's
         // extension reads it too: a communication notification is titled
@@ -803,12 +846,15 @@ export const revokeMessagePushes = internalAction({
     messageId: v.id("messages"),
     roomId: v.id("rooms"),
     senderId: v.id("users"),
+    // A whisper's banner only ever reached these people.
+    onlyUserIds: v.optional(v.array(v.id("users"))),
   },
-  handler: async (ctx, { messageId, roomId, senderId }) => {
+  handler: async (ctx, { messageId, roomId, senderId, onlyUserIds }) => {
     const { members }: { members: Array<{ userId: string }> } =
       await ctx.runQuery(internal.rooms.getMemberIds, {
         roomId,
         excludeUserId: senderId,
+        ...(onlyUserIds ? { onlyUserIds } : {}),
       });
     if (members.length === 0) return;
     await ctx.runAction(internal.notifications.dismissAndSync, {
@@ -851,5 +897,30 @@ export const dismissAndSync = internalAction({
       },
       roomId,
     });
+  },
+});
+
+/**
+ * Each person's push language: the locale of their most recently used handset
+ * (one bounded read of their device rows each). For copy that is ours to word,
+ * such as a whisper's banner.
+ */
+export const _pushLocales = internalQuery({
+  args: { userIds: v.array(v.id("users")) },
+  returns: v.any(),
+  handler: async (ctx, { userIds }) => {
+    const out: Record<string, string | undefined> = {};
+    await Promise.all(
+      userIds.map(async (id) => {
+        const rows = await ctx.db
+          .query("userDevices")
+          .withIndex("by_user", (q: any) => q.eq("userId", id))
+          .take(25);
+        out[id.toString()] = rows
+          .filter((d: any) => typeof d.locale === "string" && d.locale)
+          .sort((a: any, b: any) => b.lastSeenAt - a.lastSeenAt)[0]?.locale;
+      }),
+    );
+    return out;
   },
 });

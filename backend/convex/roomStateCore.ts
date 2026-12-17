@@ -29,6 +29,10 @@ export function prepareRoomInsert(value: any): any {
  */
 export async function prepareMessageInsert(db: any, value: any): Promise<any> {
   if (value.seq !== undefined || !value.roomId) return value;
+  // A whisper takes no room seq (docs/design/whispers.html 6.2): the room-wide
+  // unread arithmetic must never see it, so nobody outside its list gets a count
+  // or a gap. The row also leaves the room doc alone (no `lastSeq` patch).
+  if (Array.isArray(value.whisperTo)) return value;
   const room = await db.get(value.roomId);
   if (!room || room.lastSeq === undefined) return value;
   const seq = room.lastSeq + 1;

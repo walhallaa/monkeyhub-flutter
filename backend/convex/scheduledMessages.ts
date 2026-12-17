@@ -3,6 +3,15 @@ import { mutation, query } from "./functions";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { ERR_E2EE_PLAINTEXT, guardOutgoing, permissionsFor, sendCore } from "./messages";
+import {
+  ERR_WHISPER_NOT_ALLOWED,
+  ERR_WHISPER_NO_EVERYONE,
+  ERR_WHISPER_TOO_MANY,
+  MAX_WHISPER_RECIPIENTS,
+  MIN_WHISPER_ROOM_MEMBERS,
+  sortedIds,
+  whispersAllowedFor,
+} from "./whisperCore";
 import { attachFile, claimUpload, releaseRowFiles } from "./files";
 import { Budget, isTombstoned, tuning } from "./deletionCore";
 
@@ -176,6 +185,9 @@ function sendArgsFor(row: any) {
     replyToId: row.replyToId,
     mentionedUserIds: row.mentionedUserIds,
     mentionsEveryone: row.mentionsEveryone,
+    // A scheduled whisper is released as one: `sendCore` re-runs the whole
+    // whisper guard against who is in the room, blocked and ready THEN.
+    whisperTo: row.whisperTo,
     formatting: row.formatting,
     // THE idempotency key, and the reason `clientId` is required on the table.
     // A release that commits its insert and then loses the transaction — the
@@ -225,6 +237,8 @@ export const schedule = mutation({
     replyToId: v.optional(v.id("messages")),
     mentionedUserIds: v.optional(v.array(v.id("users"))),
     mentionsEveryone: v.optional(v.boolean()),
+    // Whisper mode: only these people get it, when it goes out.
+    whisperTo: v.optional(v.array(v.id("users"))),
     formatting: formattingArg,
     // A photo, already uploaded. `content` is then its caption, and may be
     // empty. See the schema for why the blob is uploaded now, not at release.
@@ -250,6 +264,7 @@ export const schedule = mutation({
       replyToId,
       mentionedUserIds,
       mentionsEveryone,
+      whisperTo,
       formatting,
       type,
       mediaStorageId,
@@ -320,6 +335,25 @@ export const schedule = mutation({
     // encrypted AFTER staging fails at release with the same code, stored on
     // the row by `releaseRow`.
     if (targetRoom?.e2ee === 1) throw new Error(ERR_E2EE_PLAINTEXT);
+    // A whisper is checked in full when it is released; here only the shape and
+    // the room, so the client is told now and not a week later.
+    let stagedWhisper: any[] | undefined;
+    if (whisperTo !== undefined) {
+      if (
+        !whispersAllowedFor(targetRoom) ||
+        (targetRoom?.memberCount ?? 0) < MIN_WHISPER_ROOM_MEMBERS
+      ) {
+        throw new Error(ERR_WHISPER_NOT_ALLOWED);
+      }
+      if (mentionsEveryone === true) throw new Error(ERR_WHISPER_NO_EVERYONE);
+      stagedWhisper = sortedIds(
+        [...new Set(whisperTo.map((id) => id.toString()))]
+          .filter((id) => id !== userId.toString())
+          .map((id) => id as any),
+      );
+      if (stagedWhisper.length === 0) throw new Error(ERR_WHISPER_NOT_ALLOWED);
+      if (stagedWhisper.length > MAX_WHISPER_RECIPIENTS) throw new Error(ERR_WHISPER_TOO_MANY);
+    }
 
     // Per-room cap from the rows already in hand; per-user cap needs its own
     // read, and only when the room count did not already settle it.
@@ -345,6 +379,7 @@ export const schedule = mutation({
       replyToId,
       mentionedUserIds,
       mentionsEveryone,
+      ...(stagedWhisper ? { whisperTo: stagedWhisper } : {}),
       formatting,
       type,
       mediaStorageId,

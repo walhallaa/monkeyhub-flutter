@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { canSeeAs } from "./visibilityPoint";
 import { canReadRoom } from "./roomAccess";
 import { nameResolver } from "./profileCopyGate";
+import { MAX_WHISPER_RECIPIENTS } from "./whisperCore";
 
 const TYPING_TTL_MS = 8000; // safety net — clearTyping fires after 3s inactivity, heartbeat every 2s
 
@@ -56,7 +57,21 @@ function typistOf(canSeeAvatar: boolean, row: any, name: string, face: any) {
     // this passes (see `ChatRepository.typingIn`). Old builds ignore it.
     typingUntil: row.updatedAt + TYPING_TTL_MS,
     avatarStorageId: canSeeAvatar ? face.avatarStorageId : undefined,
+    // Typed in whisper mode: only the list ever receives this row.
+    ...(Array.isArray(row.whisperTo) ? { whisper: true } : {}),
   };
+}
+
+/**
+ * Whether [viewer] may see [row]'s typing indicator. A row typed in whisper
+ * mode (`whisperTo`) is the people on its list's alone: nobody else learns the
+ * typist is typing at all.
+ */
+function typingVisibleTo(viewer: any, row: any): boolean {
+  if (!Array.isArray(row.whisperTo)) return true;
+  if (!viewer) return false;
+  const me = viewer.toString();
+  return row.whisperTo.some((id: any) => id.toString() === me);
 }
 
 /** Most live typists one room read returns; a room never has this many at once. */
@@ -98,9 +113,19 @@ export const setTyping = mutation({
   args: {
     roomId: v.id("rooms"),
     userId: v.id("users"),
+    // Whisper mode: only these people see the indicator (nothing is validated
+    // against the roster: a wrong list can only hide the indicator from more
+    // people, never show it to more).
+    whisperTo: v.optional(v.array(v.id("users"))),
   },
-  handler: async (ctx, { roomId, userId }) => {
+  handler: async (ctx, { roomId, userId, whisperTo }) => {
     if (!(await canReadRoom(ctx, roomId, userId))) return;
+    const audience = whisperTo
+      ? [...new Set(whisperTo.map((id) => id.toString()))]
+          .sort()
+          .slice(0, MAX_WHISPER_RECIPIENTS)
+          .map((id) => id as any)
+      : undefined;
     const existing = await ctx.db
       .query("typingIndicators")
       .withIndex("by_room_user", (q) => q.eq("roomId", roomId).eq("userId", userId))
@@ -111,21 +136,28 @@ export const setTyping = mutation({
     // Still fresh — the row already says "typing" and will keep saying it for
     // seconds yet. Returning here skips the write, so a suppressed beat costs
     // one indexed lookup and nothing else.
+    // Unless the audience changed: switching whisper mode on or off must take
+    // effect at once, or a public "typing" lingers into a whisper (or the other
+    // way round) for the rest of the throttle window.
+    const sameAudience =
+      JSON.stringify(existing?.whisperTo ?? null) === JSON.stringify(audience ?? null);
     if (
       existing &&
+      sameAudience &&
       now - (existing.writtenAt ?? existing.updatedAt) < TYPING_REFRESH_MS
     ) {
       return;
     }
 
     if (existing) {
-      await ctx.db.patch(existing._id, { updatedAt: now, writtenAt: now });
+      await ctx.db.patch(existing._id, { updatedAt: now, writtenAt: now, whisperTo: audience });
     } else {
       await ctx.db.insert("typingIndicators", {
         roomId,
         userId,
         updatedAt: now,
         writtenAt: now,
+        ...(audience ? { whisperTo: audience } : {}),
       });
     }
   },
@@ -180,13 +212,15 @@ export const getTypingForUser = query({
 
     const result: Record<string, string[]> = {};
     const until: Record<string, number> = {};
+    const whisperRooms: string[] = [];
     // One profile lookup per distinct typist across every room.
     const nameFor = nameResolver(ctx);
     for (const m of memberships) {
       const indicators = await liveTypingRows(ctx, m.roomId, now);
 
       const active = indicators.filter(
-        (t: any) => t.userId.toString() !== userId.toString(),
+        (t: any) =>
+          t.userId.toString() !== userId.toString() && typingVisibleTo(userId, t),
       );
 
       if (active.length > 0) {
@@ -195,12 +229,16 @@ export const getTypingForUser = query({
         ).filter((n): n is string => Boolean(n));
         if (names.length > 0) {
           result[m.roomId.toString()] = names;
+          // Every typist the viewer can see here is whispering to them.
+          if (active.every((t: any) => Array.isArray(t.whisperTo))) {
+            whisperRooms.push(m.roomId.toString());
+          }
           until[m.roomId.toString()] =
             Math.max(...active.map((t: any) => t.updatedAt)) + TYPING_TTL_MS;
         }
       }
     }
-    return { rooms: result, until };
+    return { rooms: result, until, whisperRooms };
   },
 });
 
@@ -213,7 +251,8 @@ export const getTypingUsers = query({
 
     // Self is dropped; expired rows were never read (see `liveTypingRows`).
     const active = indicators.filter(
-      (t: any) => t.userId.toString() !== currentUserId.toString(),
+      (t: any) =>
+        t.userId.toString() !== currentUserId.toString() && typingVisibleTo(userId, t),
     );
 
     const nameFor = nameResolver(ctx);

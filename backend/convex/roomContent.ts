@@ -2,6 +2,7 @@ import { query } from "./functions";
 import { v } from "convex/values";
 import { countsRow } from "./contentCountsCore";
 import { isE2eeRow, readerFor } from "./e2eeRead";
+import { canSeeMessage } from "./whisperCore";
 
 /**
  * The room's shared-content browser: everything a room has ever sent, split
@@ -57,7 +58,10 @@ const BUCKETS = ["media", "file", "voice"] as const;
  * row as stored. Plaintext rows never touch the reader, so this costs nothing
  * for a room with no ciphertext.
  */
-async function visibleToReader(ctx: any, rows: any[]): Promise<any[]> {
+async function visibleToReader(ctx: any, rows0: any[], viewer: any): Promise<any[]> {
+  // A whisper is never given a bucket or a link flag, so none is in these index
+  // ranges; the gate is defence in depth, and keeps the coverage test honest.
+  const rows = rows0.filter((m) => canSeeMessage(viewer, m));
   if (!rows.some(isE2eeRow)) return rows;
   const reader = readerFor(ctx);
   if (await reader.canDecrypt()) return rows;
@@ -115,7 +119,7 @@ export const listBucket = query({
       .take(take + 1);
 
     const hasMore = rows.length > take;
-    return { items: await visibleToReader(ctx, rows.slice(0, take)), hasMore };
+    return { items: await visibleToReader(ctx, rows.slice(0, take), userId), hasMore };
   },
 });
 
@@ -156,7 +160,7 @@ export const listLinks = query({
       .take(take + 1);
 
     const hasMore = rows.length > take;
-    return { items: await visibleToReader(ctx, rows.slice(0, take)), hasMore };
+    return { items: await visibleToReader(ctx, rows.slice(0, take), userId), hasMore };
   },
 });
 
@@ -205,7 +209,8 @@ export const counts = query({
         .withIndex("by_room_bucket_time", (q: any) =>
           q.eq("roomId", roomId).eq("galleryBucket", bucket)
         )
-        .take(COUNT_CAP + 1);
+        .take(COUNT_CAP + 1)
+        .then((r: any[]) => r.filter((m) => canSeeMessage(userId, m)));
       out[bucket] = {
         count: Math.min(rows.length, COUNT_CAP),
         capped: rows.length > COUNT_CAP,
@@ -225,7 +230,8 @@ export const counts = query({
       .withIndex("by_room_link_time", (q: any) =>
         q.eq("roomId", roomId).eq("hasLink", true)
       )
-      .take(COUNT_CAP + 1);
+      .take(COUNT_CAP + 1)
+      .then((r: any[]) => r.filter((m) => canSeeMessage(userId, m)));
     out.link = {
       count: Math.min(linkRows.length, COUNT_CAP),
       capped: linkRows.length > COUNT_CAP,

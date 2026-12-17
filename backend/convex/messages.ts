@@ -57,6 +57,18 @@ import {
   vanishExpired,
   vanishUntilFor,
 } from "./vanishCore";
+import {
+  WHISPER_RECOMPUTE_SCAN,
+  ERR_WHISPER_NO_FORWARD,
+  assertReplyStaysInside,
+  canSeeMessage,
+  guardWhisper,
+  isWhisper,
+  noteWhisperEdited,
+  noteWhisperRemoved,
+  noteWhisperSent,
+  whisperAudience,
+} from "./whisperCore";
 
 // ── Delivery-receipt tuning ─────────────────────────────────────────────────
 
@@ -1288,6 +1300,9 @@ export const send = mutation({
     // The sender's own count of that album, used only for an album from
     // before `albumId` existed, which the server has no way to count.
     replyAlbumCount: v.optional(v.number()),
+    // Whisper: the people (besides the sender) who may see this message. Absent
+    // = an ordinary message. See whisperCore.ts and docs/design/whispers.html.
+    whisperTo: v.optional(v.array(v.id("users"))),
   },
   // A filter refusal is RETURNED as the code string rather than thrown. A
   // throw would roll back the whole mutation, and with it the "Filter hit"
@@ -1372,7 +1387,7 @@ export const send = mutation({
  * the insert, the `scheduler` calls and the room patch all commit in the same
  * transaction as whoever called this.
  */
-export async function sendCore(ctx: any, { roomId, userId, content, type, mediaStorageId, mediaWidth, mediaHeight, fileName, fileSize, mimeType, mediaDurationMs, posterStorageId, linkPreview, senderName, replyToId, viewOnce, mediaSpoiler, clientId, mentionedUserIds, mentionsEveryone, latitude, longitude, locationAccuracyM, liveDurationMs, formatting, mediaSource, mediaUrl, mediaPreviewUrl, mediaRef, stickerId, albumId, replyToAlbum, replyAlbumCount, gameMove, quiet, fileMode }: any) {
+export async function sendCore(ctx: any, { roomId, userId, content, type, mediaStorageId, mediaWidth, mediaHeight, fileName, fileSize, mimeType, mediaDurationMs, posterStorageId, linkPreview, senderName, replyToId, viewOnce, mediaSpoiler, clientId, mentionedUserIds, mentionsEveryone, latitude, longitude, locationAccuracyM, liveDurationMs, formatting, mediaSource, mediaUrl, mediaPreviewUrl, mediaRef, stickerId, albumId, replyToAlbum, replyAlbumCount, gameMove, quiet, fileMode, whisperTo }: any) {
   if (typeof content === "string" && content.length > MAX_CONTENT_CHARS) {
     throw new Error(ERR_TOO_LONG);
   }
@@ -1473,6 +1488,32 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
     );
   const guardedKind = postKindOf(msgType);
 
+  // Whispers (docs/design/whispers.html 6.2). The reply parent is read once,
+  // here, for both the guard and the quote below. A parent the sender cannot
+  // see is treated as missing: nothing of a whisper is ever copied to someone
+  // outside it.
+  const parentRow = replyToId ? await ctx.db.get(replyToId) : null;
+  const replyParent =
+    parentRow &&
+    parentRow.roomId.toString() === roomId.toString() &&
+    canSeeMessage(userId, parentRow)
+      ? parentRow
+      : null;
+  // An old or buggy client replying to a whisper with no list would quote it in public.
+  assertReplyStaysInside(replyParent, whisperTo);
+  const whisperList: any[] | undefined =
+    whisperTo === undefined || whisperTo === null
+      ? undefined
+      : await guardWhisper(ctx, {
+          room,
+          roomId,
+          userId,
+          whisperTo,
+          parent: replyParent,
+          mentionsEveryone,
+          msgType,
+        });
+
   // An end-to-end encrypted room takes no plaintext from a person. Before the
   // filter below, which may file a moderator card: a refused write leaves no
   // trace. See ERR_E2EE_PLAINTEXT.
@@ -1516,7 +1557,7 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
   // with nothing above it. Written only alongside replyToId/replyToPreview.
   let resolvedRootId: any | undefined;
   if (replyToId) {
-    const parent = await ctx.db.get(replyToId);
+    const parent = replyParent;
     if (parent && parent.roomId.toString() === roomId.toString()) {
       const parentContent = plainContentOf(parent);
       // Quoting a view-once photo must not re-publish it. The preview is a
@@ -1554,12 +1595,14 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
       // A reply to the whole album: counted here, once, so the tether can
       // say "4 items" forever after, however the album later changes.
       if (replyToAlbum === true && typeof parent.albumId === "string") {
-        const members = await ctx.db
-          .query("messages")
-          .withIndex("by_room_album", (q: any) =>
-            q.eq("roomId", roomId).eq("albumId", parent.albumId)
-          )
-          .take(101);
+        const members = (
+          await ctx.db
+            .query("messages")
+            .withIndex("by_room_album", (q: any) =>
+              q.eq("roomId", roomId).eq("albumId", parent.albumId)
+            )
+            .take(101)
+        ).filter((m: any) => canSeeMessage(userId, m));
         // An album is a handful of items; the cap only guards a corrupt id.
         const count = Math.min(members.length, 100);
         if (count > 1) replyToPreview.albumCount = count;
@@ -1570,7 +1613,9 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
         if (count > 1 && count <= 50) replyToPreview.albumCount = count;
       }
       resolvedReplyToId = replyToId;
-      resolvedRootId = parent.rootId ?? parent._id;
+      // A whisper is never a thread root (v1): a reply to a whisper joins the
+      // whisper's own thread, if it has one, and otherwise carries only its quote.
+      resolvedRootId = isWhisper(parent) ? parent.rootId : (parent.rootId ?? parent._id);
     }
   }
 
@@ -1579,9 +1624,12 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
   const armed = viewOnce === true && mediaStorageId !== undefined;
   let viewOnceFields: Record<string, any> = {};
   if (armed) {
-    const others = (await roster()).filter(
-      (m: any) => m.userId.toString() !== userId.toString()
-    ).length;
+    // A whisper's recipients are its list, not the roster.
+    const others = whisperList
+      ? whisperList.length
+      : (await roster()).filter(
+          (m: any) => m.userId.toString() !== userId.toString()
+        ).length;
     // Saved Messages has nobody to receive it, so the sender stands in as the
     // one recipient: they get the single open a recipient would, and the burn
     // follows it as usual. Both halves of the test matter. The name is the
@@ -1690,14 +1738,15 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
 
   // Resolve @-mentions — see `resolveMentions` for the five guards and why
   // it is shared with `editMessage`.
+  // In a whisper only the list can be named (the guard already refused @everyone).
   const { resolvedMentions, everyone } = await resolveMentions(
     ctx,
     content,
     userId,
-    roster,
+    whisperList ? async () => whisperList.map((id: any) => ({ userId: id })) : roster,
     room,
     mentionedUserIds,
-    mentionsEveryone
+    whisperList ? undefined : mentionsEveryone
   );
 
   // Formatting spans, clamped to the text they describe. Dropped entirely
@@ -1765,18 +1814,19 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
     // Which shared-content tab this belongs in, or nothing. Passing
     // `mediaStorageId !== undefined` rather than `msgType` alone is what
     // keeps a failed upload out of the grid — see `galleryBucketFor`.
-    galleryBucket: galleryBucketFor(
-      msgType,
-      mediaStorageId !== undefined,
-      armed
-    ),
+    //
+    // A whisper stays out of every tab and count by construction: no bucket.
+    galleryBucket: whisperList
+      ? undefined
+      : galleryBucketFor(msgType, mediaStorageId !== undefined, armed),
     // Left absent rather than written `false`, so the LINKS index holds only
     // rows that belong in it. Armed messages are excluded for the same
     // reason they get no bucket: a sealed photo's caption is not shared
     // content anybody may browse. A `formatting` link entity counts too —
     // "check this out" carrying a URL belongs in the LINKS tab exactly as
-    // much as the bare URL would have.
+    // much as the bare URL would have. Whispers are left out of it too.
     ...(!armed &&
+    !whisperList &&
     (LINK_PATTERN.test(content) || (fmt?.some((f) => f.type === "link") ?? false))
       ? { hasLink: true }
       : {}),
@@ -1786,6 +1836,7 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
     // Vanish mode / seen-clock secret room: the 24h promise, from the room doc
     // `guardOutgoing` already read, so a send costs nothing extra. No job.
     ...(vanishUntil !== undefined ? { vanishUntil } : {}),
+    ...(whisperList ? { whisperTo: whisperList } : {}),
     // Stored so the retry that arrives after this one commits can find it.
     clientId,
     // Bounded: it is a client-made key, and only ever compared.
@@ -1924,17 +1975,28 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
   // the same patch, so it costs neither a read nor a write. A [quiet] send
   // pushes nothing, so it neither starts a burst nor stretches one.
   const prevMessageTime: number | undefined = room.lastMessageTime;
-  const burst = quiet === true
+  // A whisper never touches the room doc (no preview, time, burst or @everyone
+  // marker): the people on its list get their own `roomUserState` pointer
+  // instead, so nobody else's chat list re-runs or reorders.
+  const burst = quiet === true || whisperList
     ? null
     : alertBurstStep(prevMessageTime, room.alertBurstAt, sentAt);
-  await ctx.db.patch(roomId, {
-    lastMessage: preview,
-    lastMessageTime: sentAt,
-    lastMessageSenderId: userId,
-    ...(burst && burst.burstAt !== room.alertBurstAt
-      ? { alertBurstAt: burst.burstAt }
-      : {}),
-  });
+  if (whisperList) {
+    await noteWhisperSent(ctx, {
+      roomId,
+      msg: { _id: messageId, userId, createdAt: sentAt, whisperTo: whisperList },
+      text: preview,
+    });
+  } else {
+    await ctx.db.patch(roomId, {
+      lastMessage: preview,
+      lastMessageTime: sentAt,
+      lastMessageSenderId: userId,
+      ...(burst && burst.burstAt !== room.alertBurstAt
+        ? { alertBurstAt: burst.burstAt }
+        : {}),
+    });
+  }
 
   // The `@` stack for everyone named (see mentions.ts). Explicit mentions are
   // at most 20 and go in this transaction; `@everyone` can be a whole crowd,
@@ -1968,8 +2030,10 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
     type: msgType,
     // Post-validation, so nobody gets a "mentioned you" banner for a mention
     // that was rejected above and isn't on the stored row.
-    mentionedUserIds: resolvedMentions?.map((m) => m.userId),
+    mentionedUserIds: resolvedMentions?.map((m: any) => m.userId),
     mentionsEveryone: everyone ? true : undefined,
+    // A whisper's push goes to its list only, in its own words.
+    ...(whisperList ? { whisperTo: whisperList } : {}),
     // A vanishing message's push carries no text and no seed. See
     // `sendMessagePush`.
     ...(vanishUntil !== undefined ? { vanishing: true } : {}),
@@ -2286,6 +2350,26 @@ export type RemoveOpts = {
   keepPreview?: boolean;
 };
 
+/**
+ * The room's newest NON-whisper message: what `rooms.lastMessage*` shows. A
+ * whisper is invisible to the room doc by design, so the newest row may be one;
+ * skipping them is a room-level rule, not a per-viewer gate. Bounded: the last
+ * [WHISPER_RECOMPUTE_SCAN] rows, then a wider look only if all of those were
+ * whispers.
+ */
+async function newestPublicMessage(ctx: any, roomId: any): Promise<any | null> {
+  for (const take of [WHISPER_RECOMPUTE_SCAN, WHISPER_RECOMPUTE_SCAN * 6]) {
+    const rows = await ctx.db
+      .query("messages")
+      .withIndex("by_room_time", (q: any) => q.eq("roomId", roomId))
+      .order("desc")
+      .take(take);
+    const found = rows.find((r: any) => !isWhisper(r));
+    if (found || rows.length < take) return found ?? null;
+  }
+  return null;
+}
+
 export async function removeMessageImmediate(
   ctx: any,
   msg: any,
@@ -2301,6 +2385,10 @@ export async function removeMessageImmediate(
 
   await ctx.db.delete(messageId);
 
+  // A whisper's pointers live on its people's own state rows, not on the room.
+  const whisper = isWhisper(msg);
+  if (whisper) await noteWhisperRemoved(ctx, msg, roomPreviewFor);
+
   // Repair the room's last-message preview. Only when the removed message was
   // actually the newest: a mid-history delete would otherwise re-write the
   // room doc and needlessly invalidate every member's listUserRooms
@@ -2309,13 +2397,12 @@ export async function removeMessageImmediate(
   // Skipped for a vanish burn (`opts.keepPreview`): the preview of a vanishing
   // message is the neutral line anyway, and a burn must not patch `rooms`,
   // which fans out to every member's chat list.
-  const room = opts.keepPreview ? null : await ctx.db.get(msg.roomId);
+  //
+  // Never for a whisper: it never set the room's preview, so removing it cannot
+  // have changed it (and `lastMessageTime === createdAt` could match by chance).
+  const room = opts.keepPreview || whisper ? null : await ctx.db.get(msg.roomId);
   if (room && room.lastMessageTime === msg.createdAt) {
-    const newest = await ctx.db
-      .query("messages")
-      .withIndex("by_room_time", (q: any) => q.eq("roomId", msg.roomId))
-      .order("desc")
-      .first();
+    const newest = await newestPublicMessage(ctx, msg.roomId);
     await ctx.db.patch(msg.roomId, {
       lastMessage: newest ? roomPreviewFor(newest) : undefined,
       lastMessageTime: newest ? newest.createdAt : undefined,
@@ -2455,6 +2542,8 @@ export async function removeMessageAndFanout(
     messageId,
     roomId: msg.roomId,
     senderId: msg.userId,
+    // A whisper's banner only ever reached its list.
+    ...(isWhisper(msg) ? { onlyUserIds: msg.whisperTo } : {}),
   });
 }
 
@@ -2557,12 +2646,16 @@ export const editMessage = mutation({
     await assertRoomAllows(ctx, room, userId, { kinds: ["text"] });
     // Lazy for the same reason `guardOutgoing`'s is: most edits carry no
     // mentions, and those must not pay for a roster collect.
+    // A whisper's mentions may name only its list.
+    const whisperEdit = isWhisper(msg);
     let rosterCache: any[] | null = null;
-    const roster = async () =>
-      (rosterCache ??= await ctx.db
-        .query("roomMembers")
-        .withIndex("by_room_user", (q: any) => q.eq("roomId", msg.roomId))
-        .collect());
+    const roster = whisperEdit
+      ? async () => (msg.whisperTo as any[]).map((id: any) => ({ userId: id }))
+      : async () =>
+          (rosterCache ??= await ctx.db
+            .query("roomMembers")
+            .withIndex("by_room_user", (q: any) => q.eq("roomId", msg.roomId))
+            .collect());
 
     // The filter, or an edit would be the way around it. Returned as a code
     // like the window refusal above, for the reason `send` returns it.
@@ -2586,13 +2679,15 @@ export const editMessage = mutation({
       roster,
       room,
       mentionedUserIds,
-      mentionsEveryone
+      whisperEdit ? undefined : mentionsEveryone
     );
 
     const fmt = sanitizeFormatting(content, formatting);
+    // A whisper is never in the LINKS tab, whatever an edit adds.
     const hasLink =
-      LINK_PATTERN.test(content) ||
-      (fmt?.some((f) => f.type === "link") ?? false);
+      !whisperEdit &&
+      (LINK_PATTERN.test(content) ||
+        (fmt?.some((f) => f.type === "link") ?? false));
 
     // `undefined` on a patch REMOVES the field (the `backfillRoomContent`
     // idiom), which is exactly right for every sparse field here: an edit
@@ -2649,16 +2744,18 @@ export const editMessage = mutation({
     // room doc would needlessly invalidate every member's listUserRooms
     // subscription. `lastMessageTime` is left alone: an edit must not float
     // the room to the top of anybody's chat list.
-    if (room && room.lastMessageTime === msg.createdAt) {
-      await ctx.db.patch(msg.roomId, {
-        lastMessage: roomPreviewFor({
-          type: msgType,
-          content,
-          fileName: msg.fileName,
-          viewOnce: msg.viewOnce,
-          formatting: fmt,
-        }),
-      });
+    const editedPreview = roomPreviewFor({
+      type: msgType,
+      content,
+      fileName: msg.fileName,
+      viewOnce: msg.viewOnce,
+      formatting: fmt,
+    });
+    if (whisperEdit) {
+      // The room card never showed a whisper; the previews that name it do.
+      await noteWhisperEdited(ctx, msg, editedPreview);
+    } else if (room && room.lastMessageTime === msg.createdAt) {
+      await ctx.db.patch(msg.roomId, { lastMessage: editedPreview });
     }
 
     // Deliberately NO push. A typo fix must not re-ring anyone's phone. The
@@ -2771,6 +2868,11 @@ export const forwardToRoom = mutation({
     if (isVanishRoom(sourceRoom)) throw new Error("SOURCE_IS_EPHEMERAL");
 
     const sources = await Promise.all(messageIds.map((id) => ctx.db.get(id)));
+    // A whisper cannot be forwarded (D7): it would carry the gossip out of its
+    // list. One the caller cannot see is simply not there for them.
+    if (sources.some((m) => m && isWhisper(m) && canSeeMessage(userId, m))) {
+      throw new Error(ERR_WHISPER_NO_FORWARD);
+    }
 
     // The child media policy is checked against the strongest type in the
     // batch: a child who may not send media may not forward it either, and
@@ -2837,7 +2939,7 @@ export const forwardToRoom = mutation({
       const msg = sources[i];
       // Skipped rather than thrown, so one expired message in a selection does
       // not roll back the nine the user could legitimately forward.
-      if (!msg) {
+      if (!msg || !canSeeMessage(userId, msg)) {
         refused++;
         continue;
       }
@@ -3098,6 +3200,7 @@ async function visiblePage(
   direction: "older" | "newer",
   want: number,
   hidden: Set<string>,
+  viewer: any,
 ) {
   const out: any[] = [];
   let cursor = from;
@@ -3113,7 +3216,13 @@ async function visiblePage(
       .take(want);
     const now = Date.now();
     for (const m of batch) {
-      if (!hidden.has(m.userId.toString()) && !vanishExpired(m, now)) out.push(m);
+      if (
+        !hidden.has(m.userId.toString()) &&
+        !vanishExpired(m, now) &&
+        canSeeMessage(viewer, m)
+      ) {
+        out.push(m);
+      }
     }
     if (batch.length < want) break;
     cursor = batch[batch.length - 1].createdAt;
@@ -3148,7 +3257,12 @@ export const list = query({
         .withIndex("by_room_time", (q) => q.eq("roomId", roomId))
         .order("desc")
         .take(clampPage(limit, 100))
-    ).filter((m) => !hidden.has(m.userId.toString()) && !vanishExpired(m, now));
+    ).filter(
+      (m) =>
+        !hidden.has(m.userId.toString()) &&
+        !vanishExpired(m, now) &&
+        canSeeMessage(viewerUserId, m),
+    );
 
     // Do NOT read `users` here. Convex reactivity tracks every doc read, so
     // including `ctx.db.get(msg.userId)` made this subscription re-fire on
@@ -3196,6 +3310,7 @@ export const listBefore = query({
       "older",
       clampPage(limit, 30),
       await blockedAuthors(ctx, viewerUserId),
+      viewerUserId,
     );
 
     // Mirrors the no-user-doc-read pattern from `list` above — see comment
@@ -3235,6 +3350,7 @@ export const listAfter = query({
       "newer",
       clampPage(limit, 30),
       await blockedAuthors(ctx, viewerUserId),
+      viewerUserId,
     );
 
     // Mirrors the no-user-doc-read pattern from `list` above.
@@ -3278,6 +3394,9 @@ export const listAround = query({
       !anchor ||
       anchor.roomId.toString() !== roomId.toString() ||
       vanishExpired(anchor, Date.now()) ||
+      // The anchor used to bypass every filter; a whisper is not found for
+      // anyone it was not sent to, exactly like a deleted message.
+      !canSeeMessage(viewerUserId, anchor) ||
       !(await canReadRoom(ctx, roomId, viewerUserId))
     ) {
       return {
@@ -3311,7 +3430,9 @@ export const listAround = query({
     const collected = [...older.reverse(), anchor, ...newer].filter(
       (m) =>
         m === anchor ||
-        (!hidden.has(m.userId.toString()) && !vanishExpired(m, now)),
+        (!hidden.has(m.userId.toString()) &&
+          !vanishExpired(m, now) &&
+          canSeeMessage(viewerUserId, m)),
     );
 
     // Reactions only. Do NOT read `users` here — same reason as `list`.
@@ -3402,7 +3523,7 @@ export const getThreadPage = query({
     const nowMs = Date.now();
     const collected = descendants
       .reverse() // chronological
-      .filter((m) => !vanishExpired(m, nowMs));
+      .filter((m) => !vanishExpired(m, nowMs) && canSeeMessage(viewerUserId, m));
 
     // Scan ran dry — prepend the root, unless the caller already has it.
     if (!hasMore) {
@@ -3411,7 +3532,8 @@ export const getThreadPage = query({
         root &&
         root.roomId.toString() === roomId.toString() &&
         (beforeTimestamp === undefined || root.createdAt < beforeTimestamp) &&
-        !vanishExpired(root, nowMs)
+        !vanishExpired(root, nowMs) &&
+        canSeeMessage(viewerUserId, root)
       ) {
         collected.unshift(root);
       }
@@ -3474,7 +3596,8 @@ export const openViewOnce = mutation({
   args: { messageId: v.id("messages"), userId: v.id("users") },
   handler: async (ctx, { messageId, userId }) => {
     const msg = await ctx.db.get(messageId);
-    if (!msg) return { gone: true };
+    // A whisper someone is not on answers exactly like a message that is gone.
+    if (!msg || !canSeeMessage(userId, msg)) return { gone: true };
 
     // Membership, and the child guard on top of it. `send` re-checks the child
     // policy on every call because a guardian can revoke a grant while the
@@ -3730,9 +3853,11 @@ export const recountViewOnceRecipients = internalMutation({
       if (msg.viewOnce !== true || !msg.mediaStorageId) continue;
       // A Saved Messages row keeps its sender as a recipient, or this would
       // recount it to zero and burn it before they ever opened it.
-      const recipients =
-        roster.filter((m) => m.userId.toString() !== msg.userId.toString())
-          .length + (msg.viewOnceSelf === true ? 1 : 0);
+      const recipients = isWhisper(msg)
+        ? // A whisper's recipients are the people on its list who are still here.
+          (msg.whisperTo as any[]).filter((id: any) => memberIds.has(id.toString())).length
+        : roster.filter((m) => m.userId.toString() !== msg.userId.toString())
+            .length + (msg.viewOnceSelf === true ? 1 : 0);
       // Only count views from people who are still here — a departed member's
       // row would otherwise keep inflating the tally.
       const rows = await ctx.db
@@ -3783,7 +3908,16 @@ async function resolveReadSeq(ctx: any, roomId: any, cursor: number): Promise<nu
     // busy room; each is a small read only when the cursor moves.
     .take(8);
   let seq = 0;
+  // A whisper has no seq (it never counts in room-wide unread), so it is skipped.
   for (const m of rows) if ((m.seq ?? 0) > seq) seq = m.seq;
+  if (seq > 0 || rows.length < 8) return seq;
+  // Eight rows and none had a seq: a run of whispers. Look further back, once.
+  const more = await ctx.db
+    .query("messages")
+    .withIndex("by_room_time", (q: any) => q.eq("roomId", roomId).lte("createdAt", cursor))
+    .order("desc")
+    .take(WHISPER_RECOMPUTE_SCAN * 2);
+  for (const m of more) if ((m.seq ?? 0) > seq) seq = m.seq;
   return seq;
 }
 
@@ -3825,26 +3959,49 @@ async function markReadWithState(
     receipt = await ctx.db.get(id);
   }
 
+  // Two positions. `newest` is private: the newest thing THIS member can see,
+  // whispers included. `pubNewest` is what every PUBLIC cursor (lastReadAt,
+  // readClock, receiptMoves, delivered) may move to: the room's last message
+  // time and never a whisper's, or an outsider reading `getReadState` would see
+  // a cursor parked exactly on a whisper and know it exists. The room doc is
+  // read only for a member who has a whisper (state.whisperLast), so a room
+  // with none costs what it always did.
+  const hasWhisper = state.whisperLast !== undefined;
   let newest: number;
+  let pubNewest: number;
   if (upTo !== undefined) {
     newest = Math.min(upTo, Date.now());
+    pubNewest = newest;
+    if (hasWhisper) {
+      const room = await getLiveRoom(ctx, roomId);
+      pubNewest = Math.min(newest, room?.lastMessageTime ?? 0);
+    }
   } else {
     const room = await getLiveRoom(ctx, roomId);
-    newest = room?.lastMessageTime ?? 0;
+    pubNewest = room?.lastMessageTime ?? 0;
+    newest = Math.max(pubNewest, state.whisperLast?.at ?? 0);
   }
   const countsVanish = vanish === true && vanishCounts === true;
-  if ((receipt.lastReadAt ?? 0) >= newest) {
+  const pubMoves = (receipt.lastReadAt ?? 0) < pubNewest;
+  const privMoves = hasWhisper && (state.readAt ?? 0) < newest;
+  if (!pubMoves && !privMoves) {
     if (countsVanish && receipt.vanishSeenAt < (receipt.lastReadAt ?? 0)) {
       await ctx.db.patch(receipt._id, { vanishSeenAt: receipt.lastReadAt });
       await vanishAfterRead(ctx, roomId, userId, Date.now());
+    }
+    // Already at the newest: a whisper counter that is somehow still up is stale.
+    if ((state.whisperUnread ?? 0) > 0 && (state.whisperLast?.at ?? 0) <= Math.max(receipt.lastReadAt ?? 0, state.readAt ?? 0)) {
+      await ctx.db.patch(state._id, { whisperUnread: undefined });
     }
     return;
   }
   await consume(ctx, `read:${userId}`, MAX_READS_PER_MINUTE, 60 * 1000);
 
   const clock = Date.now();
+  // The private cursor (state.readAt, whisper unread) and the public one.
   const cursor = upTo !== undefined ? Math.min(upTo, clock) : clock;
-  const resolved = await resolveReadSeq(ctx, roomId, cursor);
+  const pubCursor = upTo !== undefined ? Math.min(cursor, pubNewest) : cursor;
+  const resolved = await resolveReadSeq(ctx, roomId, pubCursor);
   const readSeq = Math.max(state.readSeq, resolved);
 
   // Own runs the new position has passed are dropped or trimmed.
@@ -3854,6 +4011,11 @@ async function markReadWithState(
   const statePatch: Record<string, unknown> = {};
   if (readSeq !== state.readSeq) statePatch.readSeq = readSeq;
   if (state.readAt !== cursor) statePatch.readAt = cursor;
+  // The same patch zeroes this member's whisper counter, when the read reaches
+  // their newest whisper (a whisper newer than the cursor stays unread).
+  if ((state.whisperUnread ?? 0) > 0 && (state.whisperLast?.at ?? 0) <= cursor) {
+    statePatch.whisperUnread = undefined;
+  }
   if (runs.length !== (state.ownRuns ?? []).length ||
       JSON.stringify(runs) !== JSON.stringify(state.ownRuns ?? [])) {
     statePatch.ownRuns = runs.length > 0 ? runs : undefined;
@@ -3866,26 +4028,30 @@ async function markReadWithState(
   }
   if (Object.keys(statePatch).length > 0) await ctx.db.patch(state._id, statePatch);
 
-  const deliveredBefore = receipt.lastDeliveredAt ?? 0;
-  await appendReceiptMove(ctx, receipt, "read", {
-    before: receipt.lastReadAt ?? 0,
-    upTo: cursor,
-    at: clock,
-  });
-  if (cursor > deliveredBefore) {
-    await appendReceiptMove(ctx, receipt, "delivered", {
-      before: deliveredBefore,
-      upTo: cursor,
+  // Public cursors move only when a PUBLIC message is newer than they are. A
+  // read that only reaches a whisper writes nothing an outsider can observe.
+  if (pubMoves) {
+    const deliveredBefore = receipt.lastDeliveredAt ?? 0;
+    await appendReceiptMove(ctx, receipt, "read", {
+      before: receipt.lastReadAt ?? 0,
+      upTo: pubCursor,
       at: clock,
     });
+    if (pubCursor > deliveredBefore) {
+      await appendReceiptMove(ctx, receipt, "delivered", {
+        before: deliveredBefore,
+        upTo: pubCursor,
+        at: clock,
+      });
+    }
+    await ctx.db.patch(receipt._id, {
+      lastReadAt: pubCursor,
+      readClock: clock,
+      lastDeliveredAt: Math.max(deliveredBefore, pubCursor),
+      ...(pubCursor > deliveredBefore ? { deliveredClock: clock } : {}),
+      ...(countsVanish ? { vanishSeenAt: Math.max(receipt.vanishSeenAt, pubCursor) } : {}),
+    });
   }
-  await ctx.db.patch(receipt._id, {
-    lastReadAt: cursor,
-    readClock: clock,
-    lastDeliveredAt: Math.max(deliveredBefore, cursor),
-    ...(cursor > deliveredBefore ? { deliveredClock: clock } : {}),
-    ...(countsVanish ? { vanishSeenAt: Math.max(receipt.vanishSeenAt, cursor) } : {}),
-  });
   if (countsVanish) await vanishAfterRead(ctx, roomId, userId, clock);
 
   await scheduleReadDismiss(ctx, { userId, roomId, membership: state });
@@ -4010,6 +4176,15 @@ async function advanceDelivered(
   }
   const at = receipt.lastDeliveredAt ?? 0;
   if (at >= to) return;
+  // A whisper's push delivery proof must not move the PUBLIC delivered cursor
+  // past the room's last public message. Only a member holding a whisper can be
+  // affected, so only they pay the extra room read.
+  const st = await stateOf(ctx, roomId, userId);
+  if (st?.whisperLast !== undefined) {
+    const room = await getLiveRoom(ctx, roomId);
+    to = Math.min(to, room?.lastMessageTime ?? 0);
+    if (at >= to) return;
+  }
   const now = Date.now();
   await appendReceiptMove(ctx, receipt, "delivered", { before: at, upTo: to, at: now });
   await ctx.db.patch(receipt._id, { lastDeliveredAt: to, deliveredClock: now });
@@ -4137,11 +4312,50 @@ export const getReceiptTimes = query({
     roomId: v.id("rooms"),
     viewerUserId: v.id("users"),
     createdAt: v.number(),
+    // Optional and additive: names the message so a whisper's receipts can be
+    // narrowed to its list. Without it the server looks the row up by time.
+    messageId: v.optional(v.id("messages")),
   },
-  handler: async (ctx, { roomId, viewerUserId, createdAt }) => {
+  handler: async (ctx, { roomId, viewerUserId, createdAt, messageId }) => {
     const members = await receiptRoster(ctx, roomId);
     // Members only; the roster is already read, so this costs nothing.
     if (!members.some((m) => m.userId === viewerUserId)) return [];
+    // Receipts of a whisper are about its list only. The message is the one the
+    // caller names, else whatever sits at that exact time (one indexed read).
+    // A whisper the viewer is not in has no receipts to show.
+    const atTime: any[] =
+      messageId !== undefined
+        ? [await ctx.db.get(messageId)]
+        : await ctx.db
+            .query("messages")
+            .withIndex("by_room_time", (q: any) =>
+              q.eq("roomId", roomId).eq("createdAt", createdAt),
+            )
+            .take(5);
+    for (const m of atTime) {
+      if (!m || m.roomId.toString() !== roomId.toString() || !isWhisper(m)) continue;
+      if (!canSeeMessage(viewerUserId, m)) return [];
+      // Whisper receipts belong to the author alone, and say only WHO has
+      // seen it (from the private read position), never when.
+      if (m.userId.toString() !== viewerUserId.toString()) return [];
+      const lens0 = await lensFor(ctx, viewerUserId);
+      const seenRows: Array<{ userId: any; readAt: number | null; deliveredAt: number | null }> = [];
+      for (const uid of whisperAudience(m)) {
+        if (uid.toString() === viewerUserId.toString()) continue;
+        const [rc, st] = await Promise.all([
+          receiptOf(ctx, roomId, uid),
+          stateOf(ctx, roomId, uid),
+        ]);
+        if (!rc || !st) continue;
+        if (!lens0.canSee({ _id: uid, visibility: { seen: rc.seenVisibility } }, "seen")) continue;
+        seenRows.push({
+          userId: uid,
+          readAt: (st.readAt ?? 0) >= m.createdAt ? m.createdAt : null,
+          deliveredAt: null,
+        });
+      }
+      return seenRows;
+    }
     const lens = await lensFor(ctx, viewerUserId);
     const out: Array<{
       userId: any;

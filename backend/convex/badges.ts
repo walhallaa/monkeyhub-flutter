@@ -6,6 +6,7 @@ import { resolveMute } from "./mute";
 import { isTombstoned } from "./deletionCore";
 import { computePendingCounts } from "./userDerivedCore";
 import { roomUnread } from "./unread";
+import { canSeeMessage, isWhisper } from "./whisperCore";
 
 /**
  * Per-room unread counts and the single "needs attention" number that drives
@@ -70,7 +71,13 @@ export async function unreadForRoom(
     .take(UNREAD_CAP + 1);
 
   const mine = userId.toString();
-  const fresh = rows.filter((r: any) => r.userId.toString() !== mine);
+  // Whispers are counted from `roomUserState.whisperUnread`, never by this scan:
+  // skip every one (the unseeable ones must not count, and the visible ones
+  // would count twice).
+  const fresh = rows.filter(
+    (r: any) =>
+      r.userId.toString() !== mine && canSeeMessage(userId, r) && !isWhisper(r),
+  );
   const hasMention = fresh.some(
     (r: any) =>
       r.mentionsEveryone === true ||

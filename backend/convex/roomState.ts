@@ -166,6 +166,18 @@ export async function muteRoster(ctx: any, roomId: any): Promise<any[]> {
   return states.map((s: any) => ({ userId: s.userId, ...pickMute(s) }));
 }
 
+/**
+ * [muteRoster] for a known short list of people (a whisper's): one point read
+ * each instead of the whole roster. A person with no state row is not a member
+ * and is left out.
+ */
+export async function muteRosterFor(ctx: any, roomId: any, userIds: any[]): Promise<any[]> {
+  const states = await Promise.all(userIds.map((id) => stateOf(ctx, roomId, id)));
+  return states
+    .filter((s: any) => s)
+    .map((s: any) => ({ userId: s.userId, ...pickMute(s) }));
+}
+
 function pickMute(s: any) {
   return {
     muteNotifications: s.muteNotifications,
