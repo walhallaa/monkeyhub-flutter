@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whispers</title>
+<style>
+:root{
+  --bg:#0b0c0f; --panel:#13151a; --panel2:#1a1d24; --line:#262a33; --ink:#eceef2; --ink2:#a4aab6; --ink3:#6b7280;
+  --ok:#34d27b; --acc:#8b7cff; --warn:#ffb547; --bad:#ff6b6b; --hush:#b59cff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--acc)}
+.wrap{max-width:1120px;margin:0 auto;padding:48px 24px 120px}
+h1{font-size:40px;line-height:1.1;letter-spacing:-.02em;margin:0 0 12px}
+h2{font-size:26px;letter-spacing:-.01em;margin:64px 0 14px;padding-top:8px}
+h3{font-size:17px;margin:28px 0 8px}
+p,li{color:var(--ink2)} strong,b{color:var(--ink)}
+.lede{font-size:18px;max-width:820px}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin-bottom:10px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0}
+.toc a{font-size:13px;color:var(--ink2);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 22px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.verdict{border-left:3px solid var(--ok);background:linear-gradient(90deg,rgba(52,210,123,.08),transparent 60%);padding:16px 22px;border-radius:0 14px 14px 0;margin:18px 0}
+.verdict p{margin:.3em 0;color:var(--ink)}
+.risk{border-left:3px solid var(--warn);background:linear-gradient(90deg,rgba(255,181,71,.07),transparent 60%);padding:14px 22px;border-radius:0 14px 14px 0;margin:14px 0}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--ink3);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+td{color:var(--ink2)}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--panel2);padding:1px 6px;border-radius:6px;color:#cfd5df}
+.pill{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;border-radius:999px;padding:2px 9px;border:1px solid var(--line)}
+.done{color:var(--ok);border-color:rgba(52,210,123,.4)}
+.next{color:var(--acc);border-color:rgba(139,124,255,.4)}
+.later{color:var(--ink3)}
+
+/* ---------- prototype ---------- */
+.proto{display:grid;grid-template-columns:380px 1fr;gap:28px;align-items:start}
+@media(max-width:900px){.proto{grid-template-columns:1fr}}
+.phone{width:380px;height:760px;border-radius:52px;background:#000;padding:12px;box-shadow:0 0 0 1px #2a2d35,0 30px 80px rgba(0,0,0,.6);position:relative}
+.screen{position:relative;width:100%;height:100%;border-radius:42px;overflow:hidden;background:#0e0f13;display:flex;flex-direction:column}
+.status{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:14px;font-weight:600;color:#fff}
+.hdr{display:flex;align-items:center;gap:10px;padding:6px 14px 10px;border-bottom:1px solid #1d2027}
+.hdr .back{color:var(--acc);font-size:26px;line-height:1;width:20px}
+.gav{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#ffb547,#ff6b9b);display:grid;place-items:center;font-weight:700;color:#111;font-size:14px}
+.hdr .t{font-weight:600;color:#fff;font-size:15px;line-height:1.2}
+.hdr .s{font-size:12px;color:var(--ink3)}
+.feed{flex:1;overflow-y:auto;padding:12px 10px 8px;display:flex;flex-direction:column;gap:3px;scroll-behavior:smooth}
+.row{display:flex;flex-direction:column;max-width:78%}
+.row.me{align-self:flex-end;align-items:flex-end}
+.row.them{align-self:flex-start}
+.who{font-size:12px;font-weight:600;margin:8px 0 2px 12px}
+.b{padding:8px 13px;border-radius:19px;font-size:15px;line-height:1.35;color:#fff;position:relative;cursor:default;user-select:none;transition:transform .18s cubic-bezier(.3,1.4,.5,1)}
+.b:active{transform:scale(.97)}
+.me .b{background:#3a7bff}
+.them .b{background:#24262d}
+.b.wh{background:linear-gradient(180deg,rgba(181,156,255,.20),rgba(181,156,255,.13));box-shadow:inset 0 0 0 1px rgba(181,156,255,.35)}
+.me .b.wh{background:linear-gradient(180deg,#5a4bb8,#4c3fa3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.wtag{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--hush);margin-bottom:3px;letter-spacing:.01em}
+.me .wtag{color:rgba(255,255,255,.78)}
+.wtag svg{flex:none}
+.quote{border-left:3px solid var(--hush);padding:2px 8px;margin:2px 0 5px;font-size:13px;color:rgba(255,255,255,.7);border-radius:3px;background:rgba(255,255,255,.06)}
+.ticks{font-size:11px;color:rgba(255,255,255,.55);margin:1px 6px 0}
+.sys{align-self:center;font-size:12px;color:var(--ink3);margin:10px 0}
+.new{animation:land .42s cubic-bezier(.2,1.3,.4,1)}
+@keyframes land{from{transform:translateY(14px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+
+.dock{padding:6px 10px 26px;border-top:1px solid #1d2027;background:#0e0f13}
+.lane{display:flex;align-items:center;gap:9px;margin:0 2px 7px;padding:7px 10px 7px 8px;border-radius:16px;background:rgba(181,156,255,.12);box-shadow:inset 0 0 0 1px rgba(181,156,255,.28);transform-origin:bottom center;animation:grow .32s cubic-bezier(.2,1.25,.4,1)}
+@keyframes grow{from{transform:scaleY(.6) translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.lane .rail{width:3px;align-self:stretch;border-radius:3px;background:var(--hush)}
+.faces{display:flex}
+.face{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#111;box-shadow:0 0 0 2px #1a1b22;margin-left:-6px;animation:pop .36s cubic-bezier(.2,1.5,.4,1) both}
+.face:first-child{margin-left:0}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.lane .txt{flex:1;min-width:0;cursor:pointer}
+.lane .l1{font-size:12.5px;font-weight:600;color:var(--hush);line-height:1.2}
+.lane .l2{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--ink2);cursor:pointer;background:rgba(255,255,255,.06)}
+.reply{display:flex;gap:9px;margin:0 2px 7px;padding:6px 10px 6px 8px;border-radius:14px;background:#17191f}
+.reply .rail{width:3px;border-radius:3px;background:var(--acc)}
+.reply .l1{font-size:12.5px;font-weight:600;color:var(--acc)}
+.reply .l2{font-size:12px;color:var(--ink2)}
+.inrow{display:flex;align-items:flex-end;gap:8px}
+.field{flex:1;min-height:40px;border-radius:21px;background:#1a1c22;display:flex;align-items:center;padding:0 14px;transition:background .25s, box-shadow .25s}
+.field.wh{background:#1d1a29;box-shadow:inset 0 0 0 1px rgba(181,156,255,.35)}
+.field input{all:unset;flex:1;font-size:15px;color:#fff}
+.field input::placeholder{color:#6b7280}
+.send{width:40px;height:40px;border-radius:50%;background:#3a7bff;display:grid;place-items:center;cursor:pointer;flex:none;position:relative;transition:background .25s,transform .15s}
+.send.wh{background:#6a55d8}
+.send:active{transform:scale(.92)}
+.send svg{transition:transform .38s cubic-bezier(.2,1.5,.4,1)}
+.send.kick svg{transform:translateY(-3px) rotate(-8deg) scale(1.08)}
+.hint{font-size:11px;color:var(--ink3);text-align:center;margin-top:6px}
+
+.menu{position:absolute;right:16px;bottom:88px;width:230px;border-radius:16px;background:rgba(36,38,46,.96);box-shadow:0 18px 50px rgba(0,0,0,.6);overflow:hidden;transform-origin:bottom right;animation:menu .26s cubic-bezier(.2,1.3,.4,1);z-index:5}
+@keyframes menu{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.mi{display:flex;align-items:center;gap:12px;padding:12px 16px;color:#fff;font-size:15px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.06)}
+.mi:hover{background:rgba(255,255,255,.06)}
+.mi .sub{font-size:12px;color:var(--ink3)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.42);z-index:4;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+
+.sheet{position:absolute;left:0;right:0;bottom:0;height:78%;background:#16171c;border-radius:28px 28px 0 0;z-index:6;display:flex;flex-direction:column;animation:up .34s cubic-bezier(.2,1,.3,1)}
+@keyframes up{from{transform:translateY(100%)}}
+.grab{width:36px;height:5px;border-radius:3px;background:#3a3d46;margin:8px auto 4px}
+.sh{display:flex;align-items:center;padding:4px 14px 8px}
+.sh .ttl{flex:1;text-align:center;font-weight:600;color:#fff}
+.sh .close{width:30px;height:30px;border-radius:50%;background:#24262d;display:grid;place-items:center;color:var(--ink2);cursor:pointer}
+.sh .sp{width:30px}
+.recent{display:flex;gap:8px;padding:2px 14px 10px;overflow-x:auto}
+.chip{flex:none;font-size:13px;padding:6px 11px;border-radius:999px;background:#22242b;color:var(--ink);cursor:pointer;white-space:nowrap}
+.chip:hover{background:#2a2d35}
+.slabel{font-size:12px;color:var(--ink3);letter-spacing:.04em;text-transform:uppercase;padding:6px 18px}
+.list{flex:1;overflow-y:auto;padding:0 8px 150px}
+.pr{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:12px;cursor:pointer}
+.pr:hover{background:#1c1e24}
+.pr.off{opacity:.42;cursor:not-allowed}
+.pav{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#111}
+.pn{flex:1}
+.pn .n{color:#fff;font-size:15px}
+.pn .m{font-size:12px;color:var(--ink3)}
+.pn .m.no{color:#ff8a8a}
+.chk{width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1.6px #4a4e59;display:grid;place-items:center;transition:background .18s, box-shadow .18s}
+.chk.on{background:var(--hush);box-shadow:none;animation:pop .3s cubic-bezier(.2,1.6,.4,1)}
+.floor{position:absolute;left:0;right:0;bottom:0;padding:12px 14px 26px;background:#16171c;box-shadow:0 -14px 18px #16171c}
+.sum{font-size:12.5px;color:var(--ink2);text-align:center;margin-bottom:9px;min-height:18px}
+.cta{height:50px;border-radius:25px;background:#6a55d8;color:#fff;font-weight:600;display:grid;place-items:center;cursor:pointer;transition:opacity .2s, transform .15s}
+.cta:active{transform:scale(.98)}
+.cta.dis{opacity:.35;pointer-events:none}
+
+.ctrl .card{margin-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.seg button{all:unset;cursor:pointer;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--ink2)}
+.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.listrow{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:#0f1014;border:1px solid var(--line)}
+.listrow .t{color:#fff;font-weight:600;font-size:15px}
+.listrow .p{font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.badge{min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 6px;margin-left:auto}
+.push{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07);font-size:13px}
+.push b{display:block;color:#fff}
+.small{font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="kicker">Feature design · living · started 2026-12-17</div>
+<h1>Whispers</h1>
+<p class="lede">Send a message in a group that only some of its people can see. Everyone else sees nothing: no bubble, no gap,
+no unread count, no preview, no push, no "typing". It stays in the conversation it's about, with replies, reactions and
+receipts working inside the whisper. Backend: <code>backend/convex</code>, checked against
+<code>docs/backend/backend-handbook.html</code>. UI rules: <code>docs/architecture/ui-architecture.html</code>. Motion:
+<code>docs/design/chat-chrome-language.md</code>.</p>
+<div class="toc">
+<a href="#decided">Decided</a><a href="#proto">Prototype</a><a href="#promise">The promise</a><a href="#ux">UX</a>
+<a href="#edge">Edge cases</a><a href="#backend">Backend</a><a href="#surfaces">Every surface</a><a href="#compat">Old builds</a>
+<a href="#e2ee">E2EE</a><a href="#cost">Cost</a><a href="#tests">Tests</a><a href="#phases">Phases</a><a href="#risks">Risks</a><a href="#open">Open questions</a>
+</div>
+
+<div class="verdict">
+<p><b>Picking:</b> you choose who's in. "Everyone but…" is a shortcut in the same list, and the list always shows the actual names before you send.
+Under the hood a whisper is always a fixed list of people, set when it's sent.</p>
+<p><b>Enforcement:</b> on the server. A whisper never leaves the server for anyone outside its list, and every read path goes through one gate,
+<code>canSeeMessage</code>, which a coverage test pins.</p>
+<p><b>Cost:</b> anyone outside the whisper pays nothing. A whisper to k people writes 1 message plus k small rows, and re-runs only those k chat lists.</p>
+</div>
+
+<h2 id="decided">1. Decided</h2>
+<div class="tbl"><table>
+<tr><th>#</th><th>Decision</th><th>Why</th></tr>
+<tr><td>D1</td><td><b>Pick people in, not out.</b> "Everyone but…" is a shortcut that ticks everyone so you untick the exceptions</td>
+<td>When you pick people in, a mistake only means someone misses the message. When you leave people out, a mistake shows the gossip to the person it's about. The picker shows the resulting names either way.</td></tr>
+<tr><td>D2</td><td><b>The list is fixed when you send</b>, stored as user ids on the message</td><td>"Everyone but Ali" stored as a rule would show old whispers to every new member.</td></tr>
+<tr><td>D3</td><td><b>Invisible to everyone else.</b> No placeholder, no "a hidden message" line, no gap in the transcript</td><td>A placeholder tells people gossip is happening, which defeats the feature.</td></tr>
+<tr><td>D4</td><td><b>A whisper per message</b>, with a <b>sticky whisper mode</b> in the composer (not a side chat)</td><td>The gossip stays next to the conversation it's about. "Make a new group" already exists for anything longer.</td></tr>
+<tr><td>D5</td><td><b>Replies stay inside.</b> A reply to a whisper is a whisper to the same people. You can narrow the list, never widen it (the server enforces this)</td><td>A public reply would quote the whisper's text to the whole group.</td></tr>
+<tr><td>D6</td><td><b>Groups of 3 or more only.</b> At most <b>32 people</b> in one whisper, not counting the sender</td><td>In a group of 2 a whisper is just a DM. The cap keeps a send to ≤ 32 small writes. "Everyone but…" shows only when the group has ≤ 33 other people.</td></tr>
+<tr><td>D7</td><td><b>No forwarding, no pinning, no "@everyone"</b> in a whisper. Copying text and personal bookmarks still work</td><td>Pins are room-wide, and "@everyone" would reach people outside the whisper. Blocking forwards protects the person whispering; copy-paste can't be stopped, and the first-use card says so honestly.</td></tr>
+<tr><td>D8</td><td><b>Admins see nothing extra.</b> An "Allow whispers" switch in group settings: <b>on</b> by default for private groups, <b>off</b> for public (Discover) rooms</td><td>Public rooms are where strangers meet, and a private side channel there is a harassment vector.</td></tr>
+<tr><td>D9</td><td><b>Only people whose every signed-in device can show whispers</b> can be picked. Everyone else is greyed out with "Needs the latest app"</td><td>An old build would draw a whisper as a normal bubble, and its owner might answer in public. See <a href="#compat">old builds</a>.</td></tr>
+<tr><td>D10</td><td><b>Not in encrypted rooms yet.</b> The option is hidden and the server refuses. They arrive with group E2EE as an MLS subgroup</td><td>One MLS group per room means every device in the room could decrypt the whisper. Hiding it on the server is not end-to-end. Refusing until then is the safe choice.</td></tr>
+</table></div>
+
+<h2 id="proto">2. Prototype</h2>
+<p>This is a live mock. Hold the send button (or click ⋯) to open send options, then pick <b>Whisper…</b>. You can also tap <b>Whisper to …</b> under any message.
+Use <b>View as</b> to see the same chat through each person's eyes: whispers they aren't in simply don't exist for them, and neither does their chat-list preview, unread count or push.</p>
+<div class="proto">
+  <div class="phone"><div class="screen" id="screen">
+    <div class="status"><span>9:41</span><span>●●● 82</span></div>
+    <div class="hdr"><span class="back">‹</span><div class="gav">S</div><div><div class="t">Saturday crew</div><div class="s" id="hdrsub">5 people</div></div></div>
+    <div class="feed" id="feed"></div>
+    <div class="dock" id="dock"></div>
+  </div></div>
+  <div class="ctrl">
+    <div class="card">
+      <b>View as</b>
+      <div class="seg" id="viewas"></div>
+      <div class="small" id="viewnote" style="color:var(--ink3)"></div>
+    </div>
+    <div class="card">
+      <b>Their chat list row</b>
+      <div style="height:8px"></div>
+      <div class="listrow"><div class="gav">S</div><div style="min-width:0"><div class="t">Saturday crew</div><div class="p" id="lp"></div></div><div class="badge" id="lb"></div></div>
+      <div class="push" id="lpush"></div>
+    </div>
+    <div class="card small">
+      <b>Things to try</b>
+      <ul style="margin:6px 0 0;padding-left:18px">
+        <li>Whisper to Ayşe and Can about Ali, then view as Ali. Nothing changed for Ali: no bubble, no unread count, same preview.</li>
+        <li>Open the picker, tap <b>Everyone but…</b>, then untick Ali. The summary reads out who will see it and who won't.</li>
+        <li>Deniz is on an old build, so the picker greys them out with a reason.</li>
+        <li>View as Ayşe and reply to the whisper. Whisper mode turns on with the same people: the reply can't leak.</li>
+        <li>Send a second whisper. Whisper mode stays on (sticky) until you close it with ×.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<h2 id="promise">3. The promise (what a whisper guarantees)</h2>
+<div class="card"><ol>
+<li><b>Nobody outside the list can learn it exists</b> from anything the app shows: transcript, chat-list order, preview, time, unread count,
+badge, mention dot, push, "typing", read ticks, reactions, media tabs, search, pins, threads, reply quotes. This includes the
+<i>timing</i>: a whisper does not bump the room's <code>lastMessageTime</code>, so the room doesn't jump up anyone else's list.</li>
+<li><b>The server never sends it to them.</b> This isn't a filter in the app. The bytes never reach their device.</li>
+<li><b>It can't leak through a reply.</b> A reply or a reaction to a whisper stays inside that whisper's list.</li>
+<li><b>The list never grows.</b> New members, people who rejoin after leaving, and admins get nothing.</li>
+<li><b>Honest limits, said once:</b> the people you whisper to can screenshot it or copy the text. The first-use card says so in one line.</li>
+</ol></div>
+
+<h2 id="ux">4. UX</h2>
+
+<h3>4.1 Ways in (each takes one gesture)</h3>
+<div class="tbl"><table>
+<tr><th>Where</th><th>What</th><th>Notes</th></tr>
+<tr><td><b>Hold send</b> (groups)</td><td>Holding the send button opens a send-options menu: <i>Whisper…</i> and <i>Schedule…</i></td>
+<td>Follows the swipe-up fork's rule: a menu only when there are two real choices. In DMs, holding still goes straight to Schedule as today. When whispers are off or unavailable (the admin switched them off, or the room is encrypted), the hold goes straight to Schedule there too. <code>SendButton</code> gains an <code>options</code> list; the hold ring stays.</td></tr>
+<tr><td><b>Hold a message</b></td><td>"Whisper to Ayşe" in the hold menu on anyone else's message in a group</td>
+<td>The fastest way to start gossip: it opens whisper mode already set to that person, with no picker, and arms a reply to their message. On your own messages the row isn't shown.</td></tr>
+<tr><td><b>Reply to a whisper</b></td><td>Swipe, hold → Reply, or the hover arrow</td><td>Whisper mode turns on with that whisper's list. The reply card and the whisper lane show together (see 4.3).</td></tr>
+<tr><td><b>A member's profile card</b> (tap a name or avatar in the group)</td><td>A "Whisper" action next to Message and Call</td><td>Same as "Whisper to …".</td></tr>
+<tr><td><b>Keyboard</b> (desktop, iPad)</td><td><code>⌘⇧J</code> opens the picker; <code>Esc</code> on an empty field ends whisper mode (after the reply card, in that order)</td><td>Registered in the shortcut catalog. Not <code>⌘W</code> (closes the window) and not <code>⌘⇧W</code>.</td></tr>
+</table></div>
+
+<h3>4.2 The picker ("Whisper to")</h3>
+<ul>
+<li><b>A sheet</b> (<code>showAdaptiveSheet</code>, <code>SheetFrame</code>) that does one thing: choose people. Its parts, top to bottom: <code>SheetCloseButton</code> top left, the title "Whisper to", a search field once the group has more than 8 people, then a <b>Recent</b> row of up to 3 chips (lists you've used in this room, for example "Ayşe + Can"), then the member list.</li>
+<li><b>Rows</b> show <code>UserAvatar</code>, name and <code>SelectionCheck</code>, and the whole row is the tap target (≥ 44pt, <code>SpringPress</code>). You are never in the list.
+  People who blocked you or whom you blocked aren't listed. People who can't receive whispers are greyed out with their reason on the second line ("Needs the latest app").</li>
+<li><b>"Everyone but…"</b> is the first row, shown only when 3 to 33 other people are pickable. It ticks everyone, and from then on every unticked row is labelled <i>"won't see it"</i> in the warn tone,
+  so whoever is left out is the thing that stands out. Tap it again to clear everyone.</li>
+<li><b>The summary line</b> above the button names both sides, the people who will see it and the people who won't: "Ayşe and Can will see it. Deniz and Ali won't." ·
+  "Ayşe, Can and 6 others will see it. Ali won't." A side with more than 3 people shows 2 names and "N others". It never says "Everyone except Ali (8 people)", because that can't tell you which side the 8 counts.</li>
+<li><b>The button</b> (<code>SheetActionButton</code> in <code>FloatingFloor</code>): "Whisper to 2". It's disabled until at least 1 person is picked.
+  If everyone ends up picked, the summary says "That's everyone. Send it normally instead?" and the button changes to <i>Send to everyone</i>, which closes whisper mode.</li>
+<li>Picking "Recent" or confirming opens <b>whisper mode</b> in the composer (4.3). Nothing is sent from the sheet.</li>
+</ul>
+
+<h3>4.3 Whisper mode in the composer</h3>
+<ul>
+<li><b>A whisper lane</b> sits in the dock directly above the field, as its own lane (a mode, not a context card), so it can sit together with a reply or edit card.
+  It's built on <code>ComposerContextCard</code> with a new <code>tone: whisper</code>, as a new <code>ComposerWhisperCard</code>. Inside: the hush rail, a stack of faces (up to 4, then "+3"), the title
+  <i>Whispering to Ayşe and Can</i>, the hint <i>Only they can see these messages</i>, and <code>DrawnCloseGlyph</code> ×. Tap the lane to reopen the picker with the current list.</li>
+<li><b>The field changes look</b>: the plate takes the whisper tint and a hairline in the hush colour, and the hint reads <i>Whisper to Ayşe and Can</i>. <b>The send disc</b>
+  takes the hush colour and its glyph becomes the whisper glyph. That tells you what Send will do without reading anything.</li>
+<li><b>Sticky:</b> whisper mode stays on across sends and is saved with the room's draft (it survives leaving the room and relaunching the app).
+  It ends with ×, <code>Esc</code>, or when every person on the list has left the group.</li>
+<li><b>Every kind of send works</b> as a whisper: text, photos and albums, video, voice, video notes, files, GIFs, stickers, location, and polls. In whisper mode, <b>scheduled messages</b> are
+  scheduled as whispers (and the scheduled pill shows the hush glyph). Live location is not offered. View-once photos are fine, counted over the list.</li>
+<li><b>Mentions</b> inside a whisper only suggest people on the list. <b>@everyone</b> isn't offered.</li>
+</ul>
+
+<h3>4.4 In the transcript</h3>
+<ul>
+<li><b>Whisper bubbles are tinted</b>, and every app theme provides the tint: <code>theme.whisperTint</code>, mixed from the theme's accent like <code>vanish_palette.dart</code>, never a literal colour.
+  Your own whispers use a deeper version of your bubble colour. Received ones get a soft hush wash with a hairline edge.</li>
+<li><b>A header inside the bubble</b> (caption style, hush ink): the whisper glyph plus <i>Whisper to Ayşe, Can</i> on yours, or <i>Whisper to you and Can</i> on received ones.
+  Consecutive whispers to the same list share one header, the way sender names group.</li>
+<li><b>A reply quote</b> inside a whisper uses the hush rail, so a quote can't be mistaken for a public message.</li>
+<li><b>Accessibility:</b> each bubble's semantics begin with "Whisper to Ayşe and Can." The tint is never the only signal; the header always is there.</li>
+</ul>
+
+<h3>4.5 Chat list, notifications, receipts, reactions</h3>
+<ul>
+<li><b>Chat list</b> (people on the list only): the preview shows the whisper glyph, then <i>Ayşe: text</i>, the same as other kinds that start with a glyph. The row moves up by the whisper's time. The unread count includes it. Everyone else's row doesn't change.</li>
+<li><b>Push</b> (people on the list only): title is the room, body is <i>Ayşe whispered: text</i>. It follows the reader's own preview settings. If they hide previews, the body is <i>New whisper</i>.
+  Secret rooms keep their neutral copy. The payload carries <code>whisper: 1</code>, never the list.</li>
+<li><b>Ticks and "seen by"</b> count only the people on the list: <i>Seen by 2 of 2</i>. The "seen by" sheet lists only them.</li>
+<li><b>Reactions</b> are open to people on the list only, and reaction pushes stay inside.</li>
+<li><b>Typing:</b> while you type in whisper mode, only the list sees <i>Ayşe is whispering…</i>. Nobody else sees "typing".</li>
+</ul>
+
+<h3>4.6 First use, errors</h3>
+<ul>
+<li><b>First whisper ever</b> (once per account): a one-line card inside the lane, <i>Hidden from everyone else here. They can still screenshot it.</i>, with <i>Got it</i>. It isn't a modal and doesn't block sending.</li>
+<li><b>Someone left before you sent:</b> the bubble fails with <i>Ali isn't in the group any more</i> · <i>Send to Ayşe only</i> (one tap, re-sends to the people who remain).</li>
+<li><b>Someone became unable to receive it</b> (they signed in on an old build): the same pattern, <i>Can needs the latest app</i> · <i>Send without Can</i>.</li>
+<li><b>An admin turned whispers off:</b> whisper mode ends with a toast, <i>Whispers are off in this group</i>. The draft text stays in the field.</li>
+<li><b>Offline:</b> the outbox keeps the list with the message, and a resend is checked again by the server (the same rules as above).</li>
+</ul>
+
+<h3>4.7 Motion and haptics</h3>
+<div class="tbl"><table>
+<tr><th>Moment</th><th>Motion</th><th>Haptic</th></tr>
+<tr><td>Whisper mode on</td><td>The lane grows in (<code>GlassReveal</code>, never faded). Faces pop in, 40 ms apart. The field and send disc cross-fade their <i>colour</i> over 220 ms (no blur animates). <code>ContextRail(animateIn)</code></td><td><code>selectionClick</code></td></tr>
+<tr><td>Send a whisper</td><td>The send glyph does <code>GlyphKick.pop</code>. The bubble lands like any other: a whisper isn't a "moment"</td><td>Same as a normal send</td></tr>
+<tr><td>Picker row ticked</td><td><code>SelectionCheck</code> pop. The summary line updates with <code>SlideSwap</code></td><td><code>selectionClick</code></td></tr>
+<tr><td>"Everyone but…"</td><td>All checks fill top to bottom, 18 ms apart (capped at 300 ms)</td><td>One <code>lightImpact</code></td></tr>
+<tr><td>Whisper mode off (×)</td><td><code>DrawnCloseGlyph</code>. The lane collapses and the colours return</td><td><code>selectionClick</code></td></tr>
+</table></div>
+<p>All of it snaps to rest under Calm (<code>MotionScope</code>). Kits: the lane and field use <code>LiquidGlass</code>, and Material/Lite get their own paint through the existing skins. Render a PNG in every kit before calling it done (checklist §10).</p>
+
+<h3>4.8 Strings (go through <code>tool/arb_add.py</code>, all 12 locales, no em dashes)</h3>
+<p class="small"><code>whisperAction</code> Whisper… · <code>whisperTo</code> Whisper to {name} · <code>whisperPickerTitle</code> Whisper to ·
+<code>whisperEveryoneBut</code> Everyone but… · <code>whisperWontSee</code> won't see it · <code>whisperSummary*</code> (plural ICU, names first; placeholders are ordered alphabetically, see the l10n memory note) ·
+<code>whisperLaneTitle</code> Whispering to {names} · <code>whisperLaneHint</code> Only they can see these messages · <code>whisperFieldHint</code> Whisper to {names} ·
+<code>whisperBubbleHeaderMine</code> Whisper to {names} · <code>whisperBubbleHeaderTheirs</code> Whisper to you and {names} · <code>whisperPushBody</code> {name} whispered: {text} ·
+<code>whisperPushHidden</code> New whisper · <code>whisperTyping</code> {name} is whispering… · <code>whisperFirstUse</code> Hidden from everyone else here. They can still screenshot it. ·
+<code>whisperNeedsUpdate</code> Needs the latest app · <code>whisperLeft</code> {name} isn't in the group any more · <code>whisperSendWithout</code> Send without {name} ·
+<code>whisperOff</code> Whispers are off in this group · <code>whisperSetting</code> Allow whispers · <code>whisperSettingFooter</code> Members can send messages that only the people they pick can see.</p>
+
+<h2 id="edge">5. Edge cases</h2>
+<div class="tbl"><table>
+<tr><th>Case</th><th>Behaviour</th></tr>
+<tr><td>Someone on the list leaves or is removed</td><td>They lose the room, so they lose its whispers. If they rejoin, they see again only the whispers they were on (the same rule as any history they had).</td></tr>
+<tr><td>The sender leaves</td><td>The whisper stays for the people on the list, like any message from a former member.</td></tr>
+<tr><td>A new member joins</td><td>Sees no earlier whispers (D2), and is pickable in new ones.</td></tr>
+<tr><td>Blocks</td><td>Blocked people aren't pickable in either direction. The existing <code>blockedAuthors</code> filter still applies on top.</td></tr>
+<tr><td>Reply to a public message while in whisper mode</td><td>Allowed. The quote is of a public message, so nothing leaks. The reply is a whisper.</td></tr>
+<tr><td>Reply to a whisper while in whisper mode with a different list</td><td>The lane switches to the parent's list, narrowed to the people on your current list who are also on the parent's (never widened). If none of your current list is on the parent's, it uses the parent's list. <code>SlideSwap</code> on the lane text.</td></tr>
+<tr><td>Edit</td><td>Text can be edited, as for any message. The list can't be changed.</td></tr>
+<tr><td>Delete</td><td>Sender only, as today. Pushes are revoked for the people on the list only. Previews and unread counts for people on the list are fixed up (§6.4).</td></tr>
+<tr><td>Vanish mode, secret rooms</td><td>Whispers get the same lifetime as other messages there (<code>expiresAt</code>, <code>vanishUntil</code>). "Seen by everyone" for burning means everyone <i>on the list</i>.</td></tr>
+<tr><td>Threads</td><td>A whisper can be a thread reply only if the root is visible to everyone on the list. Opening a thread shows only what you can see. A whisper can't be a thread root in v1.</td></tr>
+<tr><td>Report a whisper</td><td>Someone on the list reports it. The moderation context includes only what <i>the reporter</i> can see.</td></tr>
+<tr><td>Child accounts</td><td>Whispers follow the room's existing child rules. Anything a guardian can see of their child's chats includes whispers to or from the child (to verify before building: §13).</td></tr>
+<tr><td>Account merge</td><td><code>whisperTo</code> ids are repointed from the merged-away account to the surviving one (the merge coverage test lists every user reference).</td></tr>
+<tr><td>Account deletion</td><td>A deleted id left in a <code>whisperTo</code> is harmless (nobody signs in as it). The message itself goes when its room or author is deleted, as today.</td></tr>
+</table></div>
+
+<h2 id="backend">6. Backend</h2>
+
+<h3>6.1 Data (additive only)</h3>
+<div class="tbl"><table>
+<tr><th>Where</th><th>Field</th><th>Notes</th></tr>
+<tr><td><code>messages</code></td><td><code>whisperTo?: v.array(v.id("users"))</code></td><td>Sorted, without the sender, 1 to 32 ids, never patched after insert (R10 holds: fixed and small). <b>No new index</b> (R13): every reader already has the row in hand.</td></tr>
+<tr><td><code>roomUserState</code></td><td><code>whisperUnread?: number</code>, <code>whisperLast?: {messageId, text, at, senderId}</code></td><td>Kept up to date when a whisper is written (R8). This is the per-viewer half of unread and preview. <code>text</code> is the same ≤ 100-char preview as <code>roomPreviewFor</code>.</td></tr>
+<tr><td><code>rooms</code></td><td><code>whispers?: "on" | "off"</code></td><td>Unset means on for private groups and off for public ones (D8).</td></tr>
+<tr><td><code>userDevices</code> → <code>userPushState.devices[]</code></td><td><code>whisperReady?: true</code></td><td>Set by new builds when they register the device. Copied into <code>userPushState</code> so the readiness check is one read per person (§7).</td></tr>
+<tr><td><code>typingIndicators</code></td><td><code>whisperTo?: v.array(v.id("users"))</code></td><td>The typing queries only return the row to people on the list.</td></tr>
+<tr><td><code>referenceRules.ts</code></td><td><code>messages.whisperTo</code>, <code>roomUserState.whisperLast.messageId</code>, <code>typingIndicators.whisperTo</code></td><td><code>softRef</code>, with a merge repoint for <code>whisperTo</code>. The coverage test fails until they're declared.</td></tr>
+</table></div>
+
+<h3>6.2 Send (<code>sendCore</code>, so scheduled, polls, games and media inherit it)</h3>
+<ol>
+<li><code>guardOutgoing</code> as today. Then the <b>whisper guard</b>: room is a group with ≥ 3 members, not E2EE, whispers are on;
+  the list has 1 to 32 people, no duplicates, no sender, all current members, none blocked either way, all <code>whisperReady</code>. If there's a <code>replyToId</code> to a whisper, the new list must be a non-empty subset of the parent's list plus its sender, minus you.
+  A <code>replyToId</code> to a whisper with no list is refused (<code>WHISPER_REPLY_PUBLIC</code>), so an old or buggy client can't reply in public.</li>
+<li>Insert with <code>whisperTo</code>. <b>The hook does not give it a room <code>seq</code></b> and doesn't call <code>noteOwnMessage</code>: room-wide unread arithmetic never sees whispers, so nobody outside the list gets an unread count or a gap.</li>
+<li><b>No <code>rooms</code> patch</b>: <code>lastMessage*</code>, <code>alertBurstAt</code>, <code>lastEveryoneSeq</code> and <code>lastMessageTime</code> are left alone. Instead, each person on the list gets <code>whisperUnread += 1</code> and <code>whisperLast</code>, and the sender gets <code>whisperLast</code> (k + 1 small patches).</li>
+<li>Mentions limited to the list. <code>mentionsEveryone</code> refused. <code>mentionInbox</code> rows only for people on the list.</li>
+<li><code>sendMessagePush</code> with <code>onlyUserIds = whisperTo</code>. <code>getMemberIds</code> takes the list and returns those people only (mute flags kept).</li>
+</ol>
+
+<h3>6.3 The one gate</h3>
+<p><code>canSeeMessage(viewerId, msg)</code> is pure and needs no reads: true if <code>msg.whisperTo</code> is unset, or the viewer is the author or on the list. Every function that returns a
+message, part of one, or something derived from one calls it. <b>A coverage test</b>, in the style of the existing hook and reference-rule tests, lists every
+<code>ctx.db.query("messages")</code> and every <code>ctx.db.get</code> on a message id in public functions. Each one must call the gate or appear in an allowlist with a written reason (deletion steps, retention, merge). A new reader that forgets the gate fails CI, so a forgotten filter is caught before it can leak.</p>
+
+<h3>6.4 Unread, preview, read, delete</h3>
+<ul>
+<li><b>Unread</b> = <code>roomUnread</code> as today + <code>whisperUnread</code>. The <code>unreadForRoom</code> scan fallback skips rows the viewer can't see (they are already in hand). The badge total follows automatically.</li>
+<li><b>Preview and order</b>: <code>listUserRooms</code> shows the newer of the room's public preview and the viewer's <code>whisperLast</code>, and sorts by <code>max(room.lastMessageTime, whisperLast.at)</code>. That's 0 extra reads: the state row is already read.</li>
+<li><b>Read</b>: <code>markRoomRead</code> already writes <code>roomUserState</code>. It also zeroes <code>whisperUnread</code>, and moves the cursor to <code>max(room.lastMessageTime, whisperLast.at)</code>. 0 extra writes.
+  <code>resolveReadSeq</code> skips rows with no seq (whispers).</li>
+<li><b>Ticks</b>: the timestamp cursors are unchanged. "Seen by" and ticks on a whisper are worked out over the list only: <code>getReceiptTimes</code> filters people by the list, and the client does the same for ticks.</li>
+<li><b>Delete</b>: for each person on the list whose <code>whisperLast</code> points at the deleted message, recompute it from a bounded <code>by_room_time</code> read (take 50, through the gate) or clear it. Decrement <code>whisperUnread</code> where their <code>readAt</code> is before the message. <code>removeMessageImmediate</code>'s room-preview recompute skips whispers.</li>
+</ul>
+
+<h2 id="surfaces">7. Every surface, and what changes</h2>
+<p class="small">From the 2026-12-17 audit of <code>backend/convex</code>. Line numbers are as of 346a77c5.</p>
+<div class="tbl"><table>
+<tr><th>Surface</th><th>Where</th><th>Change</th></tr>
+<tr><td>Transcript pages</td><td><code>messages.ts</code> <code>visiblePage</code> :3074, <code>list</code> :3129, <code>listBefore/After</code></td><td>Gate in the filter. The existing refill loop (5 rounds) keeps pages full for people outside the list.</td></tr>
+<tr><td>Jump to message</td><td><code>listAround</code> :3266 (the anchor is always kept at :3312)</td><td>Gate the anchor too. <b>That's a leak today if left unchanged.</b></td></tr>
+<tr><td>Threads</td><td><code>getThreadPage</code> :3367 (the root is unshifted at :3405)</td><td>Gate the root and the replies.</td></tr>
+<tr><td>Media, files, links tabs and counts</td><td><code>roomContent.ts</code>, <code>contentCountsCore.ts</code></td><td>Whispers leave <code>galleryBucket</code> and <code>hasLink</code> unset, so they aren't in any tab and aren't in the counts (by construction). People on the list find whisper media in the transcript. v2 could add a "whispers" filter in the viewer.</td></tr>
+<tr><td>Pins</td><td><code>pins.ts</code> :18</td><td>Refuse to pin a whisper (D7).</td></tr>
+<tr><td>Bookmarks</td><td><code>bookmarks.ts</code> :34, <code>listForRoom</code> :152 (no membership re-check)</td><td>Gate when saving and when listing.</td></tr>
+<tr><td>Reply snapshot</td><td><code>sendCore</code> :1500</td><td>The whisper guard (6.2) runs before the snapshot is taken.</td></tr>
+<tr><td>Forward</td><td><code>forwardToRoom</code> :2726</td><td>Refuse a whisper as the source (D7), and gate the source row.</td></tr>
+<tr><td>Reactions</td><td><code>reactions.ts</code> :20, <code>reactionsFor</code> :284, reaction push</td><td>Gate adding a reaction. The reaction push already goes to the author only.</td></tr>
+<tr><td>Edit</td><td><code>editMessage</code> :2496 (also writes the room preview at :2652)</td><td>Skip the room preview for a whisper and update <code>whisperLast</code> for the list instead. Mentions re-resolved within the list.</td></tr>
+<tr><td>Delete</td><td><code>removeMessageImmediate</code> :2315, <code>revokeMessagePushes</code></td><td>See 6.4. Revoke for the list only.</td></tr>
+<tr><td>Unread and badge</td><td><code>unread.ts</code> :30, <code>badges.ts</code> :45, :160</td><td>See 6.4.</td></tr>
+<tr><td>Chat list</td><td><code>rooms.ts</code> <code>listUserRooms</code> :493</td><td>Per-viewer preview and order (6.4). <code>listPublic</code> never sees whispers because <code>rooms</code> isn't patched.</td></tr>
+<tr><td>Push, burst, dismiss</td><td><code>notifications.ts</code> :181, <code>rooms.getMemberIds</code> :786, <code>alertBurst.ts</code></td><td>Only the list. The room burst isn't touched.</td></tr>
+<tr><td>Mentions</td><td><code>mentions.ts</code> :34, :60, :107</td><td>Only the list. No @everyone.</td></tr>
+<tr><td>Receipts</td><td><code>getReadState</code> :4055, <code>getReceiptTimes</code> :4134, <code>markReadWithState</code> :3828, <code>advanceDelivered</code> :3987</td><td>See 6.4.</td></tr>
+<tr><td>Typing</td><td><code>typing.ts</code></td><td>Rows with <code>whisperTo</code> are returned to people on the list only.</td></tr>
+<tr><td>View once</td><td><code>viewOnceFields</code> :1563</td><td>The recipient count is the list's size, not the roster's.</td></tr>
+<tr><td>Vanish burn</td><td><code>vanishCore.ts</code></td><td>"Everyone has seen it" means everyone on the list.</td></tr>
+<tr><td>Moderation context</td><td><code>moderationCore.ts</code> :214</td><td>Gate as the reporter.</td></tr>
+<tr><td>E2EE fetch</td><td><code>e2eeSend.fetchCiphertext</code> :386</td><td>Not reachable in v1 (refused in encrypted rooms), but gated anyway so the coverage test passes.</td></tr>
+<tr><td>Deletion, retention, merge</td><td><code>deletionSteps/</code>, <code>retention.ts</code>, <code>accountMergeCore.ts</code></td><td>On the allowlist (they work on all rows). Merge repoints <code>whisperTo</code>.</td></tr>
+</table></div>
+
+<h3>Client surfaces</h3>
+<div class="tbl"><table>
+<tr><th>Piece</th><th>Where</th><th>Change</th></tr>
+<tr><td>Model</td><td><code>models/chat_message.dart</code> (<code>ChatMessage</code> :118, <code>fromJson</code> :552, <code>copyWith</code> :724, <code>ReplyPreview</code> :18)</td><td><code>whisperTo</code>, and <code>isWhisper</code>.</td></tr>
+<tr><td>Send paths</td><td><code>room_screen.dart</code> <code>_send</code> :2117 and every sibling that snapshots <code>replyTarget</code> (:2260, :3756, :3891, :3943, :4764, :5421, :5459, photos :4777, picks :5286, video :5831, schedule :2210)</td><td>Snapshot the audience next to <code>replyTarget</code> in each one. A single <code>_SendContext</code> record carrying reply and audience replaces the scattered pairs, so a new send path can't forget the audience.</td></tr>
+<tr><td>Repository and outbox</td><td><code>chat_repository.dart</code> <code>sendText</code> :3959, outbox :108 to :140, the permanent-refusal codes :65</td><td>Carry the list; persist it in the outbox; add the <code>WHISPER_*</code> codes, with their inline fixes (4.6).</td></tr>
+<tr><td>Composer</td><td><code>chat_composer.dart</code> (both <code>ChatComposerClassic</code> :456 and <code>ChatComposerLiquid</code> :739), <code>SendButton</code>, the dock in <code>room_screen.dart</code> :6560 and :6895</td><td>The whisper lane, field tint, disc tint and send options. Both dock copies get the lane.</td></tr>
+<tr><td>Cards</td><td><code>composer_context_card.dart</code></td><td>Add <code>tone: whisper</code>. New <code>composer_whisper_card.dart</code> (thin, like the reply card).</td></tr>
+<tr><td>Picker</td><td>new <code>widgets/whisper_picker_sheet.dart</code>, from <code>room_invite_friends_sheet.dart</code>'s row pattern</td><td>Built from catalog roles only (<code>SelectionCheck</code>, <code>UserAvatar</code>, <code>SearchField</code>, <code>SheetActionButton</code>, <code>FloatingFloor</code>).</td></tr>
+<tr><td>Bubble</td><td><code>message_bubble.dart</code> <code>_build</code> :383</td><td>Tint and header. Header grouping uses the same rule as sender names.</td></tr>
+<tr><td>Hold menus</td><td><code>message_action_menu.dart</code> :190, <code>message_context_menu.dart</code> :43</td><td>"Whisper to {name}". Forward and Pin are hidden on whispers.</td></tr>
+<tr><td>Chat list</td><td><code>chat_list_row.dart</code>, <code>chat_room.dart</code></td><td>The whisper glyph on the preview.</td></tr>
+<tr><td>Notifications</td><td>iOS/macOS NSE <code>NotificationService.swift</code>, Android <code>ChatNotifications.kt</code>, <code>push/banner_composer.dart</code>, desktop notifiers</td><td>Read <code>whisper: 1</code> for the localized body. The server's copy is already right, so an NSE that ignores the key still shows correct text.</td></tr>
+<tr><td>Readiness</td><td>device registration</td><td>Send <code>whisperReady: true</code>.</td></tr>
+</table></div>
+
+<h2 id="compat">8. Old builds in the field</h2>
+<p>The backend compat policy says never break a version in the field. Here's how each part holds:</p>
+<ul>
+<li><b>People outside the list on old builds</b> are fine with no change: the server filters every read and every push.</li>
+<li><b>People on the list on old builds</b> would see a plain bubble and might answer in public. So a person is pickable only when <b>every</b> live device of theirs is <code>whisperReady</code> (D9).
+  If an old device signs in later, the readiness check at send time catches it (4.6). The server doesn't track app versions today, which is why readiness is its own flag.</li>
+<li><b>An old build replying to a whisper</b> sends a <code>replyToId</code> with no list, and the server refuses it (<code>WHISPER_REPLY_PUBLIC</code>). The old build shows its generic failure: safe, though not graceful.</li>
+<li>The backend ships first (additive fields, the gate everywhere, refusals). The app follows. No minimum-version bump is needed.</li>
+</ul>
+
+<h2 id="e2ee">9. E2EE</h2>
+<p>v1 refuses whispers in encrypted rooms, and the option isn't shown (D10). When group E2EE ships (<code>docs/design/e2ee.html</code>), a whisper list gets its own MLS
+<b>subgroup</b>, keyed by <code>(roomId, sorted list)</code>. It's created lazily by the first whisper to that list, through the normal welcome flow to those people's devices, and reused by the sticky mode and by recent lists.
+<code>fetchCiphertext</code> and <code>shapeForReader</code> gate on the list, as in v1. Subgroups go with the room (cascade) and are swept after 90 idle days. That design belongs in the E2EE doc when the time comes. Until then, nothing here closes that path off.</p>
+
+<h2 id="cost">10. Cost table (R17)</h2>
+<p class="small">k = people on the whisper's list (≤ 32). N = room members.</p>
+<div class="tbl"><table>
+<tr><th>Action</th><th>Reads</th><th>Writes</th><th>Re-runs it causes</th><th>Idle</th></tr>
+<tr><td>Send a normal message (unchanged, for comparison)</td><td>~12</td><td>~4 (message, hooks, room patch)</td><td>Every member's chat list (room patch) and open transcripts</td><td>0</td></tr>
+<tr><td>Send a whisper</td><td>~12 − 1 (no room patch read for the preview) + k <code>userPushState</code> (readiness) + k <code>roomUserState</code> (≤ 32 point reads each)</td><td>message + its hooks (no seq) + k + 1 <code>roomUserState</code> patches. <b>No room patch</b></td><td>k + 1 chat lists (their own state rows). Open transcripts re-run on the index range, but the result doesn't change for people outside the list, so nothing goes over the wire. <b>0 chat-list re-runs for the N − k − 1 others</b></td><td>0</td></tr>
+<tr><td>Push fan-out per whisper</td><td colspan="2">k recipients × the existing ≤ 15 docs. Smaller than a room-wide push for any k &lt; N − 1</td><td>none</td><td>0</td></tr>
+<tr><td>Mark read</td><td>unchanged</td><td>unchanged (the same <code>roomUserState</code> patch zeroes <code>whisperUnread</code>)</td><td>unchanged</td><td>0</td></tr>
+<tr><td>Chat list run</td><td>unchanged (the state row is already read)</td><td>0</td><td>unchanged</td><td>0</td></tr>
+<tr><td>Transcript page, outside the list</td><td>+ the whisper rows that get filtered (the refill loop is bounded at 5 rounds)</td><td>0</td><td>unchanged</td><td>0</td></tr>
+<tr><td>Open the picker</td><td>One-shot query: the roster (paged) + 1 <code>userPushState</code> per listed member, capped at 200 per page</td><td>0</td><td>none (not a subscription)</td><td>0</td></tr>
+<tr><td>Delete a whisper</td><td>+ ≤ k state rows + ≤ 50 rows for preview recompute (only for people whose preview was this whisper)</td><td>≤ k small patches</td><td>those k chat lists</td><td>0</td></tr>
+</table></div>
+<p class="small">Against the budget: "send ≤ 12 reads, ≤ 4 writes, + 1 small write per member only if it replaces a scan". A whisper's k writes are exactly that kind (they replace a per-viewer unread and preview scan), and k is capped at 32. There are no new tables, indexes, crons or scheduled jobs (R12, R13), and no growing arrays (R10). The added fields have a growth story because their parent bounds them (R14).</p>
+
+<h2 id="tests">11. Tests (what "robust" means here)</h2>
+<ol>
+<li><b>Leak matrix (backend, vitest).</b> Build a 6-person room with whispers to several lists, plus a reply, a reaction, an edit, a delete, a view-once, a vanish and a scheduled whisper.
+  For every person outside each whisper, call <b>every</b> public query that returns messages, rooms, unread, receipts, typing, mentions, pins, bookmarks, threads, tabs, counts and push plans.
+  Assert that the whisper's id, text, media id and time never appear, and that unread, preview and order are identical to the same room without the whisper. One test per surface in §7.</li>
+<li><b>Gate coverage test</b> (6.3): it fails on any new reader of messages that doesn't call the gate.</li>
+<li><b>Guard refusals</b>: each <code>WHISPER_*</code> code (too many people, not a member, blocked, not ready, encrypted room, switched off, public reply, widening a reply, @everyone, pin, forward).</li>
+<li><b>Counters</b>: send, read, delete and edit keep <code>whisperUnread</code> and <code>whisperLast</code> exact, including concurrent sends (Convex OCC retries).</li>
+<li><b>Old build simulation</b>: a session with no readiness flag can't be picked. An old-shaped reply to a whisper is refused.</li>
+<li><b>Client</b>: model round-trip through <code>fromJson</code> and the outbox; every send path carries the list (a test drives <code>_SendContext</code>); a golden render of bubbles, lane and picker in every kit and in light and dark, plus a PNG look (checklist §10).</li>
+<li><b>Device pass</b> before release: two iPhones and an Android in one group, with a whisper between two of them. Check the third device's lock screen, badge, list order and transcript.</li>
+</ol>
+
+<h2 id="phases">12. Phases</h2>
+<div class="tbl"><table>
+<tr><th>Phase</th><th>What</th><th>Status</th></tr>
+<tr><td>1. Backend</td><td>Schema fields, the whisper guard, the gate in every surface of §7, counters, push, typing, readiness, the room setting, all tests. Deploy (additive; verify the diff first)</td><td><span class="pill next">next</span></td></tr>
+<tr><td>2. App</td><td>Model, <code>_SendContext</code>, outbox, picker, lane, field and disc, bubble, hold menus, chat list, notifications, readiness flag, the setting row, strings in 12 locales, PNG renders in every kit</td><td><span class="pill later">after 1</span></td></tr>
+<tr><td>3. Polish</td><td>"Whispers" filter in the media viewer, recent lists synced across devices, desktop hover action "Whisper to…"</td><td><span class="pill later">later</span></td></tr>
+<tr><td>4. E2EE</td><td>MLS subgroups (§9), designed in <code>e2ee.html</code></td><td><span class="pill later">with group E2EE</span></td></tr>
+</table></div>
+
+<h2 id="risks">13. Risks and open questions</h2>
+<div class="risk"><b>A reader that forgets the gate</b> is the one way this fails badly. The coverage test (6.3) and the leak matrix (11.1) are the defence, and both are required before phase 1 ships.</div>
+<div class="risk"><b>Guardian visibility:</b> confirm what a guardian can see of a child's group chats today. Whispers must match it exactly: never less (a hidden channel to a child) and never more.</div>
+<div class="risk"><b>Range re-runs:</b> a busy whisper thread re-runs the room's open transcripts for everyone (with unchanged results). That's the same as a normal message today, so it isn't a regression, but measure it after deploy (R18).</div>
+<h3 id="open">Open questions for you</h3>
+<ul>
+<li><b>Public rooms</b>: off by default, with admins able to turn whispers on (my recommendation, D8)? Or never allowed in public rooms?</li>
+<li><b>The glyph</b>: an ear with sound waves, two speech bubbles leaning together, or a finger-to-lips "hush"? I'd go with the leaning bubbles: it reads as "between some of us" without feeling sneaky.</li>
+<li><b>Should people on the list see who else is on it?</b> I'd say yes (the header names them): gossip you can't see the audience of feels unsafe to answer.</li>
+</ul>
+</div>
+
+<script>
+const P={me:{n:'Ece',c:'#7dd3fc'},ayse:{n:'Ayşe',c:'#fca5a5'},can:{n:'Can',c:'#86efac'},deniz:{n:'Deniz',c:'#fde68a',old:true},ali:{n:'Ali',c:'#c4b5fd'}};
+const ORDER=['me','ayse','can','deniz','ali'];
+let msgs=[
+ {id:1,from:'ali',text:'Who\'s bringing the speaker Saturday?'},
+ {id:2,from:'ayse',text:'I can, if someone gets ice'},
+ {id:3,from:'me',text:'On it 🧊'},
+ {id:4,from:'ali',text:'Also I invited my ex, hope that\'s cool'},
+];
+let nextId=10, viewer='me', mode=null, replyTo=null, picker=null, menu=false, firstUse=true;
+const glyph=(c='currentColor',s=13)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15.5V7a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3H8z"/><path d="M14 18h3l3 2.5V13a3 3 0 0 0-3-3" opacity=".8"/></svg>`;
+const names=(ids,you)=>{const ns=ids.map(i=>i===viewer&&you?'you':P[i].n);if(ns.length<=1)return ns[0]||'';return ns.slice(0,-1).join(', ')+' and '+ns.at(-1)};
+const sees=(m,v)=>!m.to||m.from===v||m.to.includes(v);
+const $=id=>document.getElementById(id);
+
+function render(){
+  // view-as
+  $('viewas').innerHTML=ORDER.map(k=>`<button class="${k===viewer?'on':''}" onclick="setViewer('${k}')">${k==='me'?'You (Ece)':P[k].n}${P[k].old?' (old build)':''}</button>`).join('');
+  const hidden=msgs.filter(m=>!sees(m,viewer)).length;
+  $('viewnote').textContent=hidden?`${hidden} whisper${hidden>1?'s':''} in this chat that ${viewer==='me'?'you':P[viewer].n} can't see. Nothing hints at them.`:`${viewer==='me'?'You see':P[viewer].n+' sees'} every message here.`;
+  // feed
+  const f=$('feed'); let html='', prev=null;
+  for(const m of msgs){ if(!sees(m,viewer))continue;
+    const mine=m.from===viewer, side=mine?'me':'them';
+    const showWho=!mine&&(!prev||prev.from!==m.from);
+    const showTag=m.to&&(!prev||!prev.to||prev.to.join()!==m.to.join()||prev.from!==m.from);
+    let tag='';
+    if(m.to&&showTag){const others=[...m.to,m.from].filter(x=>x!==viewer);
+      tag=`<div class="wtag">${glyph(mine?'rgba(255,255,255,.8)':'#b59cff')} Whisper to ${mine?names(m.to):'you'+(others.filter(x=>x!==m.from).length?' and '+names(others.filter(x=>x!==m.from)):'')}</div>`}
+    const q=m.reply?msgs.find(x=>x.id===m.reply):null;
+    html+=`<div class="row ${side} ${m.fresh?'new':''}">${showWho?`<div class="who" style="color:${P[m.from].c}">${P[m.from].n}</div>`:''}
+      <div class="b ${m.to?'wh':''}">${tag}${q?`<div class="quote">${P[q.from].n}: ${q.text}</div>`:''}${m.text}</div>
+      ${mine&&m.to?`<div class="ticks">Seen by ${m.seen||0} of ${m.to.length}</div>`:''}
+      ${!mine?`<div style="display:flex;gap:10px;margin:2px 10px 0">${m.to?`<a style="font-size:11.5px;cursor:pointer" onclick="replyWh(${m.id})">Reply</a>`:''}${!m.to&&P[m.from]&&m.from!==viewer?`<a style="font-size:11.5px;cursor:pointer;color:#b59cff" onclick="whisperTo('${m.from}',${m.id})">Whisper to ${P[m.from].n}</a>`:''}</div>`:''}
+    </div>`; m.fresh=false; prev=m; }
+  f.innerHTML=html; f.scrollTop=f.scrollHeight;
+  // dock
+  let d='';
+  if(replyTo){const r=msgs.find(x=>x.id===replyTo);d+=`<div class="reply"><div class="rail"></div><div style="flex:1;min-width:0"><div class="l1">Reply to ${P[r.from].n}</div><div class="l2">${r.text}</div></div><div class="x" onclick="replyTo=null;render()">✕</div></div>`}
+  if(mode){d+=`<div class="lane" id="lane"><div class="rail"></div><div class="faces">${mode.slice(0,4).map((k,i)=>`<div class="face" style="background:${P[k].c};animation-delay:${i*40}ms">${P[k].n[0]}</div>`).join('')}</div>
+    <div class="txt" onclick="openPicker()"><div class="l1">Whispering to ${names(mode)}</div><div class="l2">${firstUse?'Hidden from everyone else here. They can still screenshot it.':'Only they can see these messages'}</div></div><div class="x" onclick="endMode()">✕</div></div>`}
+  d+=`<div class="inrow"><div class="field ${mode?'wh':''}"><input id="inp" placeholder="${mode?'Whisper to '+names(mode):'Message'}" onkeydown="if(event.key==='Enter')send()"></div>
+    <div class="send ${mode?'wh':''}" id="sendb" onpointerdown="holdStart()" onpointerup="holdEnd()" onpointerleave="holdCancel()">${mode?glyph('#fff',19):'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>'}</div>
+    <div class="x" style="align-self:center" onclick="menu=!menu;render()" title="Send options">⋯</div></div>
+    <div class="hint">Hold send for options</div>`;
+  $('dock').innerHTML=d;
+  // overlays
+  document.querySelectorAll('.menu,.scrim,.sheet').forEach(e=>e.remove());
+  const s=$('screen');
+  if(menu){s.insertAdjacentHTML('beforeend',`<div class="scrim" onclick="menu=false;render()"></div><div class="menu">
+    <div class="mi" onclick="menu=false;openPicker()">${glyph('#b59cff',20)}<div>Whisper…<div class="sub">Only people you pick see it</div></div></div>
+    <div class="mi" onclick="menu=false;render()"><span style="width:20px;text-align:center">🕒</span><div>Schedule…</div></div></div>`)}
+  if(picker)renderPicker();
+  // list row + push
+  const vis=msgs.filter(m=>sees(m,viewer)); const last=vis.at(-1);
+  const unread=viewer==='me'?0:msgs.filter(m=>m.id>4&&m.from!==viewer&&sees(m,viewer)).length;
+  $('lp').innerHTML=last?(last.to?glyph('#b59cff',12)+' ':'')+(last.from===viewer?'You':P[last.from].n)+': '+last.text:'';
+  $('lb').style.display=unread?'grid':'none'; $('lb').textContent=unread;
+  const lastIn=[...msgs].reverse().find(m=>m.id>4&&m.from!==viewer&&sees(m,viewer));
+  $('lpush').innerHTML=lastIn?`<b>Saturday crew</b>${lastIn.to?P[lastIn.from].n+' whispered: ':P[lastIn.from].n+': '}${lastIn.text}`:'<span style="color:var(--ink3)">No push for this person.</span>';
+}
+let holdT=null,held=false;
+function holdStart(){held=false;holdT=setTimeout(()=>{held=true;if(viewer!=='me'&&!mode){} menu=true;render()},420)}
+function holdEnd(){clearTimeout(holdT);if(!held)send()}
+function holdCancel(){clearTimeout(holdT)}
+function setViewer(v){viewer=v;mode=null;replyTo=null;picker=null;menu=false;render()}
+function send(){const i=$('inp');const t=i.value.trim();if(!t)return;
+  const m={id:nextId++,from:viewer,text:t,fresh:true};
+  if(mode){m.to=[...mode];m.seen=0;firstUse=false}
+  if(replyTo)m.reply=replyTo; replyTo=null; msgs.push(m);
+  const b=$('sendb');render();const nb=$('sendb');nb.classList.add('kick');setTimeout(()=>nb.classList.remove('kick'),380);
+  if(m.to)setTimeout(()=>{m.seen=Math.min(m.to.length,1);render()},1400);
+  setTimeout(()=>$('inp')&&$('inp').focus(),0)}
+function endMode(){mode=null;render()}
+function whisperTo(k,id){mode=[k];replyTo=id;render()}
+function replyWh(id){const r=msgs.find(x=>x.id===id);mode=[...r.to,r.from].filter(x=>x!==viewer);replyTo=id;render()}
+function openPicker(){picker={sel:new Set(mode||[]),allBut:false};render()}
+function pickable(k){return k!==viewer&&!P[k].old}
+function renderPicker(){
+  const others=ORDER.filter(k=>k!==viewer), ok=others.filter(pickable);
+  const sel=picker.sel, n=sel.size;
+  const out=others.filter(k=>!sel.has(k));
+  let sum='Pick who should see it';
+  if(n&&n===ok.length)sum='That\'s everyone who can get whispers. Send it normally instead?';
+  else if(n){const sh=l=>l.length<=3?names(l):l.slice(0,2).map(k=>P[k].n).join(', ')+' and '+(l.length-2)+' others';sum=`${sh([...sel])} will see it. ${sh(out)} won't.`}
+  const recents=[['ayse','can'],['ayse']].filter(r=>r.every(pickable)&&!r.includes(viewer));
+  $('screen').insertAdjacentHTML('beforeend',`<div class="scrim" onclick="picker=null;render()"></div><div class="sheet">
+   <div class="grab"></div><div class="sh"><div class="close" onclick="picker=null;render()">✕</div><div class="ttl">Whisper to</div><div class="sp"></div></div>
+   ${recents.length?`<div class="slabel">Recent</div><div class="recent">${recents.map(r=>`<div class="chip" onclick="mode=${JSON.stringify(r).replace(/"/g,"'")};picker=null;render()">${r.map(k=>P[k].n).join(' + ')}</div>`).join('')}</div>`:''}
+   <div class="list">
+    <div class="pr" onclick="allBut()"><div class="pav" style="background:#2a2d35;color:#b59cff">∗</div><div class="pn"><div class="n">Everyone but…</div><div class="m">Ticks everyone, then untick who shouldn't see it</div></div><div class="chk ${picker.allBut?'on':''}">${picker.allBut?'✓':''}</div></div>
+    <div class="slabel">People in this group</div>
+    ${others.map(k=>{const okk=pickable(k),on=sel.has(k);return `<div class="pr ${okk?'':'off'}" ${okk?`onclick="tog('${k}')"`:''}><div class="pav" style="background:${P[k].c}">${P[k].n[0]}</div>
+      <div class="pn"><div class="n">${P[k].n}</div>${!okk?'<div class="m">Needs the latest app</div>':(picker.allBut&&!on?'<div class="m no">won\'t see it</div>':'')}</div><div class="chk ${on?'on':''}">${on?'✓':''}</div></div>`}).join('')}
+   </div>
+   <div class="floor"><div class="sum">${sum}</div><div class="cta ${n?'':'dis'}" onclick="confirmPick()">${n&&n===ok.length?'Send to everyone':'Whisper to '+(n||'')}</div></div></div>`);
+}
+function tog(k){picker.sel.has(k)?picker.sel.delete(k):picker.sel.add(k);render()}
+function allBut(){const ok=ORDER.filter(pickable);if(picker.allBut){picker.allBut=false;picker.sel.clear()}else{picker.allBut=true;ok.forEach(k=>picker.sel.add(k))}render()}
+function confirmPick(){const ok=ORDER.filter(pickable);if(picker.sel.size===ok.length){mode=null}else{mode=ORDER.filter(k=>picker.sel.has(k))}picker=null;render()}
+render();
+</script>
+</body>
+</html>
