@@ -212,11 +212,42 @@ async function openMatches(ctx: any, roomId: any) {
 }
 
 /**
- * Whether this game's moves are chat bubbles: an async game, and a live
- * session an async game was switched to (so the transcript stays whole).
+ * Whether this game's moves are chat bubbles: an async game's turns only.
+ * A live session an async game was switched to posts nothing per move (both
+ * players are at the board, and a bubble a second buries the chat); when the
+ * session ends, [postSessionBubble] puts the position it left in the chat as
+ * one bubble, so the transcript still ends on the board as it stands.
+ * (`wentLiveAt` outlives the session only on a game that finished in it.)
  */
 function inTranscript(match: any): boolean {
-  return match.mode === "async" || match.wentLiveAt !== undefined;
+  return match.mode === "async" && match.wentLiveAt === undefined;
+}
+
+/**
+ * The end of a live session an async game went into (the game finished in
+ * it, or it went back to turn by turn): one bubble for the last move played,
+ * carrying the position as it stands now, so the chat's newest move bubble
+ * shows the real board and its footer the result or whose move it is.
+ * Nothing when that move already has a bubble (no move was played live).
+ *
+ * Cost: once per session, the game's move rows (bounded by its length) and
+ * one quiet send, instead of one send per live move.
+ */
+async function postSessionBubble(ctx: any, match: any) {
+  if (match.state === undefined) return;
+  const line = await effectiveLine(ctx, match._id);
+  let last: LineMove | undefined;
+  for (let i = line.length - 1; i >= 0; i--) {
+    if (!line[i].auto) {
+      last = line[i];
+      break;
+    }
+  }
+  if (!last || last.row.messageId || !last.row.userId) return;
+  const bubble = await postMoveBubble(
+    ctx, match, last.seat, last.row.userId, last.move, match.seq, match.state,
+  );
+  if (bubble) await ctx.db.patch(last.row._id, { messageId: bubble });
 }
 
 /** Arms an async turn's reminder and deadline, both fenced on [seq]. */
@@ -1393,14 +1424,14 @@ export const answerTakeback = mutation({
       takebackOffer: undefined,
       takebackDeclined: undefined,
     });
-    if (inTranscript(match)) {
-      // The bubble showed a move that no longer exists.
-      const bubbleId = undone.row.messageId;
-      if (bubbleId) {
-        const bubble = await ctx.db.get(bubbleId);
-        if (bubble) await removeMessageAndFanout(ctx, bubble, bubbleId);
-        await ctx.db.patch(undone.row._id, { messageId: undefined });
-      }
+    // The bubble showed a move that no longer exists. Keyed on the row, not
+    // the mode: a takeback in a live session can undo a move from the turn
+    // by turn part, which has one.
+    const bubbleId = undone.row.messageId;
+    if (bubbleId) {
+      const bubble = await ctx.db.get(bubbleId);
+      if (bubble) await removeMessageAndFanout(ctx, bubble, bubbleId);
+      await ctx.db.patch(undone.row._id, { messageId: undefined });
     }
     if (match.mode === "async") {
       await armAsyncTurn(ctx, matchId, after.seq);
@@ -1771,6 +1802,7 @@ export const graceExpire = internalMutation({
         seats: match.seats.map((s: any) => ({ ...s, away: undefined })),
       });
       await armAsyncTurn(ctx, matchId, match.seq);
+      await postSessionBubble(ctx, match);
       const turnUserId = match.turnUserId;
       if (waiting?.away && turnUserId) {
         const other = match.seats.find((s: any) => s.userId !== turnUserId);
@@ -1995,8 +2027,12 @@ export const asyncExpire = internalMutation({
  */
 async function announceEnd(ctx: any, match: any, actorId: any) {
   if (!match || match.mode !== "async" || isOpen(match.status)) return;
-  // Played out live: both players were looking at the board.
-  if (match.wentLiveAt !== undefined) return;
+  // Played out live: both players were looking at the board, so no push;
+  // the chat gets the final position instead of the live moves.
+  if (match.wentLiveAt !== undefined) {
+    await postSessionBubble(ctx, match);
+    return;
+  }
   for (let i = 0; i < match.seats.length; i++) {
     const to = match.seats[i].userId;
     if (to === actorId) continue;

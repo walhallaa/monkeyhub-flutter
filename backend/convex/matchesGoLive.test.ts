@@ -157,22 +157,43 @@ describe("going live from a turn by turn duel", () => {
     expect(m.deadlineAt).toBeGreaterThan(Date.now());
   });
 
-  test("a live move lands in the transcript, and a finish ends it as async", async () => {
+  const moveBubbles = (t: any) =>
+    t.run(async (ctx: any) =>
+      (await ctx.db.query("messages").collect()).filter(
+        (x: any) => x.type === "gameMove",
+      ),
+    );
+
+  test("live moves post no bubbles; the finish posts the final position once", async () => {
     const { t, a, b, matchId } = await setup();
     await t.mutation(api.matches.requestLive, { ...as(a), matchId });
     await t.mutation(api.matches.answerLive, { ...as(b), matchId, accept: true });
     await t.mutation(api.matches.move, {
       ...as(b), matchId, expectedSeq: 1, move: "0",
     });
-    await t.mutation(api.matches.resign, { ...as(a), matchId });
+    await t.mutation(api.matches.move, {
+      ...as(a), matchId, expectedSeq: 2, move: "8",
+    });
+    // Only the opening (turn by turn) move is in the chat.
+    expect(await moveBubbles(t)).toHaveLength(1);
+    await t.mutation(api.matches.resign, { ...as(b), matchId });
     const m = await get(t, a, matchId);
     expect(m.status).toBe("finished");
     expect(m.mode).toBe("async");
-    const bubbles = await t.run(async (ctx) =>
-      (await ctx.db.query("messages").collect()).filter(
-        (x: any) => x.type === "gameMove",
-      ),
-    );
+    const bubbles = await moveBubbles(t);
     expect(bubbles).toHaveLength(2);
+    const last = bubbles[1];
+    expect(last.userId).toBe(a.userId);
+    expect(last.gameMove.move).toBe("8");
+    expect(last.gameMove.seq).toBe(m.seq);
+    expect(last.gameMove.state).toBe(m.state);
+  });
+
+  test("a live session with no moves adds no bubble when it ends", async () => {
+    const { t, a, b, matchId } = await setup();
+    await t.mutation(api.matches.requestLive, { ...as(a), matchId });
+    await t.mutation(api.matches.answerLive, { ...as(b), matchId, accept: true });
+    await t.mutation(api.matches.resign, { ...as(b), matchId });
+    expect(await moveBubbles(t)).toHaveLength(1);
   });
 });

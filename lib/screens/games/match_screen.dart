@@ -144,6 +144,12 @@ class _MatchScreenState extends State<MatchScreen> {
   int _igniteGen = 0;
   bool _igniting = false;
 
+  /// The draw offer the centred alert was raised for (`seat@seq`), so one
+  /// offer asks once, and its route while it is up, so an offer that lapses
+  /// (a move, a withdrawal, the game ending) takes its alert with it.
+  String? _drawAlertKey;
+  Route<dynamic>? _drawAlertRoute;
+
   /// A fight reached this screen and was passed on to its own.
   bool _handedOff = false;
 
@@ -245,6 +251,7 @@ class _MatchScreenState extends State<MatchScreen> {
       }
       _lastStatus = m.status;
       _trackLive(m);
+      _trackDrawOffer(m);
       if (_lastMode == MatchMode.async &&
           m.mode == MatchMode.live &&
           m.status == MatchStatus.active &&
@@ -300,6 +307,74 @@ class _MatchScreenState extends State<MatchScreen> {
       if (!mounted) return;
       setState(() => _liveExpired = true);
     });
+  }
+
+  /// A draw offer is a question that stops the game, so it gets the centred
+  /// alert rather than a card under the board the viewer may never scroll
+  /// to. The card stays as well: it is the way back to the question after a
+  /// back gesture closed the alert.
+  void _trackDrawOffer(ChatMatch m) {
+    final key = !_c.isDraft && m.drawOfferedTo(widget.userId)
+        ? '${m.drawOfferSeat}@${m.drawOfferSeq}'
+        : null;
+    if (key == _drawAlertKey) return;
+    _drawAlertKey = key;
+    _closeDrawAlert();
+    if (key == null) return;
+    final from = m.seats[m.drawOfferSeat!].name;
+    final matchId = m.id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _drawAlertKey == key) _askDraw(matchId, key, from);
+    });
+  }
+
+  Future<void> _askDraw(String matchId, String key, String from) async {
+    if (_drawAlertRoute != null) return;
+    final l10n = AppLocalizations.of(context);
+    final nav = Navigator.of(context, rootNavigator: true);
+    HapticFeedback.mediumImpact();
+    final answer = showIosAlert<bool>(
+      context,
+      icon: CupertinoIcons.equal_circle_fill,
+      title: sentenceCaseOf(context, l10n.chatGameDrawOfferFrom(from)),
+      actions: [
+        IosAlertAction(label: l10n.chatGameDecline, value: false),
+        IosAlertAction(label: l10n.chatGameAccept, value: true, preferred: true),
+      ],
+    );
+    // The push above is synchronous: the top route now is the alert.
+    Route<dynamic>? route;
+    nav.popUntil((r) {
+      route = r;
+      return true;
+    });
+    _drawAlertRoute = route;
+    final accept = await answer;
+    if (_drawAlertRoute == route) _drawAlertRoute = null;
+    if (accept == null || _drawAlertKey != key) return;
+    if (!mounted) {
+      // The screen closed under the alert: the answer still counts.
+      unawaited(
+        _api.answerDraw(widget.userId, matchId, accept).catchError((_) {}),
+      );
+      return;
+    }
+    unawaited(_act(() => _api.answerDraw(widget.userId, matchId, accept)));
+  }
+
+  /// Takes the draw alert down, if it is up: animated when it is on top,
+  /// removed outright when something has been pushed over it.
+  void _closeDrawAlert() {
+    final route = _drawAlertRoute;
+    _drawAlertRoute = null;
+    if (route == null || !route.isActive) return;
+    final nav = route.navigator;
+    if (nav == null) return;
+    if (route.isCurrent) {
+      nav.pop();
+    } else {
+      nav.removeRoute(route);
+    }
   }
 
   /// A go-live request that still stands, as far as this screen can tell.
