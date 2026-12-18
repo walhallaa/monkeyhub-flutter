@@ -4995,6 +4995,7 @@
   "whisperOff": "이 그룹에서는 속삭임이 꺼져 있어요",
   "whisperSetting": "속삭임 허용",
   "whisperSettingFooter": "멤버는 선택한 사람만 볼 수 있는 메시지를 보낼 수 있어요.",
+  "whisperSettingFooterSmall": "멤버는 선택한 사람만 볼 수 있는 메시지를 보낼 수 있어요. 속삭임은 그룹에 3명 이상 있을 때 쓸 수 있어요.",
   "whisperSettingsTitle": "속삭임",
   "whisperSettingsIconHeader": "아이콘",
   "whisperSettingsBubbleHeader": "말풍선 모양",

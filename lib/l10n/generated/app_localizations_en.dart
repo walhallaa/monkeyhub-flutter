@@ -18330,6 +18330,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Members can send messages that only the people they pick can see.';
 
   @override
+  String get whisperSettingFooterSmall =>
+      'Members can send messages that only the people they pick can see. Whispers start working once the group has 3 or more people.';
+
+  @override
   String get whisperSettingsTitle => 'Whispers';
 
   @override

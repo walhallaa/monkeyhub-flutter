@@ -4995,6 +4995,7 @@
   "whisperOff": "Viskningar är avstängda i den här gruppen",
   "whisperSetting": "Tillåt viskningar",
   "whisperSettingFooter": "Medlemmar kan skicka meddelanden som bara de de väljer kan se.",
+  "whisperSettingFooterSmall": "Medlemmar kan skicka meddelanden som bara de de väljer kan se. Viskningar fungerar när gruppen har 3 eller fler personer.",
   "whisperSettingsTitle": "Viskningar",
   "whisperSettingsIconHeader": "Ikon",
   "whisperSettingsBubbleHeader": "Pratbubblans utseende",

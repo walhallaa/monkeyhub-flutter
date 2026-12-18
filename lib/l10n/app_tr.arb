@@ -4995,6 +4995,7 @@
   "whisperOff": "Bu grupta fısıltılar kapalı",
   "whisperSetting": "Fısıltılara izin ver",
   "whisperSettingFooter": "Üyeler, yalnızca seçtikleri kişilerin görebileceği mesajlar gönderebilir.",
+  "whisperSettingFooterSmall": "Üyeler, yalnızca seçtikleri kişilerin görebileceği mesajlar gönderebilir. Fısıltılar grupta 3 veya daha fazla kişi olunca çalışır.",
   "whisperSettingsTitle": "Fısıltılar",
   "whisperSettingsIconHeader": "Simge",
   "whisperSettingsBubbleHeader": "Balon görünümü",

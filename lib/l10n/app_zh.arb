@@ -4995,6 +4995,7 @@
   "whisperOff": "此群已关闭悄悄话",
   "whisperSetting": "允许悄悄话",
   "whisperSettingFooter": "成员可以发送只有所选的人能看到的消息。",
+  "whisperSettingFooterSmall": "成员可以发送只有所选的人能看到的消息。群组有 3 人或以上时即可使用悄悄话。",
   "whisperSettingsTitle": "悄悄话",
   "whisperSettingsIconHeader": "图标",
   "whisperSettingsBubbleHeader": "气泡样式",

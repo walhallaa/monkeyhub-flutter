@@ -17397,6 +17397,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get whisperSettingFooter => '成员可以发送只有所选的人能看到的消息。';
 
   @override
+  String get whisperSettingFooterSmall =>
+      '成员可以发送只有所选的人能看到的消息。群组有 3 人或以上时即可使用悄悄话。';
+
+  @override
   String get whisperSettingsTitle => '悄悄话';
 
   @override

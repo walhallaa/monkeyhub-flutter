@@ -4995,6 +4995,7 @@
   "whisperOff": "Les chuchotements sont désactivés dans ce groupe",
   "whisperSetting": "Autoriser les chuchotements",
   "whisperSettingFooter": "Les membres peuvent envoyer des messages que seules les personnes choisies peuvent voir.",
+  "whisperSettingFooterSmall": "Les membres peuvent envoyer des messages que seules les personnes choisies peuvent voir. Les chuchotements fonctionnent dès que le groupe compte 3 personnes ou plus.",
   "whisperSettingsTitle": "Chuchotements",
   "whisperSettingsIconHeader": "Icône",
   "whisperSettingsBubbleHeader": "Aspect de la bulle",

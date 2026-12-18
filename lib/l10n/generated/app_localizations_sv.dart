@@ -18376,6 +18376,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Medlemmar kan skicka meddelanden som bara de de väljer kan se.';
 
   @override
+  String get whisperSettingFooterSmall =>
+      'Medlemmar kan skicka meddelanden som bara de de väljer kan se. Viskningar fungerar när gruppen har 3 eller fler personer.';
+
+  @override
   String get whisperSettingsTitle => 'Viskningar';
 
   @override

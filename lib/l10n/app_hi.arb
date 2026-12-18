@@ -4995,6 +4995,7 @@
   "whisperOff": "इस ग्रुप में फुसफुसाहट बंद है",
   "whisperSetting": "फुसफुसाहट की अनुमति दें",
   "whisperSettingFooter": "सदस्य ऐसे संदेश भेज सकते हैं जिन्हें सिर्फ़ उनके चुने हुए लोग देख सकें।",
+  "whisperSettingFooterSmall": "सदस्य ऐसे संदेश भेज सकते हैं जिन्हें सिर्फ़ उनके चुने हुए लोग देख सकें। फुसफुसाहट तब काम करती है जब ग्रुप में 3 या ज़्यादा लोग हों।",
   "whisperSettingsTitle": "फुसफुसाहट",
   "whisperSettingsIconHeader": "आइकन",
   "whisperSettingsBubbleHeader": "बबल का रूप",

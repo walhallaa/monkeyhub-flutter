@@ -674,8 +674,24 @@ class _RoomScreenState extends State<_RoomView>
   /// Whispers can be started here: a group whose server-resolved flag is on
   /// (false for DMs, encrypted and system rooms, and for any server that
   /// predates the field).
+  ///
+  /// It also needs someone to keep it FROM: at least two other people. With
+  /// one other person a whisper is just a normal message, so a two-person
+  /// group shows no whisper entry at all (Room Info's footer says why). The
+  /// sheet's own guard is [WhisperPickerSheet]'s "everyone" check.
   bool get _whispersAvailable =>
-      widget.repo.roomById(widget.roomId)?.whispersAllowed == true;
+      widget.repo.roomById(widget.roomId)?.whispersAllowed == true &&
+      _whisperOthers >= 2;
+
+  /// The other people in the room a whisper could name or hide from.
+  int get _whisperOthers {
+    final me = widget.repo.userId;
+    var n = 0;
+    for (final u in _members.values) {
+      if (u.id != me && !u.isSystem) n++;
+    }
+    return n;
+  }
 
   /// The people on the current list, in list order, that the roster can name.
   List<ChatUser> _whisperPeople([List<String>? ids]) => [

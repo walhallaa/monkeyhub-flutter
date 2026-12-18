@@ -21440,6 +21440,10 @@
   "@whisperSettingFooter": {
     "description": "Footer under the Allow whispers switch."
   },
+  "whisperSettingFooterSmall": "Members can send messages that only the people they pick can see. Whispers start working once the group has 3 or more people.",
+  "@whisperSettingFooterSmall": {
+    "description": "Footer under the Allow whispers switch when the group has fewer than 3 people, so whispers have nobody to be hidden from yet."
+  },
   "whisperSettingsTitle": "Whispers",
   "@whisperSettingsTitle": {
     "description": "Title of the Whispers settings page and its row in Settings."

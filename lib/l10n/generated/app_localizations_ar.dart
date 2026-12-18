@@ -18588,6 +18588,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'يمكن للأعضاء إرسال رسائل لا يراها إلا من يختارونهم.';
 
   @override
+  String get whisperSettingFooterSmall =>
+      'يمكن للأعضاء إرسال رسائل لا يراها إلا من يختارونهم. تعمل الهمسات عندما تضم المجموعة 3 أشخاص أو أكثر.';
+
+  @override
   String get whisperSettingsTitle => 'الهمس';
 
   @override

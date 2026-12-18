@@ -18256,6 +18256,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Üyeler, yalnızca seçtikleri kişilerin görebileceği mesajlar gönderebilir.';
 
   @override
+  String get whisperSettingFooterSmall =>
+      'Üyeler, yalnızca seçtikleri kişilerin görebileceği mesajlar gönderebilir. Fısıltılar grupta 3 veya daha fazla kişi olunca çalışır.';
+
+  @override
   String get whisperSettingsTitle => 'Fısıltılar';
 
   @override

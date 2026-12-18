@@ -30127,6 +30127,12 @@ abstract class AppLocalizations {
   /// **'Members can send messages that only the people they pick can see.'**
   String get whisperSettingFooter;
 
+  /// Footer under the Allow whispers switch when the group has fewer than 3 people, so whispers have nobody to be hidden from yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Members can send messages that only the people they pick can see. Whispers start working once the group has 3 or more people.'**
+  String get whisperSettingFooterSmall;
+
   /// Title of the Whispers settings page and its row in Settings.
   ///
   /// In en, this message translates to:

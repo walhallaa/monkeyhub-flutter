@@ -240,7 +240,12 @@ class _WhisperPickerSheetState extends State<WhisperPickerSheet> {
                 p.user.username.toLowerCase().contains(q))
             .toList();
     final showEveryoneBut = pickable.length >= 3 && pickable.length <= 33;
-    final allPicked = pickable.isNotEmpty && _picked.length == pickable.length;
+    // "Everyone" means every person in the room, not every pickable one: with
+    // Göksu on an old build, ticking the only other ready person is still a
+    // whisper (Göksu must not see it), never a normal send.
+    final allPicked = people.isNotEmpty &&
+        pickable.length == people.length &&
+        _picked.length == pickable.length;
     final over = _picked.length > c.max;
 
     final recents = [

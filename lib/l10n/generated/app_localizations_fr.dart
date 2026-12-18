@@ -18573,6 +18573,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les membres peuvent envoyer des messages que seules les personnes choisies peuvent voir.';
 
   @override
+  String get whisperSettingFooterSmall =>
+      'Les membres peuvent envoyer des messages que seules les personnes choisies peuvent voir. Les chuchotements fonctionnent dès que le groupe compte 3 personnes ou plus.';
+
+  @override
   String get whisperSettingsTitle => 'Chuchotements';
 
   @override

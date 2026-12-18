@@ -4995,6 +4995,7 @@
   "whisperOff": "Los susurros están desactivados en este grupo",
   "whisperSetting": "Permitir susurros",
   "whisperSettingFooter": "Los miembros pueden enviar mensajes que solo ven las personas que elijan.",
+  "whisperSettingFooterSmall": "Los miembros pueden enviar mensajes que solo ven las personas que elijan. Los susurros funcionan cuando el grupo tiene 3 personas o más.",
   "whisperSettingsTitle": "Susurros",
   "whisperSettingsIconHeader": "Icono",
   "whisperSettingsBubbleHeader": "Aspecto de la burbuja",

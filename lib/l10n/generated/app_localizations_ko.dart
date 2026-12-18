@@ -17583,6 +17583,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get whisperSettingFooter => '멤버는 선택한 사람만 볼 수 있는 메시지를 보낼 수 있어요.';
 
   @override
+  String get whisperSettingFooterSmall =>
+      '멤버는 선택한 사람만 볼 수 있는 메시지를 보낼 수 있어요. 속삭임은 그룹에 3명 이상 있을 때 쓸 수 있어요.';
+
+  @override
   String get whisperSettingsTitle => '속삭임';
 
   @override

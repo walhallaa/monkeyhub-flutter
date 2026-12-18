@@ -1270,7 +1270,12 @@ class _RoomInfoScreenState extends State<RoomInfoScreen> {
             _perms.canEditRoom &&
             caps.canEditSettings)
           GroupedSection(
-            footer: l10n.whisperSettingFooter,
+            // A group of two has nobody to hide a whisper from: the chat
+            // shows no whisper entry until a third person joins, and this
+            // footer is where that is said.
+            footer: (_members.isEmpty ? r.memberCount : _members.length) < 3
+                ? l10n.whisperSettingFooterSmall
+                : l10n.whisperSettingFooter,
             children: [
               GroupedRow.toggle(
                 icon: CupertinoIcons.bubble_left_bubble_right_fill,

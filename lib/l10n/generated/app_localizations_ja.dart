@@ -17554,6 +17554,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get whisperSettingFooter => 'メンバーは、選んだ人にだけ見えるメッセージを送れます。';
 
   @override
+  String get whisperSettingFooterSmall =>
+      'メンバーは、選んだ人にだけ見えるメッセージを送れます。ささやきはグループが3人以上になると使えます。';
+
+  @override
   String get whisperSettingsTitle => 'ささやき';
 
   @override

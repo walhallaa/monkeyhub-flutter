@@ -18506,6 +18506,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Os membros podem enviar mensagens que só as pessoas escolhidas veem.';
 
   @override
+  String get whisperSettingFooterSmall =>
+      'Os membros podem enviar mensagens que só as pessoas escolhidas veem. Os sussurros funcionam quando o grupo tem 3 pessoas ou mais.';
+
+  @override
   String get whisperSettingsTitle => 'Sussurros';
 
   @override
@@ -37102,6 +37106,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get whisperSettingFooter =>
       'Os membros podem enviar mensagens que só as pessoas escolhidas veem.';
+
+  @override
+  String get whisperSettingFooterSmall =>
+      'Os membros podem enviar mensagens que só as pessoas escolhidas veem. Os sussurros funcionam quando o grupo tem 3 pessoas ou mais.';
 
   @override
   String get whisperSettingsTitle => 'Sussurros';

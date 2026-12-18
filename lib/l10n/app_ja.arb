@@ -4995,6 +4995,7 @@
   "whisperOff": "このグループではささやきがオフです",
   "whisperSetting": "ささやきを許可",
   "whisperSettingFooter": "メンバーは、選んだ人にだけ見えるメッセージを送れます。",
+  "whisperSettingFooterSmall": "メンバーは、選んだ人にだけ見えるメッセージを送れます。ささやきはグループが3人以上になると使えます。",
   "whisperSettingsTitle": "ささやき",
   "whisperSettingsIconHeader": "アイコン",
   "whisperSettingsBubbleHeader": "吹き出しの見た目",

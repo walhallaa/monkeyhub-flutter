@@ -4995,6 +4995,7 @@
   "whisperOff": "الهمس متوقف في هذه المجموعة",
   "whisperSetting": "السماح بالهمس",
   "whisperSettingFooter": "يمكن للأعضاء إرسال رسائل لا يراها إلا من يختارونهم.",
+  "whisperSettingFooterSmall": "يمكن للأعضاء إرسال رسائل لا يراها إلا من يختارونهم. تعمل الهمسات عندما تضم المجموعة 3 أشخاص أو أكثر.",
   "whisperSettingsTitle": "الهمس",
   "whisperSettingsIconHeader": "الأيقونة",
   "whisperSettingsBubbleHeader": "شكل الفقاعة",

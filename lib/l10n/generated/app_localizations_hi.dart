@@ -18307,6 +18307,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'सदस्य ऐसे संदेश भेज सकते हैं जिन्हें सिर्फ़ उनके चुने हुए लोग देख सकें।';
 
   @override
+  String get whisperSettingFooterSmall =>
+      'सदस्य ऐसे संदेश भेज सकते हैं जिन्हें सिर्फ़ उनके चुने हुए लोग देख सकें। फुसफुसाहट तब काम करती है जब ग्रुप में 3 या ज़्यादा लोग हों।';
+
+  @override
   String get whisperSettingsTitle => 'फुसफुसाहट';
 
   @override

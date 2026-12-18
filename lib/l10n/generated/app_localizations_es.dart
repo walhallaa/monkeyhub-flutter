@@ -18498,6 +18498,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los miembros pueden enviar mensajes que solo ven las personas que elijan.';
 
   @override
+  String get whisperSettingFooterSmall =>
+      'Los miembros pueden enviar mensajes que solo ven las personas que elijan. Los susurros funcionan cuando el grupo tiene 3 personas o más.';
+
+  @override
   String get whisperSettingsTitle => 'Susurros';
 
   @override
