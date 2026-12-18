@@ -229,7 +229,7 @@ async function collectEvidence(
   rows.reverse();
   // Only what the reporter could see (whispers they are not on are left out).
   for (let i = rows.length - 1; i >= 0; i--) {
-    if (!canSeeMessage(reporterId, rows[i])) rows.splice(i, 1);
+    if (!canSeeMessage(reporterId, rows[i], ctx)) rows.splice(i, 1);
   }
 
   const names = new Map<string, string>();
@@ -552,7 +552,7 @@ export async function fileContentReport(
     message = id ? await db.get(id) : null;
     // Gated as the reporter: a whisper they are not on is, to them, a message
     // that does not exist, so a report can never be a way to read one.
-    if (message && !canSeeMessage(reporterId, message)) message = null;
+    if (message && !canSeeMessage(reporterId, message, ctx)) message = null;
     if (message) {
       reportedUserId = message.userId;
       room = await db.get(message.roomId);

@@ -1496,7 +1496,7 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
   const replyParent =
     parentRow &&
     parentRow.roomId.toString() === roomId.toString() &&
-    canSeeMessage(userId, parentRow)
+    canSeeMessage(userId, parentRow, ctx)
       ? parentRow
       : null;
   // An old or buggy client replying to a whisper with no list would quote it in public.
@@ -1602,7 +1602,7 @@ export async function sendCore(ctx: any, { roomId, userId, content, type, mediaS
               q.eq("roomId", roomId).eq("albumId", parent.albumId)
             )
             .take(101)
-        ).filter((m: any) => canSeeMessage(userId, m));
+        ).filter((m: any) => canSeeMessage(userId, m, ctx));
         // An album is a handful of items; the cap only guards a corrupt id.
         const count = Math.min(members.length, 100);
         if (count > 1) replyToPreview.albumCount = count;
@@ -2870,7 +2870,7 @@ export const forwardToRoom = mutation({
     const sources = await Promise.all(messageIds.map((id) => ctx.db.get(id)));
     // A whisper cannot be forwarded (D7): it would carry the gossip out of its
     // list. One the caller cannot see is simply not there for them.
-    if (sources.some((m) => m && isWhisper(m) && canSeeMessage(userId, m))) {
+    if (sources.some((m) => m && isWhisper(m) && canSeeMessage(userId, m, ctx))) {
       throw new Error(ERR_WHISPER_NO_FORWARD);
     }
 
@@ -2939,7 +2939,7 @@ export const forwardToRoom = mutation({
       const msg = sources[i];
       // Skipped rather than thrown, so one expired message in a selection does
       // not roll back the nine the user could legitimately forward.
-      if (!msg || !canSeeMessage(userId, msg)) {
+      if (!msg || !canSeeMessage(userId, msg, ctx)) {
         refused++;
         continue;
       }
@@ -3219,7 +3219,7 @@ async function visiblePage(
       if (
         !hidden.has(m.userId.toString()) &&
         !vanishExpired(m, now) &&
-        canSeeMessage(viewer, m)
+        canSeeMessage(viewer, m, ctx)
       ) {
         out.push(m);
       }
@@ -3261,7 +3261,7 @@ export const list = query({
       (m) =>
         !hidden.has(m.userId.toString()) &&
         !vanishExpired(m, now) &&
-        canSeeMessage(viewerUserId, m),
+        canSeeMessage(viewerUserId, m, ctx),
     );
 
     // Do NOT read `users` here. Convex reactivity tracks every doc read, so
@@ -3396,7 +3396,7 @@ export const listAround = query({
       vanishExpired(anchor, Date.now()) ||
       // The anchor used to bypass every filter; a whisper is not found for
       // anyone it was not sent to, exactly like a deleted message.
-      !canSeeMessage(viewerUserId, anchor) ||
+      !canSeeMessage(viewerUserId, anchor, ctx) ||
       !(await canReadRoom(ctx, roomId, viewerUserId))
     ) {
       return {
@@ -3432,7 +3432,7 @@ export const listAround = query({
         m === anchor ||
         (!hidden.has(m.userId.toString()) &&
           !vanishExpired(m, now) &&
-          canSeeMessage(viewerUserId, m)),
+          canSeeMessage(viewerUserId, m, ctx)),
     );
 
     // Reactions only. Do NOT read `users` here — same reason as `list`.
@@ -3523,7 +3523,7 @@ export const getThreadPage = query({
     const nowMs = Date.now();
     const collected = descendants
       .reverse() // chronological
-      .filter((m) => !vanishExpired(m, nowMs) && canSeeMessage(viewerUserId, m));
+      .filter((m) => !vanishExpired(m, nowMs) && canSeeMessage(viewerUserId, m, ctx));
 
     // Scan ran dry — prepend the root, unless the caller already has it.
     if (!hasMore) {
@@ -3533,7 +3533,7 @@ export const getThreadPage = query({
         root.roomId.toString() === roomId.toString() &&
         (beforeTimestamp === undefined || root.createdAt < beforeTimestamp) &&
         !vanishExpired(root, nowMs) &&
-        canSeeMessage(viewerUserId, root)
+        canSeeMessage(viewerUserId, root, ctx)
       ) {
         collected.unshift(root);
       }
@@ -3597,7 +3597,7 @@ export const openViewOnce = mutation({
   handler: async (ctx, { messageId, userId }) => {
     const msg = await ctx.db.get(messageId);
     // A whisper someone is not on answers exactly like a message that is gone.
-    if (!msg || !canSeeMessage(userId, msg)) return { gone: true };
+    if (!msg || !canSeeMessage(userId, msg, ctx)) return { gone: true };
 
     // Membership, and the child guard on top of it. `send` re-checks the child
     // policy on every call because a guardian can revoke a grant while the
@@ -4334,7 +4334,7 @@ export const getReceiptTimes = query({
             .take(5);
     for (const m of atTime) {
       if (!m || m.roomId.toString() !== roomId.toString() || !isWhisper(m)) continue;
-      if (!canSeeMessage(viewerUserId, m)) return [];
+      if (!canSeeMessage(viewerUserId, m, ctx)) return [];
       // Whisper receipts belong to the author alone, and say only WHO has
       // seen it (from the private read position), never when.
       if (m.userId.toString() !== viewerUserId.toString()) return [];

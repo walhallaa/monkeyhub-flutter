@@ -56,6 +56,12 @@ async function setup(opts: { notReady?: string[]; names?: string[] } = {}) {
         userId, deviceId: `device-${n}`, platform: "ios", lastSeenAt: now, createdAt: now,
         ...(opts.notReady?.includes(n) ? {} : { whisperReady: true }),
       } as any);
+      // The flag that matters is on the session (what the new app's
+      // markDeviceReady sets); the device row's copy is for older readers.
+      if (!opts.notReady?.includes(n)) {
+        const sess = await ctx.db.query("sessions").withIndex("by_user", (q: any) => q.eq("userId", userId)).first();
+        await ctx.db.patch(sess!._id, { whisperReady: true });
+      }
     }
     return roomId;
   });
@@ -386,65 +392,52 @@ describe("guard refusals", () => {
     expect(cand.people.find((p: any) => p.userId === u.b.userId).ready).toBe(true);
     expect(cand.people.some((p: any) => p.userId === u.a.userId)).toBe(false);
     await expect(send(t, u.a, roomId, "x", { whisperTo: [u.c.userId] })).rejects.toThrow("WHISPER_NOT_READY");
-    // The old build marks itself ready by upgrading: markDeviceReady is idempotent.
-    await t.mutation(api.whispers.markDeviceReady, { ...tok(u.c), deviceId: "device-c" });
-    await t.mutation(api.whispers.markDeviceReady, { ...tok(u.c), deviceId: "device-c" });
+    // Updating marks the session: idempotent.
+    expect(await t.mutation(api.whispers.markDeviceReady, { ...tok(u.c), deviceId: "device-c" })).toBe(true);
+    expect(await t.mutation(api.whispers.markDeviceReady, { ...tok(u.c), deviceId: "device-c" })).toBe(true);
     await send(t, u.a, roomId, "x", { whisperTo: [u.c.userId] });
-    // A second, unready device in use this week flips it back.
-    const day = 24 * 3600 * 1000;
+    // A ready device unused for over 30 days does not make someone pickable.
     await t.run(async (ctx) => {
-      await ctx.db.insert("userDevices", { userId: u.c.userId, deviceId: "old-ipad", platform: "ios", lastSeenAt: Date.now(), createdAt: 1 } as any);
-      await ctx.db.insert("sessions", { userId: u.c.userId, tokenHash: "old-ipad-hash", deviceId: "old-ipad", createdAt: 1, lastSeenAt: Date.now() } as any);
+      const s = await ctx.db.query("sessions").withIndex("by_user", (q) => q.eq("userId", u.c.userId)).first();
+      await ctx.db.patch(s!._id, { lastSeenAt: Date.now() - 31 * 24 * 3600 * 1000 });
     });
     await expect(send(t, u.a, roomId, "y", { whisperTo: [u.c.userId] })).rejects.toThrow("WHISPER_NOT_READY");
-    // ...unless it has not been used for over 7 days, even with its session still live.
-    await t.run(async (ctx) => {
-      const s = await ctx.db.query("sessions").withIndex("by_token_hash", (q) => q.eq("tokenHash", "old-ipad-hash")).first();
-      await ctx.db.patch(s!._id, { lastSeenAt: Date.now() - 8 * day });
-    });
-    await send(t, u.a, roomId, "z", { whisperTo: [u.c.userId] });
   });
 
-  test("phones no longer in use do not block someone on the latest build", async () => {
-    // The Dec 2026 report: a ready current iPhone, plus a reinstall from 18
-    // days ago and an old phone from 39, both still signed in.
+  test("per device: a whisper does not exist on its recipient's old-build device until it updates", async () => {
     const { t, u, roomId } = await setup();
-    const day = 24 * 3600 * 1000;
-    await t.run(async (ctx) => {
-      for (const [id, age] of [["reinstall", 18], ["old-phone", 39]] as const) {
-        const at = Date.now() - age * day;
-        await ctx.db.insert("userDevices", { userId: u.c.userId, deviceId: id, platform: "ios", lastSeenAt: at, createdAt: at } as any);
-        await ctx.db.insert("sessions", { userId: u.c.userId, tokenHash: `${id}-hash`, deviceId: id, createdAt: at, lastSeenAt: at } as any);
-      }
-    });
+    // c also signs in on a Mac running an old build (its session never marked).
+    const mac: U = (await t.mutation(api.auth.login, {
+      username: "c", passwordHash: "hash-c", deviceId: "old-mac",
+    } as any)) as any;
+    expect(mac.userId).toBe(u.c.userId);
+    // An old device does not stop c being pickable.
     const cand: any = await t.query(api.whispers.candidates, { ...tok(u.a), roomId });
     expect(cand.people.find((p: any) => p.userId === u.c.userId).ready).toBe(true);
-    await send(t, u.a, roomId, "hi", { whisperTo: [u.c.userId] });
-  });
+    await send(t, u.a, roomId, "public hello");
+    await send(t, u.a, roomId, "psst", { whisperTo: [u.c.userId] });
+    await t.mutation(api.typing.setTyping, { ...as(u.a), roomId, whisperTo: [u.c.userId] } as any);
 
-  test("a live session with no device row makes the person not ready", async () => {
-    const { t, u, roomId } = await setup();
-    await send(t, u.a, roomId, "fine", { whisperTo: [u.c.userId] });
-    // A web tab that never registered a device row: whatever build it runs
-    // never said it draws whispers.
-    const now = Date.now();
-    await t.run((ctx) =>
-      ctx.db.insert("sessions", { userId: u.c.userId, tokenHash: "web-tab-hash", deviceId: "web-tab", createdAt: now, lastSeenAt: now } as any),
-    );
-    await expect(send(t, u.a, roomId, "x", { whisperTo: [u.c.userId] })).rejects.toThrow("WHISPER_NOT_READY");
-    // markDeviceReady says false while there is no row to mark...
-    expect(await t.mutation(api.whispers.markDeviceReady, { ...tok(u.c), deviceId: "web-tab" })).toBe(false);
-    // ...and true once the context sync has written one.
-    await t.run((ctx) =>
-      ctx.db.insert("userDevices", { userId: u.c.userId, deviceId: "web-tab", platform: "web", lastSeenAt: now, createdAt: now } as any),
-    );
-    expect(await t.mutation(api.whispers.markDeviceReady, { ...tok(u.c), deviceId: "web-tab" })).toBe(true);
-    await send(t, u.a, roomId, "y", { whisperTo: [u.c.userId] });
-    // A session idle past the readiness window no longer counts.
-    await t.run(async (ctx) => {
-      await ctx.db.insert("sessions", { userId: u.c.userId, tokenHash: "stale-hash", deviceId: "stale", createdAt: 1, lastSeenAt: 1 } as any);
-    });
-    await send(t, u.a, roomId, "z", { whisperTo: [u.c.userId] });
+    const texts = (rows: any) => JSON.stringify(rows);
+    // Phone (ready): sees it.
+    const phone = await t.query(api.messages.list, { ...view(u.c), roomId });
+    expect(texts(phone)).toContain("psst");
+    expect((await rooms(t, u.c)).unreadCount).toBe(2);
+    // Mac (old build): no bubble, no preview, no count, no typing.
+    const macView = { sessionToken: mac.token, viewerUserId: u.c.userId };
+    const macAs = { sessionToken: mac.token, userId: u.c.userId };
+    expect(texts(await t.query(api.messages.list, { ...macView, roomId }))).not.toContain("psst");
+    expect(texts(await t.query(api.messages.listAfter, { ...macView, roomId, afterTimestamp: 0 }))).not.toContain("psst");
+    const macRooms: any[] = await t.query(api.rooms.listUserRooms, macAs as any);
+    const macRow = macRooms.find((r) => r.name === "gossip");
+    expect(macRow.lastMessage).toBe("public hello");
+    expect(macRow.lastMessageWhisper).toBeUndefined();
+    expect(macRow.unreadCount).toBe(1);
+    const macTyping: any = await t.query(api.typing.getTypingForUser, { ...macAs, roomIds: [roomId] } as any);
+    expect(Object.keys(macTyping.rooms)).toHaveLength(0);
+    // Once the Mac updates, it is there.
+    expect(await t.mutation(api.whispers.markDeviceReady, { sessionToken: mac.token, deviceId: "old-mac" })).toBe(true);
+    expect(texts(await t.query(api.messages.list, { ...macView, roomId }))).toContain("psst");
   });
 
   test("candidates leave out blocked people in both directions", async () => {
@@ -532,8 +525,8 @@ describe("scheduled whispers and view-once", () => {
     expect(row.whisperTo.map(String)).toEqual([String(u.b.userId)]);
     // b becomes unready before it goes out: the release is refused like any send.
     await t.run(async (ctx) => {
-      const d = await ctx.db.query("userDevices").withIndex("by_device", (q) => q.eq("deviceId", "device-b")).first();
-      await ctx.db.patch(d!._id, { whisperReady: undefined });
+      const s = await ctx.db.query("sessions").withIndex("by_user", (q) => q.eq("userId", u.b.userId)).first();
+      await ctx.db.patch(s!._id, { whisperReady: undefined });
     });
     await expect(t.mutation(api.scheduledMessages.sendNow, { ...as(u.a), id } as any)).rejects.toThrow("WHISPER_NOT_READY");
   });

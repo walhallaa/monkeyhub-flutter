@@ -1,4 +1,5 @@
 import { internalQuery } from "./_generated/server";
+import { callerDrawsWhispers } from "./sessionCore";
 import { mutation, query } from "./functions";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
@@ -533,7 +534,9 @@ export const listUserRooms = query({
         // when it is later, so their row shows it and moves by its time. Nobody
         // else's row changes (the room doc never holds a whisper).
         const wl = s.whisperLast;
-        const whisperNewer = wl !== undefined && wl.at > (room.lastMessageTime ?? 0);
+        // Not on a device whose build cannot draw whispers: there they do not exist.
+        const whisperNewer =
+          wl !== undefined && wl.at > (room.lastMessageTime ?? 0) && callerDrawsWhispers(ctx);
         entries.push({
           ...listCard(room),
           ...(whisperNewer

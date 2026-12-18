@@ -10,7 +10,7 @@ import {
 import { mutation as rawMutation } from "./dbHooks";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { requireSession, resolveSession, setCallerSession } from "./sessionCore";
+import { requireSession, resolveSession, setCallerSession, setCallerWhisperReady } from "./sessionCore";
 
 /**
  * Authenticated function builders — the single place identity enters the
@@ -141,9 +141,10 @@ export function authedQuery<
     ...(def.returns ? { returns: def.returns } : {}),
     handler: async (ctx: QueryCtx, args: any) => {
       const { [IDENTITY_ARG]: sessionToken, ...rest } = args;
-      const { userId, sessionId } = await resolveSession(ctx, sessionToken);
+      const { userId, sessionId, whisperReady } = await resolveSession(ctx, sessionToken);
       // Which session this call came in on, for `touchSessions`; see sessionCore.
       setCallerSession(ctx, sessionId);
+      setCallerWhisperReady(ctx, whisperReady);
       return def.handler(ctx, { ...rest, [key]: userId });
     },
   });
@@ -170,9 +171,10 @@ export function authedMutation<
     ...(def.returns ? { returns: def.returns } : {}),
     handler: async (ctx: MutationCtx, args: any) => {
       const { [IDENTITY_ARG]: sessionToken, ...rest } = args;
-      const { userId, sessionId } = await resolveSession(ctx, sessionToken);
+      const { userId, sessionId, whisperReady } = await resolveSession(ctx, sessionToken);
       // Which session this call came in on, for `touchSessions`; see sessionCore.
       setCallerSession(ctx, sessionId);
+      setCallerWhisperReady(ctx, whisperReady);
       return def.handler(ctx, { ...rest, [key]: userId });
     },
   });

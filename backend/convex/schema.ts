@@ -3292,6 +3292,12 @@ export default defineSchema({
     // signed out" instead of "no such session" — the two are indistinguishable
     // to a client and one of them is a much better error message.
     revokedAt: v.optional(v.number()),
+    // Set by `whispers:markDeviceReady` on the session it was called on: the
+    // build on this device draws whispers. Unset = an old build, which never
+    // sees a whisper at all (sessionCore.callerDrawsWhispers). On the session,
+    // not the device row, because the auth wrapper already reads this row on
+    // every call, so the check costs nothing.
+    whisperReady: v.optional(v.boolean()),
     // sha256 hex of the per-install `deviceSecret` the client sent at sign-in.
     // `deviceId` is NOT secret (call rosters and call rows show it to peers),
     // so on its own it cannot justify signing ANOTHER account out of a device.

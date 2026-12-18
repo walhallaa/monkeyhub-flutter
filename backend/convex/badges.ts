@@ -76,7 +76,7 @@ export async function unreadForRoom(
   // would count twice).
   const fresh = rows.filter(
     (r: any) =>
-      r.userId.toString() !== mine && canSeeMessage(userId, r) && !isWhisper(r),
+      r.userId.toString() !== mine && canSeeMessage(userId, r, ctx) && !isWhisper(r),
   );
   const hasMention = fresh.some(
     (r: any) =>

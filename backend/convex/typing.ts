@@ -4,6 +4,7 @@ import { canSeeAs } from "./visibilityPoint";
 import { canReadRoom } from "./roomAccess";
 import { nameResolver } from "./profileCopyGate";
 import { MAX_WHISPER_RECIPIENTS } from "./whisperCore";
+import { callerDrawsWhispers } from "./sessionCore";
 
 const TYPING_TTL_MS = 8000; // safety net — clearTyping fires after 3s inactivity, heartbeat every 2s
 
@@ -67,9 +68,10 @@ function typistOf(canSeeAvatar: boolean, row: any, name: string, face: any) {
  * mode (`whisperTo`) is the people on its list's alone: nobody else learns the
  * typist is typing at all.
  */
-function typingVisibleTo(viewer: any, row: any): boolean {
+function typingVisibleTo(viewer: any, row: any, ctx: object): boolean {
   if (!Array.isArray(row.whisperTo)) return true;
   if (!viewer) return false;
+  if (!callerDrawsWhispers(ctx)) return false;
   const me = viewer.toString();
   return row.whisperTo.some((id: any) => id.toString() === me);
 }
@@ -220,7 +222,7 @@ export const getTypingForUser = query({
 
       const active = indicators.filter(
         (t: any) =>
-          t.userId.toString() !== userId.toString() && typingVisibleTo(userId, t),
+          t.userId.toString() !== userId.toString() && typingVisibleTo(userId, t, ctx),
       );
 
       if (active.length > 0) {
@@ -252,7 +254,7 @@ export const getTypingUsers = query({
     // Self is dropped; expired rows were never read (see `liveTypingRows`).
     const active = indicators.filter(
       (t: any) =>
-        t.userId.toString() !== currentUserId.toString() && typingVisibleTo(userId, t),
+        t.userId.toString() !== currentUserId.toString() && typingVisibleTo(userId, t, ctx),
     );
 
     const nameFor = nameResolver(ctx);

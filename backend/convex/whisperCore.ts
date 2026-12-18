@@ -1,4 +1,5 @@
 import { stateOf } from "./roomState";
+import { callerDrawsWhispers } from "./sessionCore";
 
 /**
  * Whispers: group messages only some members can see
@@ -33,12 +34,10 @@ export const MAX_WHISPER_RECIPIENTS = 32;
 /** A group needs at least this many members for a whisper to mean anything. */
 export const MIN_WHISPER_ROOM_MEMBERS = 3;
 /**
- * A device counts for readiness when its live session was seen this recently.
- * Short on purpose: every reinstall is a new device id, and a session nobody
- * signs out of lives 90 days, so a long window left nearly everyone unpickable
- * behind phones they no longer use (Dec 2026). Sessions are touched daily.
+ * Someone is pickable when a whisper-capable device of theirs was used this
+ * recently (sessions are touched daily). Past it, a whisper would sit unseen.
  */
-export const WHISPER_READY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+export const WHISPER_READY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 /** Live sessions read per person when judging readiness. */
 export const WHISPER_DEVICE_READ_CAP = 25;
 /** Rows read when a whisper pointer has to be recomputed after a delete. */
@@ -66,10 +65,14 @@ export function isWhisper(msg: any): boolean {
  * viewer wrote it, or the viewer is on its list. A missing viewer sees no
  * whisper. Pure: no reads.
  */
-export function canSeeMessage(viewerId: any, msg: any): boolean {
+export function canSeeMessage(viewerId: any, msg: any, ctx?: object): boolean {
   const list = msg?.whisperTo;
   if (!Array.isArray(list)) return true;
   if (!viewerId) return false;
+  // The device asking runs a build that cannot draw a whisper: to it, the
+  // whisper does not exist (no bubble, reply, reaction, receipt). It appears
+  // there once that device updates. Free: read off the session row.
+  if (!callerDrawsWhispers(ctx)) return false;
   const me = viewerId.toString();
   if (msg.userId?.toString() === me) return true;
   for (const id of list) if (id.toString() === me) return true;
@@ -132,19 +135,14 @@ function failWith(code: string, ids: any[]): never {
 // ── Readiness ───────────────────────────────────────────────────────────────
 
 /**
- * Who of [userIds] can receive a whisper: at least one active device, and
- * every active device `whisperReady`. A device is active when it holds a live
- * session seen within [WHISPER_READY_WINDOW_MS]; one with no `userDevices`
- * row never said it draws whispers, so it counts as not ready. The server
- * tracks no app versions, which is why readiness is its own flag (an old build
- * never sets it).
+ * Who of [userIds] can be whispered to: someone with at least one device on a
+ * build that draws whispers, signed in and used within
+ * [WHISPER_READY_WINDOW_MS]. Their other devices do not matter: on a device
+ * whose build cannot draw a whisper it does not exist (no bubble, count or
+ * banner, see sessionCore.callerDrawsWhispers and push.sendAlert), and it
+ * appears there once that device updates.
  *
- * A device idle past the window is not asked about: if it comes back on an
- * old build it shows a whisper meant for its owner as a plain bubble, to
- * someone on the list anyway, and the server refuses a public reply to it.
- *
- * Reads per person: one bounded session range (newest first), then one point
- * read per distinct active device, typically one to three.
+ * One bounded indexed read per person, on the live sessions, newest first.
  */
 export async function readinessOf(
   ctx: any,
@@ -164,20 +162,7 @@ export async function readinessOf(
         )
         .order("desc")
         .take(WHISPER_DEVICE_READ_CAP);
-      const active = [...new Set<string>(sessions.map((s: any) => s.deviceId))];
-      if (active.length === 0) {
-        out.set(userId.toString(), false);
-        return;
-      }
-      const rows = await Promise.all(
-        active.map((deviceId) =>
-          ctx.db
-            .query("userDevices")
-            .withIndex("by_user_device", (q: any) => q.eq("userId", userId).eq("deviceId", deviceId))
-            .first(),
-        ),
-      );
-      out.set(userId.toString(), rows.every((d: any) => d?.whisperReady === true));
+      out.set(userId.toString(), sessions.some((s: any) => s.whisperReady === true));
     }),
   );
   return out;

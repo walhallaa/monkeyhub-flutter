@@ -1,4 +1,5 @@
 import { UNREAD_CAP, unreadForRoom } from "./badges";
+import { callerDrawsWhispers } from "./sessionCore";
 import { GAP_HORIZON_MS } from "./roomState";
 
 /**
@@ -40,7 +41,9 @@ export async function roomUnread(
   now: number = Date.now(),
 ): Promise<Unread> {
   const pub = await publicRoomUnread(ctx, room, state, now);
-  const w: number = state.whisperUnread ?? 0;
+  // A device on a build that cannot draw whispers counts none (free: the
+  // flag rides on the session the auth wrapper already read).
+  const w: number = callerDrawsWhispers(ctx) ? state.whisperUnread ?? 0 : 0;
   if (w <= 0) return pub;
   const raw = pub.count + w;
   const count = Math.min(raw, UNREAD_CAP);

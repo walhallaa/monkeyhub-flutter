@@ -37,7 +37,7 @@ export const addReaction = mutation({
     const msg = await ctx.db.get(messageId);
     // A whisper the caller is not on is not there for them. A reaction inside
     // one is open to its list (and author) only.
-    if (!msg || !canSeeMessage(userId, msg)) throw new Error("MESSAGE_NOT_FOUND");
+    if (!msg || !canSeeMessage(userId, msg, ctx)) throw new Error("MESSAGE_NOT_FOUND");
 
     // Verify user is a member of the room
     const membership = await ctx.db

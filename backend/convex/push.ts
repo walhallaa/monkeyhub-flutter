@@ -455,6 +455,8 @@ type AlertDevice = {
    * not ours to translate.
    */
   locale?: string;
+  /** This device's build draws whispers (its live session says so). */
+  whisperReady?: boolean;
 };
 
 type AlertTarget = {
@@ -501,14 +503,35 @@ async function alertDevicesFor(ctx: any, userId: Id<"users">): Promise<AlertDevi
       )
       .take(50);
     const liveIds = new Set<string>(live.map((s: any) => s.deviceId));
-    return (row.devices as AlertDevice[]).filter((d) => liveIds.has(d.deviceId));
+    return withWhisperReady(
+      (row.devices as AlertDevice[]).filter((d) => liveIds.has(d.deviceId)),
+      live,
+    );
   }
   const rows = await ctx.db
     .query("userDevices")
     .withIndex("by_user", (q: any) => q.eq("userId", userId))
     .collect();
   const live = await liveSessionDeviceIds(ctx, userId);
-  return buildPushDevices(rows, live) as AlertDevice[];
+  const sessions = await ctx.db
+    .query("sessions")
+    .withIndex("by_user_live_seen", (q: any) =>
+      q.eq("userId", userId).eq("revokedAt", undefined),
+    )
+    .take(50);
+  return withWhisperReady(buildPushDevices(rows, live) as AlertDevice[], sessions);
+}
+
+/**
+ * Mark each device whose live session says its build draws whispers (see
+ * `sessions.whisperReady`). The sessions are the ones already read above, so
+ * this costs nothing; [sendAlert] drops the rest for a whisper's push.
+ */
+function withWhisperReady(devices: AlertDevice[], liveSessions: any[]): AlertDevice[] {
+  const ready = new Set<string>(
+    liveSessions.filter((s: any) => s.whisperReady === true).map((s: any) => s.deviceId),
+  );
+  return devices.map((d) => ({ ...d, whisperReady: ready.has(d.deviceId) }));
 }
 
 /**
@@ -617,6 +640,11 @@ export const sendAlert = internalAction({
     channelId: v.optional(v.string()),
     /** An E2EE message: see `AlertSpec.e2ee`. */
     e2ee: v.optional(v.object({ data: v.record(v.string(), v.string()) })),
+    /**
+     * About a whisper without being one (a reaction to it): reach only devices
+     * whose build draws whispers, without the whisper banner styling.
+     */
+    whisperOnly: v.optional(v.boolean()),
   },
   returns: v.null(),
   handler: async (ctx, a) => {
@@ -708,8 +736,13 @@ export const sendAlert = internalAction({
           a.burstSince !== undefined &&
           spec.data.mention !== "true" &&
           t.lastReadAt < a.burstSince;
+        // A whisper's banner only reaches devices whose build can draw it: on
+        // an old Mac or phone the whisper does not exist, so neither does its
+        // notification (it shows up there once that device updates).
+        const isWhisperPush = a.whisperOnly === true || spec.data.whisper === "1";
+        const devices = isWhisperPush ? t.devices.filter((d) => d.whisperReady === true) : t.devices;
         await Promise.allSettled(
-          t.devices.map((d) =>
+          devices.map((d) =>
             alertToDevice(
               ctx,
               t.userId,

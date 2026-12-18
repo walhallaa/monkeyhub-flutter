@@ -61,7 +61,7 @@ const BUCKETS = ["media", "file", "voice"] as const;
 async function visibleToReader(ctx: any, rows0: any[], viewer: any): Promise<any[]> {
   // A whisper is never given a bucket or a link flag, so none is in these index
   // ranges; the gate is defence in depth, and keeps the coverage test honest.
-  const rows = rows0.filter((m) => canSeeMessage(viewer, m));
+  const rows = rows0.filter((m) => canSeeMessage(viewer, m, ctx));
   if (!rows.some(isE2eeRow)) return rows;
   const reader = readerFor(ctx);
   if (await reader.canDecrypt()) return rows;
@@ -210,7 +210,7 @@ export const counts = query({
           q.eq("roomId", roomId).eq("galleryBucket", bucket)
         )
         .take(COUNT_CAP + 1)
-        .then((r: any[]) => r.filter((m) => canSeeMessage(userId, m)));
+        .then((r: any[]) => r.filter((m) => canSeeMessage(userId, m, ctx)));
       out[bucket] = {
         count: Math.min(rows.length, COUNT_CAP),
         capped: rows.length > COUNT_CAP,
@@ -231,7 +231,7 @@ export const counts = query({
         q.eq("roomId", roomId).eq("hasLink", true)
       )
       .take(COUNT_CAP + 1)
-      .then((r: any[]) => r.filter((m) => canSeeMessage(userId, m)));
+      .then((r: any[]) => r.filter((m) => canSeeMessage(userId, m, ctx)));
     out.link = {
       count: Math.min(linkRows.length, COUNT_CAP),
       capped: linkRows.length > COUNT_CAP,

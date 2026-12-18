@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { callerSessionId } from "./sessionCore";
 import { mutation, query } from "./functions";
 import { lensFor } from "./visibility";
 import { receiptOf, stateOf } from "./roomState";
@@ -90,16 +91,25 @@ export const candidates = query({
  */
 export const markDeviceReady = mutation({
   args: { deviceId: v.string() },
-  // True once the row says ready. False when this device has no row yet, so
-  // the app asks again after its next context sync instead of believing it.
+  // True once the calling session says ready. That flag is what makes
+  // whispers exist on this device (sessionCore.callerDrawsWhispers) and what
+  // the picker reads; the device row's copy is kept for older readers.
   returns: v.boolean(),
   handler: async (ctx, { userId, deviceId }) => {
+    const sessionId = callerSessionId(ctx);
+    const session = sessionId ? await ctx.db.get(sessionId) : null;
+    if (!session || session.userId !== userId) return false;
+    // One patch per session lifetime. It re-runs this device's subscriptions
+    // once (they all read the session row), which is how whispers already in
+    // its rooms appear the moment it updates.
+    if (session.whisperReady !== true) {
+      await ctx.db.patch(session._id, { whisperReady: true });
+    }
     const row = await ctx.db
       .query("userDevices")
       .withIndex("by_user_device", (q) => q.eq("userId", userId).eq("deviceId", deviceId))
       .first();
-    if (!row) return false;
-    if (row.whisperReady !== true) {
+    if (row && row.whisperReady !== true) {
       await ctx.db.patch(row._id, { whisperReady: true });
     }
     return true;

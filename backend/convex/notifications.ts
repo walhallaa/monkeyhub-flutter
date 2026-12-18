@@ -7,6 +7,7 @@ import { displayName } from "./profileCopyGate";
 import { VANISH_PREVIEW } from "./vanishCore";
 import { e2eeAlertData } from "./push";
 import { whisperLine } from "./whisperCopy";
+import { isWhisper } from "./whisperCore";
 
 // What each kind of event says on a lock screen.
 //
@@ -725,6 +726,7 @@ export const _reactionPushPlan = internalQuery({
       isGroup,
       roomName: isGroup ? room!.name : undefined,
       quote: reactionQuote(msg),
+      whisper: isWhisper(msg),
       // The recipient's most recently used handset's language.
       locale: (
         await ctx.db
@@ -824,6 +826,7 @@ export const sendReactionPush = internalAction({
       },
       roomId: plan.roomId,
       collapseId: `reaction:${plan.messageId}:${plan.reactorId}`,
+      ...(plan.whisper ? { whisperOnly: true } : {}),
     });
     return null;
   },

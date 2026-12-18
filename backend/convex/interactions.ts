@@ -129,14 +129,14 @@ function text(raw: unknown, max: number, required: boolean): string {
  * an expected answer.
  */
 /** [canSeeMessage] for an interaction body, which carries its message's list and author. */
-function interactionVisibleTo(viewer: any, row: any): boolean {
-  return canSeeMessage(viewer, { userId: row.createdBy, whisperTo: row.whisperTo });
+function interactionVisibleTo(viewer: any, row: any, ctx: object): boolean {
+  return canSeeMessage(viewer, { userId: row.createdBy, whisperTo: row.whisperTo }, ctx);
 }
 
 async function resolve(ctx: any, messageId: any, viewer: any) {
   const msg = await ctx.db.get(messageId);
   // A whisper's poll is its list's alone: anyone else gets "not found".
-  if (!msg || !canSeeMessage(viewer, msg)) throw new Error(ERR_NOT_FOUND);
+  if (!msg || !canSeeMessage(viewer, msg, ctx)) throw new Error(ERR_NOT_FOUND);
   const interaction = await ctx.db
     .query("messageInteractions")
     .withIndex("by_message", (q: any) => q.eq("messageId", messageId))
@@ -843,7 +843,7 @@ export const listForRoom = query({
       .order("desc")
       .take(ROOM_STATE_LIMIT);
     if (rows.length === 0) return [];
-    const visible = rows.filter((r) => interactionVisibleTo(viewerUserId, r));
+    const visible = rows.filter((r) => interactionVisibleTo(viewerUserId, r, ctx));
 
     // This reader's answers across the whole room, in one range read. Bucketed
     // by message below rather than queried per interaction, which would be one
@@ -901,7 +901,7 @@ export const stateForMessages = query({
         .query("messageInteractions")
         .withIndex("by_message", (q) => q.eq("messageId", messageId))
         .first();
-      if (!row || !interactionVisibleTo(viewerUserId, row)) continue;
+      if (!row || !interactionVisibleTo(viewerUserId, row, ctx)) continue;
       // Membership is checked per row rather than once, because the caller
       // names messages rather than a room and a batch could legitimately span
       // two. A message the caller is not entitled to is skipped, not refused:
@@ -954,7 +954,7 @@ export const respondents = query({
   },
   handler: async (ctx, { messageId, viewerUserId }) => {
     const msg = await ctx.db.get(messageId);
-    if (!msg || !canSeeMessage(viewerUserId, msg)) throw new Error(ERR_NOT_FOUND);
+    if (!msg || !canSeeMessage(viewerUserId, msg, ctx)) throw new Error(ERR_NOT_FOUND);
     const interaction = await ctx.db
       .query("messageInteractions")
       .withIndex("by_message", (q) => q.eq("messageId", messageId))

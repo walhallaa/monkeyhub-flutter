@@ -370,7 +370,7 @@ async function ciphertextFor(ctx: any, messageId: Id<"messages">, userId: Id<"us
   const m = await ctx.db.get(messageId);
   if (!m || m.e2ee !== 1 || !m.ct || !m.mlsGroupId || m.epoch === undefined) return null;
   // Not reachable in v1 (whispers are refused in encrypted rooms), gated anyway.
-  if (!canSeeMessage(userId, m)) return null;
+  if (!canSeeMessage(userId, m, ctx)) return null;
   const member = await ctx.db
     .query("roomMembers")
     .withIndex("by_room_user", (q: any) => q.eq("roomId", m.roomId).eq("userId", userId))

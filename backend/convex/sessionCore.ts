@@ -395,6 +395,28 @@ export function callerSessionId(ctx: object): Id<"sessions"> | undefined {
 }
 
 /**
+ * Whether the device behind this call runs a build that draws whispers: the
+ * `whisperReady` flag `whispers:markDeviceReady` puts on the calling session.
+ * Recorded by the auth wrappers from the session row they already read, so it
+ * costs nothing. A device that has not said so never sees a whisper at all
+ * (see `whisperCore.canSeeMessage`): an old Mac or phone shows no bubble, no
+ * count and no banner, and the whisper appears there once it updates.
+ *
+ * Undefined (a call outside the wrappers: internal functions, crons, tests
+ * calling helpers directly) reads as able: those have no device to protect.
+ */
+const callerWhisper = new WeakMap<object, boolean>();
+
+export function setCallerWhisperReady(ctx: object, ready: boolean): void {
+  callerWhisper.set(ctx, ready);
+}
+
+export function callerDrawsWhispers(ctx: object | undefined): boolean {
+  if (!ctx) return true;
+  return callerWhisper.get(ctx) ?? true;
+}
+
+/**
  * Refresh `lastSeenAt` on the session this call came in on, if it has not been
  * written for a day. MUTATIONS only: a query cannot write, and `requireSession`
  * runs in both. Called from the presence heartbeat, which every signed-in
@@ -445,7 +467,7 @@ export async function resolveSession(
   ctx: QueryCtx | MutationCtx,
   token: string,
   opts?: { allowSuspended?: boolean },
-): Promise<{ userId: Id<"users">; sessionId: Id<"sessions"> }> {
+): Promise<{ userId: Id<"users">; sessionId: Id<"sessions">; whisperReady: boolean }> {
   const tokenHash = await hashToken(token);
   const row = await ctx.db
     .query("sessions")
@@ -475,7 +497,7 @@ export async function resolveSession(
       // from an earlier ban (unbanned, then banned again) predates it and stays
       // dead, so the time comparison stays alongside the reason.
       if (opts?.allowSuspended && row.revokedAt >= owner.suspendedAt) {
-        return { userId: row.userId, sessionId: row._id };
+        return { userId: row.userId, sessionId: row._id, whisperReady: row.whisperReady === true };
       }
       throw new Error(ERR_ACCOUNT_SUSPENDED);
     }
@@ -490,7 +512,7 @@ export async function resolveSession(
       }
       if (owner.ageRestrictedAt === undefined) throw new Error(ERR_SESSION_REVOKED);
       if (opts?.allowSuspended && row.revokedAt >= owner.ageRestrictedAt) {
-        return { userId: row.userId, sessionId: row._id };
+        return { userId: row.userId, sessionId: row._id, whisperReady: row.whisperReady === true };
       }
       throw new Error(ERR_AGE_RESTRICTED);
     }
@@ -502,7 +524,7 @@ export async function resolveSession(
     if (owner?.suspendedAt !== undefined && owner !== null) {
       // Legacy rows: compare times. Only a session the BAN revoked passes.
       if (opts?.allowSuspended && row.revokedAt >= owner.suspendedAt) {
-        return { userId: row.userId, sessionId: row._id };
+        return { userId: row.userId, sessionId: row._id, whisperReady: row.whisperReady === true };
       }
       throw new Error(ERR_ACCOUNT_SUSPENDED);
     }
@@ -529,7 +551,7 @@ export async function resolveSession(
   // is a session layer that cannot tell a live account from a deleted one.
   // Stage B: every way an account stops being usable revokes its sessions with
   // a reason, so a live row is itself the proof. Idle expiry above still runs.
-  if (sessionFlags.trustsRow) return { userId: row.userId, sessionId: row._id };
+  if (sessionFlags.trustsRow) return { userId: row.userId, sessionId: row._id, whisperReady: row.whisperReady === true };
   const user = await ctx.db.get(row.userId);
   if (!user) throw new Error(ERR_SESSION_REVOKED);
   // Free: a tombstoned account (deletion in flight) is signed out, even for
@@ -543,7 +565,7 @@ export async function resolveSession(
   if (user.ageRestrictedAt !== undefined && !opts?.allowSuspended) {
     throw new Error(ERR_AGE_RESTRICTED);
   }
-  return { userId: row.userId, sessionId: row._id };
+  return { userId: row.userId, sessionId: row._id, whisperReady: row.whisperReady === true };
 }
 
 /** [resolveSession] for callers that only need the user. */

@@ -372,7 +372,7 @@ export const getFileUrl = query({
       let readable = false;
       for (const m of owners) {
         // A whisper's picture opens for its author and list only.
-        if (!canSeeMessage(userId, m)) continue;
+        if (!canSeeMessage(userId, m, ctx)) continue;
         if (await canReadRoom(ctx, m.roomId, userId)) {
           readable = true;
           break;

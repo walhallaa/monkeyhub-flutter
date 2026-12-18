@@ -133,7 +133,7 @@ export const pendingForRoom = query({
       const msg: any = await ctx.db.get(r.messageId);
       if (!msg || isTombstoned(msg)) continue;
       // A mention inside a whisper is the list's alone.
-      if (!canSeeMessage(userId, msg)) continue;
+      if (!canSeeMessage(userId, msg, ctx)) continue;
       if (typeof msg.expiresAt === "number" && msg.expiresAt <= now) continue;
       const named =
         msg.mentionsEveryone === true ||
