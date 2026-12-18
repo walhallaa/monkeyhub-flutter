@@ -90,16 +90,19 @@ export const candidates = query({
  */
 export const markDeviceReady = mutation({
   args: { deviceId: v.string() },
-  returns: v.null(),
+  // True once the row says ready. False when this device has no row yet, so
+  // the app asks again after its next context sync instead of believing it.
+  returns: v.boolean(),
   handler: async (ctx, { userId, deviceId }) => {
     const row = await ctx.db
       .query("userDevices")
       .withIndex("by_user_device", (q) => q.eq("userId", userId).eq("deviceId", deviceId))
       .first();
-    if (row && row.whisperReady !== true) {
+    if (!row) return false;
+    if (row.whisperReady !== true) {
       await ctx.db.patch(row._id, { whisperReady: true });
     }
-    return null;
+    return true;
   },
 });
 

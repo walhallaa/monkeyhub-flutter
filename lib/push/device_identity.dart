@@ -118,26 +118,6 @@ class DeviceIdentity {
     return fresh;
   }
 
-  static String _whisperKey(String userId) => 'monkeyhub.whisper_ready.$userId';
-
-  /// Whether `whispers:markDeviceReady` already succeeded for [userId] on this
-  /// install. The server flag lives on the (user, device) row, so it is keyed
-  /// by user as well. A keychain failure reads as "not yet": the call is
-  /// idempotent, so asking twice is harmless.
-  static Future<bool> whisperReadyMarked(String userId) async {
-    try {
-      return await _storage.read(key: _whisperKey(userId)) == '1';
-    } catch (_) {
-      return false;
-    }
-  }
-
-  static Future<void> setWhisperReadyMarked(String userId) async {
-    try {
-      await _storage.write(key: _whisperKey(userId), value: '1');
-    } catch (_) {}
-  }
-
   /// `"ios" | "ios-simulator" | "android" | "macos" | "windows" | "linux" | "web"`.
   /// iOS simulator is detected via the resolved-executable path — same
   /// trick used in `NativeCallHandler`. The backend uses this flag to

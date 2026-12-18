@@ -2569,9 +2569,12 @@ class ChatApi {
     );
   }
 
-  /// Tells the server this install understands whispers. Idempotent.
-  Future<void> markWhisperDeviceReady({required String deviceId}) async {
-    await _cv.mutation('whispers:markDeviceReady', {'deviceId': deviceId});
+  /// Tells the server this install understands whispers. Idempotent. True
+  /// once the device row says ready; false when the row does not exist yet.
+  Future<bool> markWhisperDeviceReady({required String deviceId}) async {
+    final res =
+        await _cv.mutation('whispers:markDeviceReady', {'deviceId': deviceId});
+    return res == true;
   }
 
   // ─────────────────────────────────────────────────────────────────────────

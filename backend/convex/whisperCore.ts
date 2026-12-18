@@ -1,4 +1,5 @@
 import { stateOf } from "./roomState";
+import { SESSION_IDLE_MS } from "./sessionCore";
 
 /**
  * Whispers: group messages only some members can see
@@ -129,9 +130,12 @@ function failWith(code: string, ids: any[]): never {
 /**
  * Who of [userIds] can receive a whisper: at least one counted device, and
  * every counted device `whisperReady`. A device counts when it has a live
- * session or was seen within [WHISPER_READY_WINDOW_MS]. The server tracks no
- * app versions, which is why readiness is its own flag (an old build never
- * sets it). Two bounded indexed reads per person.
+ * session or was seen within [WHISPER_READY_WINDOW_MS]. A live, unexpired
+ * session whose device has no row at all also makes the person not ready:
+ * whatever build holds it could not have said it draws whispers, and it would
+ * show one as a plain bubble. The server tracks no app versions, which is why
+ * readiness is its own flag (an old build never sets it). Two bounded indexed
+ * reads per person; sessions newest first, so the cap keeps the recent ones.
  */
 export async function readinessOf(
   ctx: any,
@@ -149,17 +153,20 @@ export async function readinessOf(
         ctx.db
           .query("sessions")
           .withIndex("by_user_live_seen", (q: any) =>
-            q.eq("userId", userId).eq("revokedAt", undefined),
+            q.eq("userId", userId).eq("revokedAt", undefined).gte("lastSeenAt", now - SESSION_IDLE_MS),
           )
+          .order("desc")
           .take(WHISPER_DEVICE_READ_CAP),
       ]);
       const live = new Set<string>(sessions.map((s: any) => s.deviceId));
       const counted = devices.filter(
         (d: any) => live.has(d.deviceId) || (d.lastSeenAt ?? 0) >= now - WHISPER_READY_WINDOW_MS,
       );
+      const withRow = new Set<string>(devices.map((d: any) => d.deviceId));
+      const rowless = [...live].some((id) => !withRow.has(id));
       out.set(
         userId.toString(),
-        counted.length > 0 && counted.every((d: any) => d.whisperReady === true),
+        !rowless && counted.length > 0 && counted.every((d: any) => d.whisperReady === true),
       );
     }),
   );

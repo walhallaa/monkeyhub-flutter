@@ -1012,18 +1012,21 @@ class PushManager {
 
   String? _whisperReadyFor;
 
-  /// Tells the server this install understands whispers, once per (user,
-  /// install): the device row exists by now (the context sync just wrote it),
-  /// and the flag is kept so later launches skip the call. Failures are left
-  /// unrecorded and retried on the next sync.
+  /// Tells the server this install understands whispers, once per user per
+  /// launch: the device row exists by now (the context sync just wrote it).
+  /// Not remembered across launches on purpose: the server drops this
+  /// account's row when another account signs in on the device, and the row
+  /// written on the way back is unmarked, so a stored "done" would leave the
+  /// account unpickable for good. The call is one indexed read once marked.
+  /// A failure, or a "no row yet" answer, is retried on the next sync.
   Future<void> _markWhisperReady(
       ChatApi api, String userId, String deviceId) async {
     if (_whisperReadyFor == userId) return;
     _whisperReadyFor = userId;
     try {
-      if (await DeviceIdentity.whisperReadyMarked(userId)) return;
-      await api.markWhisperDeviceReady(deviceId: deviceId);
-      await DeviceIdentity.setWhisperReadyMarked(userId);
+      if (!await api.markWhisperDeviceReady(deviceId: deviceId)) {
+        _whisperReadyFor = null;
+      }
     } catch (e) {
       _whisperReadyFor = null;
       debugPrint('PushManager: markDeviceReady failed: $e');

@@ -403,6 +403,31 @@ describe("guard refusals", () => {
     await send(t, u.a, roomId, "z", { whisperTo: [u.c.userId] });
   });
 
+  test("a live session with no device row makes the person not ready", async () => {
+    const { t, u, roomId } = await setup();
+    await send(t, u.a, roomId, "fine", { whisperTo: [u.c.userId] });
+    // A web tab that never registered a device row: whatever build it runs
+    // never said it draws whispers.
+    const now = Date.now();
+    await t.run((ctx) =>
+      ctx.db.insert("sessions", { userId: u.c.userId, tokenHash: "web-tab-hash", deviceId: "web-tab", createdAt: now, lastSeenAt: now } as any),
+    );
+    await expect(send(t, u.a, roomId, "x", { whisperTo: [u.c.userId] })).rejects.toThrow("WHISPER_NOT_READY");
+    // markDeviceReady says false while there is no row to mark...
+    expect(await t.mutation(api.whispers.markDeviceReady, { ...tok(u.c), deviceId: "web-tab" })).toBe(false);
+    // ...and true once the context sync has written one.
+    await t.run((ctx) =>
+      ctx.db.insert("userDevices", { userId: u.c.userId, deviceId: "web-tab", platform: "web", lastSeenAt: now, createdAt: now } as any),
+    );
+    expect(await t.mutation(api.whispers.markDeviceReady, { ...tok(u.c), deviceId: "web-tab" })).toBe(true);
+    await send(t, u.a, roomId, "y", { whisperTo: [u.c.userId] });
+    // A session idle past the session lifetime no longer counts.
+    await t.run(async (ctx) => {
+      await ctx.db.insert("sessions", { userId: u.c.userId, tokenHash: "stale-hash", deviceId: "stale", createdAt: 1, lastSeenAt: 1 } as any);
+    });
+    await send(t, u.a, roomId, "z", { whisperTo: [u.c.userId] });
+  });
+
   test("candidates leave out blocked people in both directions", async () => {
     const { t, u, roomId } = await setup();
     await t.run(async (ctx) => {
