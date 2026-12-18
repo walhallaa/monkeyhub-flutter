@@ -1,5 +1,4 @@
 import { stateOf } from "./roomState";
-import { SESSION_IDLE_MS } from "./sessionCore";
 
 /**
  * Whispers: group messages only some members can see
@@ -33,9 +32,14 @@ import { SESSION_IDLE_MS } from "./sessionCore";
 export const MAX_WHISPER_RECIPIENTS = 32;
 /** A group needs at least this many members for a whisper to mean anything. */
 export const MIN_WHISPER_ROOM_MEMBERS = 3;
-/** A device counts for readiness if it was seen this recently (or has a live session). */
-export const WHISPER_READY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
-/** Device rows read per person when judging readiness. */
+/**
+ * A device counts for readiness when its live session was seen this recently.
+ * Short on purpose: every reinstall is a new device id, and a session nobody
+ * signs out of lives 90 days, so a long window left nearly everyone unpickable
+ * behind phones they no longer use (Dec 2026). Sessions are touched daily.
+ */
+export const WHISPER_READY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+/** Live sessions read per person when judging readiness. */
 export const WHISPER_DEVICE_READ_CAP = 25;
 /** Rows read when a whisper pointer has to be recomputed after a delete. */
 export const WHISPER_RECOMPUTE_SCAN = 50;
@@ -128,14 +132,19 @@ function failWith(code: string, ids: any[]): never {
 // ── Readiness ───────────────────────────────────────────────────────────────
 
 /**
- * Who of [userIds] can receive a whisper: at least one counted device, and
- * every counted device `whisperReady`. A device counts when it has a live
- * session or was seen within [WHISPER_READY_WINDOW_MS]. A live, unexpired
- * session whose device has no row at all also makes the person not ready:
- * whatever build holds it could not have said it draws whispers, and it would
- * show one as a plain bubble. The server tracks no app versions, which is why
- * readiness is its own flag (an old build never sets it). Two bounded indexed
- * reads per person; sessions newest first, so the cap keeps the recent ones.
+ * Who of [userIds] can receive a whisper: at least one active device, and
+ * every active device `whisperReady`. A device is active when it holds a live
+ * session seen within [WHISPER_READY_WINDOW_MS]; one with no `userDevices`
+ * row never said it draws whispers, so it counts as not ready. The server
+ * tracks no app versions, which is why readiness is its own flag (an old build
+ * never sets it).
+ *
+ * A device idle past the window is not asked about: if it comes back on an
+ * old build it shows a whisper meant for its owner as a plain bubble, to
+ * someone on the list anyway, and the server refuses a public reply to it.
+ *
+ * Reads per person: one bounded session range (newest first), then one point
+ * read per distinct active device, typically one to three.
  */
 export async function readinessOf(
   ctx: any,
@@ -145,29 +154,30 @@ export async function readinessOf(
   const out = new Map<string, boolean>();
   await Promise.all(
     userIds.map(async (userId) => {
-      const [devices, sessions] = await Promise.all([
-        ctx.db
-          .query("userDevices")
-          .withIndex("by_user", (q: any) => q.eq("userId", userId))
-          .take(WHISPER_DEVICE_READ_CAP),
-        ctx.db
-          .query("sessions")
-          .withIndex("by_user_live_seen", (q: any) =>
-            q.eq("userId", userId).eq("revokedAt", undefined).gte("lastSeenAt", now - SESSION_IDLE_MS),
-          )
-          .order("desc")
-          .take(WHISPER_DEVICE_READ_CAP),
-      ]);
-      const live = new Set<string>(sessions.map((s: any) => s.deviceId));
-      const counted = devices.filter(
-        (d: any) => live.has(d.deviceId) || (d.lastSeenAt ?? 0) >= now - WHISPER_READY_WINDOW_MS,
+      const sessions = await ctx.db
+        .query("sessions")
+        .withIndex("by_user_live_seen", (q: any) =>
+          q
+            .eq("userId", userId)
+            .eq("revokedAt", undefined)
+            .gte("lastSeenAt", now - WHISPER_READY_WINDOW_MS),
+        )
+        .order("desc")
+        .take(WHISPER_DEVICE_READ_CAP);
+      const active = [...new Set<string>(sessions.map((s: any) => s.deviceId))];
+      if (active.length === 0) {
+        out.set(userId.toString(), false);
+        return;
+      }
+      const rows = await Promise.all(
+        active.map((deviceId) =>
+          ctx.db
+            .query("userDevices")
+            .withIndex("by_user_device", (q: any) => q.eq("userId", userId).eq("deviceId", deviceId))
+            .first(),
+        ),
       );
-      const withRow = new Set<string>(devices.map((d: any) => d.deviceId));
-      const rowless = [...live].some((id) => !withRow.has(id));
-      out.set(
-        userId.toString(),
-        !rowless && counted.length > 0 && counted.every((d: any) => d.whisperReady === true),
-      );
+      out.set(userId.toString(), rows.every((d: any) => d?.whisperReady === true));
     }),
   );
   return out;

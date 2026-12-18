@@ -390,17 +390,36 @@ describe("guard refusals", () => {
     await t.mutation(api.whispers.markDeviceReady, { ...tok(u.c), deviceId: "device-c" });
     await t.mutation(api.whispers.markDeviceReady, { ...tok(u.c), deviceId: "device-c" });
     await send(t, u.a, roomId, "x", { whisperTo: [u.c.userId] });
-    // A second, unready device that counts flips it back.
-    await t.run((ctx) =>
-      ctx.db.insert("userDevices", { userId: u.c.userId, deviceId: "old-ipad", platform: "ios", lastSeenAt: Date.now(), createdAt: 1 } as any),
-    );
-    await expect(send(t, u.a, roomId, "y", { whisperTo: [u.c.userId] })).rejects.toThrow("WHISPER_NOT_READY");
-    // ...unless it has been idle for over 30 days and has no session.
+    // A second, unready device in use this week flips it back.
+    const day = 24 * 3600 * 1000;
     await t.run(async (ctx) => {
-      const d = await ctx.db.query("userDevices").withIndex("by_device", (q) => q.eq("deviceId", "old-ipad")).first();
-      await ctx.db.patch(d!._id, { lastSeenAt: Date.now() - 31 * 24 * 3600 * 1000 });
+      await ctx.db.insert("userDevices", { userId: u.c.userId, deviceId: "old-ipad", platform: "ios", lastSeenAt: Date.now(), createdAt: 1 } as any);
+      await ctx.db.insert("sessions", { userId: u.c.userId, tokenHash: "old-ipad-hash", deviceId: "old-ipad", createdAt: 1, lastSeenAt: Date.now() } as any);
+    });
+    await expect(send(t, u.a, roomId, "y", { whisperTo: [u.c.userId] })).rejects.toThrow("WHISPER_NOT_READY");
+    // ...unless it has not been used for over 7 days, even with its session still live.
+    await t.run(async (ctx) => {
+      const s = await ctx.db.query("sessions").withIndex("by_token_hash", (q) => q.eq("tokenHash", "old-ipad-hash")).first();
+      await ctx.db.patch(s!._id, { lastSeenAt: Date.now() - 8 * day });
     });
     await send(t, u.a, roomId, "z", { whisperTo: [u.c.userId] });
+  });
+
+  test("phones no longer in use do not block someone on the latest build", async () => {
+    // The Dec 2026 report: a ready current iPhone, plus a reinstall from 18
+    // days ago and an old phone from 39, both still signed in.
+    const { t, u, roomId } = await setup();
+    const day = 24 * 3600 * 1000;
+    await t.run(async (ctx) => {
+      for (const [id, age] of [["reinstall", 18], ["old-phone", 39]] as const) {
+        const at = Date.now() - age * day;
+        await ctx.db.insert("userDevices", { userId: u.c.userId, deviceId: id, platform: "ios", lastSeenAt: at, createdAt: at } as any);
+        await ctx.db.insert("sessions", { userId: u.c.userId, tokenHash: `${id}-hash`, deviceId: id, createdAt: at, lastSeenAt: at } as any);
+      }
+    });
+    const cand: any = await t.query(api.whispers.candidates, { ...tok(u.a), roomId });
+    expect(cand.people.find((p: any) => p.userId === u.c.userId).ready).toBe(true);
+    await send(t, u.a, roomId, "hi", { whisperTo: [u.c.userId] });
   });
 
   test("a live session with no device row makes the person not ready", async () => {
@@ -421,7 +440,7 @@ describe("guard refusals", () => {
     );
     expect(await t.mutation(api.whispers.markDeviceReady, { ...tok(u.c), deviceId: "web-tab" })).toBe(true);
     await send(t, u.a, roomId, "y", { whisperTo: [u.c.userId] });
-    // A session idle past the session lifetime no longer counts.
+    // A session idle past the readiness window no longer counts.
     await t.run(async (ctx) => {
       await ctx.db.insert("sessions", { userId: u.c.userId, tokenHash: "stale-hash", deviceId: "stale", createdAt: 1, lastSeenAt: 1 } as any);
     });
