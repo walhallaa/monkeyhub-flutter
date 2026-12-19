@@ -88,10 +88,8 @@ import '../models/chat_room.dart';
 import '../models/chat_user.dart';
 import '../models/whisper_audience.dart';
 import '../widgets/composer_whisper_card.dart';
-import '../widgets/send_button.dart' show SendOption;
 import '../models/whisper.dart';
 import '../widgets/whisper_bubble_header.dart' show WhisperFix;
-import '../widgets/whisper_glyph.dart';
 import '../widgets/whisper_picker_sheet.dart';
 import '../widgets/whisper_text.dart';
 import '../models/enums.dart';
@@ -893,27 +891,6 @@ class _RoomScreenState extends State<_RoomView>
       onClose: _closeWhisperMode,
       onOpenPicker: _openWhisperPicker,
     );
-  }
-
-  /// What a HOLD of send offers: Whisper… and Schedule… where whispers are on
-  /// and the room can schedule; otherwise null (the hold goes straight to
-  /// Schedule, as before).
-  List<SendOption>? get _sendOptions {
-    final schedule = _composerSchedule;
-    if (!_whispersAvailable || schedule == null) return null;
-    final l10n = AppLocalizations.of(context);
-    return [
-      SendOption(
-        label: l10n.whisperAction,
-        iconBuilder: (ink, size) => WhisperGlyphIcon(color: ink, size: size),
-        onSelect: _openWhisperPicker,
-      ),
-      SendOption(
-        label: l10n.sendOptionSchedule,
-        icon: CupertinoIcons.clock,
-        onSelect: schedule,
-      ),
-    ];
   }
 
   String? get _whisperHint {
@@ -7215,7 +7192,6 @@ class _RoomScreenState extends State<_RoomView>
                   onSend: _send,
                   onSchedule: _composerSchedule,
                   whisper: whisperAudience != null,
-                  sendOptions: _sendOptions,
                   scheduledCount: indicator.showsBadge
                       ? widget.repo.pendingScheduledCount(room.id)
                       : 0,
@@ -7546,7 +7522,6 @@ class _RoomScreenState extends State<_RoomView>
                   onSend: _send,
                   onSchedule: _composerSchedule,
                   whisper: whisperAudience != null,
-                  sendOptions: _sendOptions,
                   scheduledCount: indicator.showsBadge
                       ? widget.repo.pendingScheduledCount(room.id)
                       : 0,
