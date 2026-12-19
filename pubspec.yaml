@@ -2,7 +2,7 @@ name: monkeyhub
 description: "MonkeyHub — rooms, friends, secrets that fade."
 publish_to: 'none'
 
-version: 2.0.9+1
+version: 2.1.0+1
 
 environment:
   sdk: ^3.11.4
