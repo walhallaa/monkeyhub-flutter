@@ -2788,7 +2788,6 @@ run_android() {
                     --package_name "$ANDROID_PACKAGE" \
                     --aab "$AAB_PATH" \
                     --track internal \
-                    --timeout 1800 \
                     --json_key "$PLAY_SERVICE_ACCOUNT_JSON" \
                     --skip_upload_metadata --skip_upload_images --skip_upload_screenshots || return 1
             publish_release android-play
