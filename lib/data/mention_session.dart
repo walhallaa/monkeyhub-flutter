@@ -171,6 +171,36 @@ class MentionSession extends ChangeNotifier {
     return true;
   }
 
+  /// The person on row [index], or null for `@everyone` / out of range.
+  ChatUser? userAt(int index) {
+    if (!isOpen) return null;
+    final i = index - (_showEveryone ? 1 : 0);
+    if (i < 0 || i >= _matches.length) return null;
+    return _matches[i];
+  }
+
+  /// "Whisper" on a row instead of tagging: removes the in-progress `@…`
+  /// (the person goes on the whisper list, not into the text) and returns
+  /// who was picked. Null when there is no person on that row.
+  ChatUser? takeForWhisper(int index) {
+    final q = _query;
+    final u = userAt(index);
+    if (q == null || u == null) return null;
+    final text = controller.text;
+    final caret = controller.selection.baseOffset;
+    if (caret < q.atIndex || caret > text.length) return null;
+    final head = text.substring(0, q.atIndex);
+    var tail = text.substring(caret);
+    // "hey @ze|" → "hey |", without leaving two spaces behind mid-sentence.
+    if (head.endsWith(' ') && tail.startsWith(' ')) tail = tail.substring(1);
+    // The `@` is gone, so the listener's recompute closes the list.
+    controller.value = TextEditingValue(
+      text: head + tail,
+      selection: TextSelection.collapsed(offset: head.length),
+    );
+    return u;
+  }
+
   void _close() {
     _query = null;
     _matches = const [];

@@ -5583,7 +5583,75 @@ class _RoomScreenState extends State<_RoomView>
   }
 
   void _onMentionChanged() {
+    if (_mention.isOpen) _loadWhisperReadiness();
     if (mounted) setState(() {});
+  }
+
+  // ──── whisper from the @ list (docs/design/whispers.html 4.1) ────
+
+  /// Who can get whispers here, from ONE `whispers:candidates` read the first
+  /// time the `@` list opens this visit. Null until it answers (or if it
+  /// failed): pills draw as ready and the send-time check still guards it.
+  Set<String>? _whisperReadyIds;
+  Set<String> _whisperKnownIds = const {};
+  bool _whisperReadyAsked = false;
+
+  void _loadWhisperReadiness() {
+    if (_whisperReadyAsked || !_whispersAvailable) return;
+    _whisperReadyAsked = true;
+    widget.api.whisperCandidates(roomId: widget.roomId).then((c) {
+      if (!mounted) return;
+      setState(() {
+        _whisperReadyIds = c.readyIds;
+        _whisperKnownIds = {for (final p in c.people) p.userId};
+      });
+    }, onError: (Object _) {
+      // Ask again next time the list opens.
+      _whisperReadyAsked = false;
+    });
+  }
+
+  bool? _whisperReadyOf(String userId) {
+    final ready = _whisperReadyIds;
+    if (ready == null || !_whisperKnownIds.contains(userId)) return null;
+    return ready.contains(userId);
+  }
+
+  /// The whisper pills for the `@` list, or null where whispers can't be sent
+  /// (the list is then exactly what it always was).
+  MentionWhisper? _mentionWhisper() {
+    if (!_whispersAvailable) return null;
+    return MentionWhisper(
+      onWhisper: _whisperFromMention,
+      readyOf: _whisperReadyOf,
+      audience: {...?whisperAudience},
+    );
+  }
+
+  /// The pill on a person in the `@` list: the half-typed `@ze` leaves the
+  /// text and that person joins the whisper list (or starts one). Someone on
+  /// an old build is explained, not added.
+  void _whisperFromMention(ChatUser u) {
+    if (!_whispersAvailable) return;
+    if (_whisperReadyOf(u.id) == false) {
+      final l10n = AppLocalizations.of(context);
+      showAppToast(
+        context,
+        l10n.whisperNeedsUpdateName(u.displayName.split(' ').first),
+      );
+      return;
+    }
+    var row = -1;
+    for (var i = 0; i < _mention.itemCount; i++) {
+      if (_mention.userAt(i)?.id == u.id) {
+        row = i;
+        break;
+      }
+    }
+    if (row < 0 || _mention.takeForWhisper(row) == null) return;
+    final now = whisperAudience ?? const <String>[];
+    if (!now.contains(u.id)) _setWhisperTo([...now, u.id]);
+    _composerFocus.requestFocus();
   }
 
   void _onExpressionsChanged() {
@@ -7118,7 +7186,11 @@ class _RoomScreenState extends State<_RoomView>
                     ),
               whisper: _whisperLane(),
               mention: _mention.isOpen
-                  ? MentionPicker(session: _mention, api: widget.api)
+                  ? MentionPicker(
+                      session: _mention,
+                      api: widget.api,
+                      whisper: _mentionWhisper(),
+                    )
                   : null,
               // Zero-height unless the composer holds a lone emoji that a
               // sticker stands for.
@@ -7447,7 +7519,11 @@ class _RoomScreenState extends State<_RoomView>
                     ),
               whisper: _whisperLane(),
               mention: _mention.isOpen
-                  ? MentionPicker(session: _mention, api: widget.api)
+                  ? MentionPicker(
+                      session: _mention,
+                      api: widget.api,
+                      whisper: _mentionWhisper(),
+                    )
                   : null,
               stickers: Column(
                 mainAxisSize: MainAxisSize.min,

@@ -1,12 +1,39 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../backend/chat_api.dart';
 import '../data/mention_session.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../models/chat_user.dart';
 import '../theme/app_theme.dart';
 import '../theme/theme_scope.dart';
+import '../theme/whisper_palette.dart';
 import 'user_avatar.dart';
+import 'whisper_glyph.dart';
+
+/// "Whisper" on each person in the `@` list: the place people already go to
+/// name someone, so it is where whispering is found (docs/design/whispers.html
+/// 4.1). Tapping the row tags as before; tapping the pill whispers instead.
+class MentionWhisper {
+  const MentionWhisper({
+    required this.onWhisper,
+    required this.readyOf,
+    this.audience = const {},
+  });
+
+  /// The pill was tapped for this person (ready or not: the host explains
+  /// why a not-ready person can't be added).
+  final void Function(ChatUser user) onWhisper;
+
+  /// True when they can get whispers, false when they need the latest app,
+  /// null while the one-shot readiness answer is still on its way (the pill is
+  /// drawn as ready then; the send-time check still guards it).
+  final bool? Function(String userId) readyOf;
+
+  /// Who the current whisper already goes to: their pill reads as on.
+  final Set<String> audience;
+}
 
 /// The list of people you can tag, shown directly above the composer while an
 /// `@` is being typed.
@@ -23,9 +50,14 @@ class MentionPicker extends StatefulWidget {
     super.key,
     required this.session,
     this.api,
+    this.whisper,
   });
 
   final MentionSession session;
+
+  /// Null where whispers can't be sent (DMs, groups of two, whispers off):
+  /// then no pill is drawn and the list is exactly what it was.
+  final MentionWhisper? whisper;
 
   /// Resolves member avatars. Null falls back to [UserAvatar]'s gradient +
   /// initials, which is what a test or a preview with no backend gets.
@@ -199,6 +231,13 @@ class _MentionPickerState extends State<MentionPicker>
           trailing: u.role == 'owner'
               ? AppLocalizations.of(context).cyberpunkThemeMentionPickerOwnerBadge
               : null,
+          action: widget.whisper == null
+              ? null
+              : _WhisperPill(
+                  on: widget.whisper!.audience.contains(u.id),
+                  ready: widget.whisper!.readyOf(u.id) != false,
+                  onTap: () => widget.whisper!.onWhisper(u),
+                ),
         );
       },
     );
@@ -213,7 +252,11 @@ class _Row extends StatelessWidget {
     required this.title,
     required this.handle,
     this.trailing,
+    this.action,
   });
+
+  /// A second, separate target at the row's end (the whisper pill).
+  final Widget? action;
 
   final bool active;
   final VoidCallback onTap;
@@ -235,7 +278,7 @@ class _Row extends StatelessWidget {
       onTap: onTap,
       child: Container(
         height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: EdgeInsets.only(left: 10, right: action == null ? 10 : 0),
         // A neutral highlight: an accent wash on a dark plate reads as navy.
         color: active ? theme.ink.withValues(alpha: 0.08) : null,
         child: Row(
@@ -253,37 +296,114 @@ class _Row extends StatelessWidget {
             const SizedBox(width: 10),
             leading,
             const SizedBox(width: 10),
-            Flexible(
-              child: Text(
-                title,
-                style: theme.body.copyWith(color: theme.ink),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            // The text takes whatever the pill leaves; the pill sits flush
+            // at the end.
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      title,
+                      style: theme.body.copyWith(color: theme.ink),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      handle,
+                      style: theme.bodySoft.copyWith(
+                        fontSize: 13,
+                        color: theme.inkMuted,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (trailing != null) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      trailing!,
+                      style: theme.bodySoft.copyWith(
+                        fontSize: 13,
+                        color: theme.inkMuted,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                handle,
-                style: theme.bodySoft.copyWith(
-                  fontSize: 13,
-                  color: theme.inkMuted,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            if (trailing != null) ...[
-              const SizedBox(width: 8),
-              Text(
-                trailing!,
-                style: theme.bodySoft.copyWith(
-                  fontSize: 13,
-                  color: theme.inkMuted,
-                ),
-              ),
-            ],
+            ?action,
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The row's "Whisper" target: a hush-tinted pill with the whisper glyph.
+/// Its own GestureDetector wins the tap over the row's, and its hit box is
+/// the row's full height so it is easy to hit on a phone.
+class _WhisperPill extends StatelessWidget {
+  const _WhisperPill({
+    required this.on,
+    required this.ready,
+    required this.onTap,
+  });
+
+  /// Already on the current whisper list.
+  final bool on;
+
+  /// False: they need the latest app. Dimmed, and still tappable so the host
+  /// can say why.
+  final bool ready;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = ThemeScope.of(context);
+    final w = theme.whisper;
+    final ink = on ? w.onHush : w.ink;
+    return Semantics(
+      button: true,
+      selected: on,
+      label: AppLocalizations.of(context).whisperProfileAction,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 10, 8),
+          child: Opacity(
+            opacity: ready ? 1 : 0.4,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: on ? w.hush : w.wash,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  WhisperGlyphIcon(color: ink, size: 14),
+                  const SizedBox(width: 5),
+                  Text(
+                    AppLocalizations.of(context).whisperProfileAction,
+                    style: theme.bodySoft.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
