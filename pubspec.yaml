@@ -386,6 +386,11 @@ dependencies:
   purchases_flutter: ^11.0.4
 
 dependency_overrides:
+  # re_editor 0.10 pins isolate_manager 4.x, whose isolate_contactor imports
+  # dart:html and breaks the wasm web build. 6.x keeps the three calls
+  # re_editor makes (create, compute with callback, stop) on package:web.
+  isolate_manager: ^6.3.2
+
   # gamepads_linux 0.1.4 with its threads exception-proofed and non-gamepad
   # js devices skipped. See third_party/gamepads_linux/PATCHES.md.
   gamepads_linux:
