@@ -159,6 +159,13 @@ class MessageItem extends RoomItem {
   /// then stays top-aligned, since there is no run for it to close.
   bool lastInRun;
 
+  /// This row is an album, or sits directly under one. A hand of cards keeps
+  /// the full gap on both sides whoever sent its neighbours: the run rule left
+  /// it 2 above and 10 below (or the reverse) depending on who spoke next and
+  /// how long after. Spacing only, so [grouped] still decides corners, names
+  /// and faces. Written once the rows are final; see [_markBesideAlbums].
+  bool besideAlbum = false;
+
   /// How much of the quoted parent this row draws — see [replyMarkerFor] for
   /// the rule and [ReplyMarker] for why it is not a bool.
   final ReplyMarker replyMarker;
@@ -564,5 +571,18 @@ CallEvent? _collapsibleCall(ChatMessage m) {
     prevVisible = m;
   }
 
-  return (items: collapseMissedCalls(collapseAlbums(out)), hidden: hidden);
+  final items = collapseMissedCalls(collapseAlbums(out));
+  _markBesideAlbums(items);
+  return (items: items, hidden: hidden);
+}
+
+/// Sets [MessageItem.besideAlbum]. Last, because which rows are albums, and
+/// which rows touch them, is only settled after both collapses.
+void _markBesideAlbums(List<RoomItem> rows) {
+  var underAlbum = false;
+  for (final row in rows) {
+    final isAlbum = row is MessageItem && row.album.isNotEmpty;
+    if (row is MessageItem) row.besideAlbum = isAlbum || underAlbum;
+    underAlbum = isAlbum;
+  }
 }

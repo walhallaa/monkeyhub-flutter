@@ -6,6 +6,8 @@ import 'package:monkeyhub/models/chat_message.dart';
 import 'package:monkeyhub/models/enums.dart';
 import 'package:monkeyhub/models/message_reaction.dart';
 import 'package:monkeyhub/screens/room_items.dart';
+import 'package:monkeyhub/theme/layout.dart' show MessageGap;
+import 'package:monkeyhub/widgets/message_bubble.dart' show messageGapAbove;
 import 'package:monkeyhub/widgets/photo_mosaic.dart';
 
 /// Consecutive photographs are drawn as one album rather than as a column of
@@ -393,6 +395,54 @@ void main() {
       expect(mosaicFeatured(3), isTrue);
       expect(mosaicFeatured(2), isFalse);
       expect(mosaicFeatured(4), isFalse);
+    });
+  });
+
+  // An album in the middle of your own run sat 2 below the text above it and
+  // 10 above whatever came next from somebody else: the hand looked glued to
+  // one neighbour. It keeps the same gap on both sides, whoever they are.
+  group('the air around an album', () {
+    List<double> gaps(List<ChatMessage> messages) => [
+          for (final r in rows(messages))
+            messageGapAbove(grouped: r.grouped, besideAlbum: r.besideAlbum),
+        ];
+
+    test('is the same above and below, whoever sent the neighbours', () {
+      for (final before in ['alice', 'bob']) {
+        for (final after in ['alice', 'bob']) {
+          final g = gaps([
+            text('a', t: 0, sender: before),
+            photo('p1', t: 1),
+            photo('p2', t: 1),
+            text('b', t: 2, sender: after),
+          ]);
+          expect(g[1], MessageGap.betweenRuns, reason: '$before above');
+          expect(g[2], MessageGap.betweenRuns, reason: '$after below');
+        }
+      }
+    });
+
+    test('leaves the rest of the run tight, and its corners alone', () {
+      final r = rows([
+        text('a', t: 0),
+        text('b', t: 0),
+        photo('p1', t: 1),
+        photo('p2', t: 1),
+        text('c', t: 1),
+        text('d', t: 1),
+      ]);
+      expect([for (final x in r) x.besideAlbum],
+          [false, false, true, true, false]);
+      expect([for (final x in r.skip(1)) x.grouped], everyElement(isTrue));
+      expect(
+          messageGapAbove(
+              grouped: r.last.grouped, besideAlbum: r.last.besideAlbum),
+          MessageGap.withinRun);
+    });
+
+    test('a lone photo stays tight in its run', () {
+      expect(gaps([text('a', t: 0), photo('p', t: 0), text('b', t: 0)]).skip(1),
+          everyElement(MessageGap.withinRun));
     });
   });
 }

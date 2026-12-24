@@ -114,6 +114,7 @@ class MessageBubble extends StatelessWidget {
     this.saved = false,
     this.pinned = false,
     this.grouped = false,
+    this.besideAlbum = false,
     this.lastInRun = true,
     this.showAvatarSlot = true,
     this.showAvatar = true,
@@ -317,6 +318,9 @@ class MessageBubble extends StatelessWidget {
   /// gap tightens and [senderName] is left null by the caller. Nothing
   /// collapses the run's meta rows — SENDING / FAILED / SEEN stay per-message.
   final bool grouped;
+
+  /// See [MessageItem.besideAlbum].
+  final bool besideAlbum;
 
   /// Whether this row closes its run. The bubble that closes a run is the one
   /// that carries the tail — the rows above it keep their sender-side corners
@@ -604,7 +608,7 @@ class MessageBubble extends StatelessWidget {
       // Top only — see [MessageGap]. A row owning half its gap at each end makes
       // the space between two rows depend on which two rows they are.
       padding: EdgeInsets.only(
-          top: grouped ? MessageGap.withinRun : MessageGap.betweenRuns),
+          top: messageGapAbove(grouped: grouped, besideAlbum: besideAlbum)),
       child: _BubbleLayout(
         isMine: isMine,
         showAvatarSlot: showAvatarSlot,
@@ -750,6 +754,14 @@ class MessageBubble extends StatelessWidget {
   }
 }
 
+/// The air above a message row. Tight inside a run, except against a hand of
+/// photo cards, which keeps the same gap above and below it. The grid is a
+/// plain rectangle and stays tight in its run like any other picture.
+double messageGapAbove({required bool grouped, required bool besideAlbum}) =>
+    grouped && !(besideAlbum && SettingsStore.instance.albumCards)
+        ? MessageGap.withinRun
+        : MessageGap.betweenRuns;
+
 /// Whether [message]'s reply quote can be drawn inside its bubble: a plain
 /// text bubble with words in it. Media, stickers, jumbo emoji and URL-only
 /// cards have no bubble to put it in, and draw it above instead.
@@ -829,6 +841,7 @@ class EphemeralMessageBubble extends StatelessWidget {
     this.saved = false,
     this.pinned = false,
     this.grouped = false,
+    this.besideAlbum = false,
     this.lastInRun = true,
     this.showAvatarSlot = true,
     this.showAvatar = true,
@@ -954,6 +967,9 @@ class EphemeralMessageBubble extends StatelessWidget {
 
   /// See [MessageBubble.grouped].
   final bool grouped;
+
+  /// See [MessageItem.besideAlbum].
+  final bool besideAlbum;
 
   /// See [MessageBubble.lastInRun].
   final bool lastInRun;
@@ -1309,7 +1325,7 @@ class EphemeralMessageBubble extends StatelessWidget {
       // Top only — see [MessageGap]. A row owning half its gap at each end makes
       // the space between two rows depend on which two rows they are.
       padding: EdgeInsets.only(
-          top: grouped ? MessageGap.withinRun : MessageGap.betweenRuns),
+          top: messageGapAbove(grouped: grouped, besideAlbum: besideAlbum)),
       child: _BubbleLayout(
         isMine: isMine,
         showAvatarSlot: showAvatarSlot,
