@@ -17485,4 +17485,62 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get whisperProfileAction => '悄悄话';
+
+  @override
+  String get contactsTitle => '通讯录';
+
+  @override
+  String get contactsRowSubtitle => '看看这里有哪些你认识的人';
+
+  @override
+  String get contactsIntroTitle => '查找你认识的人';
+
+  @override
+  String get contactsIntroBody =>
+      '看看通讯录里有谁在用 MonkeyHub。对方也需要开启此功能，存有你邮箱的人也能找到你。姓名和电话号码只留在本设备上。我们只比对经过转换的邮箱地址，绝不保存你的通讯录。';
+
+  @override
+  String get contactsTurnOn => '开启';
+
+  @override
+  String get contactsTurnOff => '关闭通讯录同步';
+
+  @override
+  String get contactsTurnOffFooter => '将在你的所有设备上关闭。别人无法再通过邮箱找到你。';
+
+  @override
+  String get contactsDeniedTitle => 'MonkeyHub 无法访问你的通讯录';
+
+  @override
+  String get contactsDeniedBody => '请在设置中允许 MonkeyHub 访问通讯录，然后回到这里。';
+
+  @override
+  String get contactsOpenSettings => '打开设置';
+
+  @override
+  String get contactsOnMonkeyHub => '已在 MonkeyHub';
+
+  @override
+  String get contactsNoneYet => '还没有人。对方也开启此功能，且你保存的邮箱就是其登录邮箱时，才会显示。';
+
+  @override
+  String get contactsInviteSection => '邀请加入 MonkeyHub';
+
+  @override
+  String get contactsInvite => '邀请';
+
+  @override
+  String contactsInviteMessage(String url, String username) {
+    return '我在 MonkeyHub，账号是 @$username。来找我聊天吧：$url';
+  }
+
+  @override
+  String get contactsNotFindable =>
+      '你可以找到别人，但别人还找不到你。请用朋友知道的邮箱关联 Google 或 Apple 登录。';
+
+  @override
+  String get contactsSearchHint => '搜索通讯录';
+
+  @override
+  String get contactsFailed => '操作失败，请检查网络后重试';
 }

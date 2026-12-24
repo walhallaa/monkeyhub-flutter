@@ -260,6 +260,10 @@ class MainFlutterWindow: NSWindow, NSDraggingDestination {
       with: flutterViewController.engine.binaryMessenger
     )
 
+    // monkeyhub/contacts — names and emails for contact sync.
+    ContactsBridge.register(
+      with: flutterViewController.engine.binaryMessenger
+    )
     // monkeyhub/cutout — lifts a photo's subject out for "make a sticker".
     SubjectCutout.register(
       with: flutterViewController.engine.binaryMessenger

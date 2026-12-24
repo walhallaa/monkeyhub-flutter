@@ -119,6 +119,7 @@
 		AAB0699597C125E272C07EA0 /* mh_monkey_typing@3x.png in Resources */ = {isa = PBXBuildFile; fileRef = AF52E4156B0C54BBEFB85570 /* mh_monkey_typing@3x.png */; };
 		AD0200222044A3C60003C045 /* DocumentPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0200112044A3C60003C045 /* DocumentPreview.swift */; };
 		AD0300222044A3C60003C045 /* SubjectCutout.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0300112044A3C60003C045 /* SubjectCutout.swift */; };
+		AD03C0022044A3C60003C045 /* ContactsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD03C0012044A3C60003C045 /* ContactsBridge.swift */; };
 		AD0300242044A3C60003C045 /* VideoShrink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0300132044A3C60003C045 /* VideoShrink.swift */; };
 		AD0300262044A3C60003C045 /* MediaCompose.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0300152044A3C60003C045 /* MediaCompose.swift */; };
 		AD0300312044A3C60003C045 /* MapSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0300302044A3C60003C045 /* MapSnapshot.swift */; };
@@ -356,6 +357,7 @@
 		AB2CB99FBE5E7AA2DC1DABC4 /* mh_monkey_neon_hang@2x.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; path = "mh_monkey_neon_hang@2x.png"; sourceTree = "<group>"; };
 		AD0200112044A3C60003C045 /* DocumentPreview.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DocumentPreview.swift; sourceTree = "<group>"; };
 		AD0300112044A3C60003C045 /* SubjectCutout.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SubjectCutout.swift; sourceTree = "<group>"; };
+		AD03C0012044A3C60003C045 /* ContactsBridge.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ContactsBridge.swift; sourceTree = "<group>"; };
 		AD0300132044A3C60003C045 /* VideoShrink.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoShrink.swift; sourceTree = "<group>"; };
 		AD0300152044A3C60003C045 /* MediaCompose.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaCompose.swift; sourceTree = "<group>"; };
 		AD0300302044A3C60003C045 /* MapSnapshot.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MapSnapshot.swift; sourceTree = "<group>"; };
@@ -588,6 +590,7 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				AD0200112044A3C60003C045 /* DocumentPreview.swift */,
 				AD0300112044A3C60003C045 /* SubjectCutout.swift */,
+				AD03C0012044A3C60003C045 /* ContactsBridge.swift */,
 				AD0300302044A3C60003C045 /* MapSnapshot.swift */,
 				AD03F0102044A3C60003C045 /* MapViewFactory.swift */,
 				AD0300132044A3C60003C045 /* VideoShrink.swift */,
@@ -1211,6 +1214,7 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				AD0200222044A3C60003C045 /* DocumentPreview.swift in Sources */,
 				AD0300222044A3C60003C045 /* SubjectCutout.swift in Sources */,
+				AD03C0022044A3C60003C045 /* ContactsBridge.swift in Sources */,
 				AD0300312044A3C60003C045 /* MapSnapshot.swift in Sources */,
 				AD03F0112044A3C60003C045 /* MapViewFactory.swift in Sources */,
 				AD0300242044A3C60003C045 /* VideoShrink.swift in Sources */,

@@ -2130,6 +2130,11 @@ import WebRTC
       SubjectCutout.register(with: cutoutRegistrar.messenger())
     }
 
+    // monkeyhub/contacts — names and emails for contact sync.
+    if let contactsRegistrar = engine.registrar(forPlugin: "MonkeyHubContactsPlugin") {
+      ContactsBridge.register(with: contactsRegistrar.messenger())
+    }
+
     // monkeyhub/map_snapshot — Apple Maps picture for a location bubble.
     if let mapRegistrar = engine.registrar(forPlugin: "MonkeyHubMapSnapshotPlugin") {
       MapSnapshot.register(with: mapRegistrar.messenger())

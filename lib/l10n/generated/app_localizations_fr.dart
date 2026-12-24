@@ -18690,4 +18690,65 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get whisperProfileAction => 'Chuchoter';
+
+  @override
+  String get contactsTitle => 'Contacts';
+
+  @override
+  String get contactsRowSubtitle => 'Voyez qui vous connaissez déjà ici';
+
+  @override
+  String get contactsIntroTitle => 'Retrouvez vos connaissances';
+
+  @override
+  String get contactsIntroBody =>
+      'Voyez lesquels de vos contacts sont sur MonkeyHub. Ils doivent aussi avoir activé cette option, et les personnes qui ont enregistré votre e-mail pourront vous trouver. Les noms et numéros restent sur cet appareil. Nous comparons des adresses e-mail brouillées et ne stockons jamais vos contacts.';
+
+  @override
+  String get contactsTurnOn => 'Activer';
+
+  @override
+  String get contactsTurnOff => 'Désactiver la synchronisation';
+
+  @override
+  String get contactsTurnOffFooter =>
+      'Désactive l\'option sur tous vos appareils. Plus personne ne pourra vous trouver par e-mail.';
+
+  @override
+  String get contactsDeniedTitle => 'MonkeyHub ne peut pas voir vos contacts';
+
+  @override
+  String get contactsDeniedBody =>
+      'Autorisez les contacts pour MonkeyHub dans les réglages, puis revenez ici.';
+
+  @override
+  String get contactsOpenSettings => 'Ouvrir les réglages';
+
+  @override
+  String get contactsOnMonkeyHub => 'Sur MonkeyHub';
+
+  @override
+  String get contactsNoneYet =>
+      'Personne pour l\'instant. Vos contacts apparaissent dès qu\'ils activent aussi cette option, si l\'e-mail enregistré est celui de leur connexion.';
+
+  @override
+  String get contactsInviteSection => 'Inviter sur MonkeyHub';
+
+  @override
+  String get contactsInvite => 'Inviter';
+
+  @override
+  String contactsInviteMessage(String url, String username) {
+    return 'Je suis sur MonkeyHub : @$username. Venez me dire bonjour : $url';
+  }
+
+  @override
+  String get contactsNotFindable =>
+      'Vous pouvez trouver les autres, mais eux pas encore. Pour être trouvé, associez Google ou Apple avec l\'e-mail que vos amis connaissent.';
+
+  @override
+  String get contactsSearchHint => 'Rechercher un contact';
+
+  @override
+  String get contactsFailed => 'Échec. Vérifiez votre connexion et réessayez';
 }

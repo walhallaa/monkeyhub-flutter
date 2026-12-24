@@ -30276,6 +30276,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Whisper'**
   String get whisperProfileAction;
+
+  /// Title of the contact sync page and its row on Discover: the people in the phone's address book.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get contactsTitle;
+
+  /// One line under the Contacts row on Discover.
+  ///
+  /// In en, this message translates to:
+  /// **'See who you already know here'**
+  String get contactsRowSubtitle;
+
+  /// Heading on the contact sync page before it is turned on.
+  ///
+  /// In en, this message translates to:
+  /// **'Find people you know'**
+  String get contactsIntroTitle;
+
+  /// Consent text on the contact sync page before it is turned on. Must stay accurate: it is mutual, it makes the person findable by email, and names and numbers stay on the device.
+  ///
+  /// In en, this message translates to:
+  /// **'See which of your contacts are on MonkeyHub. They need this turned on too, and people who have your email saved can find you. Names and phone numbers stay on this device. We compare scrambled email addresses and never store your contacts.'**
+  String get contactsIntroBody;
+
+  /// Button that turns contact sync on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get contactsTurnOn;
+
+  /// Button that turns contact sync off for the account.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off contact sync'**
+  String get contactsTurnOff;
+
+  /// Under the turn off button: what turning it off does.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns it off on all your devices. People can no longer find you by email.'**
+  String get contactsTurnOffFooter;
+
+  /// Heading when the system permission for contacts is off.
+  ///
+  /// In en, this message translates to:
+  /// **'MonkeyHub can’t see your contacts'**
+  String get contactsDeniedTitle;
+
+  /// Under contactsDeniedTitle: how to fix it.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow contacts for MonkeyHub in Settings, then come back here.'**
+  String get contactsDeniedBody;
+
+  /// Button that opens the system settings for the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get contactsOpenSettings;
+
+  /// Section heading: contacts who are on MonkeyHub and share too.
+  ///
+  /// In en, this message translates to:
+  /// **'On MonkeyHub'**
+  String get contactsOnMonkeyHub;
+
+  /// Under the On MonkeyHub heading when no contact matched.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody yet. People show up once they turn this on too, if the email you saved is the one they sign in with.'**
+  String get contactsNoneYet;
+
+  /// Section heading: contacts not found on MonkeyHub.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite to MonkeyHub'**
+  String get contactsInviteSection;
+
+  /// Row button that opens the share sheet to invite this contact.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get contactsInvite;
+
+  /// The text shared when inviting a contact. {url} is the website, {username} the sender's handle.
+  ///
+  /// In en, this message translates to:
+  /// **'I’m on MonkeyHub as @{username}. Come say hi: {url}'**
+  String contactsInviteMessage(String url, String username);
+
+  /// Note when contact sync is on but this account has no email others could match.
+  ///
+  /// In en, this message translates to:
+  /// **'You can find people, but they can’t find you yet. To be found, link Google or Apple sign-in with the email your friends have.'**
+  String get contactsNotFindable;
+
+  /// Placeholder in the search field on the Contacts page.
+  ///
+  /// In en, this message translates to:
+  /// **'Search contacts'**
+  String get contactsSearchHint;
+
+  /// Toast when turning contact sync on or off failed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn’t work. Check your connection and try again'**
+  String get contactsFailed;
 }
 
 class _AppLocalizationsDelegate

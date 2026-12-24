@@ -4,6 +4,7 @@ import {
 } from "./_generated/server";
 import { COUNTED_FIELDS, applyMessageChange } from "./contentCountsCore";
 import { applyLeafChange, onSessionEnded } from "./e2eeCore";
+import { IDENTITY_EMAIL_FIELDS, refreshContactKeys } from "./contactKeysCore";
 import {
   FRIEND_PENDING_FIELDS,
   INVITE_PENDING_FIELDS,
@@ -56,6 +57,8 @@ import {
  *    welcomes deleted, leaves flagged `removalPending`. Deferred to the end of
  *    the mutation, so re-minting a session on the same device keeps the device.
  *  - `mlsLeaves` → `mlsGroups.pendingRemovals` (`e2eeCore.applyLeafChange`).
+ *  - `socialIdentities` → `contactKeys` (`contactKeysCore.ts`), only for an
+ *    account that turned contact sync on, and only when an email changes.
  */
 
 type Hook = {
@@ -122,6 +125,15 @@ const HOOKS: Record<string, Hook> = {
         await defer(`e2ee:${before.userId}:${before.deviceId}`, () =>
           onSessionEnded(env, before.userId, before.deviceId),
         );
+      }
+    },
+  },
+  // Linking, unlinking or a changed email moves the keys people are found by.
+  socialIdentities: {
+    fields: IDENTITY_EMAIL_FIELDS,
+    apply: async (db, before, after, defer) => {
+      for (const id of new Set([before?.userId, after?.userId])) {
+        if (id) await defer(`contactKeys:${id}`, () => refreshContactKeys(db, id));
       }
     },
   },

@@ -18346,4 +18346,65 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get whisperProfileAction => 'Fısılda';
+
+  @override
+  String get contactsTitle => 'Kişiler';
+
+  @override
+  String get contactsRowSubtitle => 'Burada tanıdığın kimler var, gör';
+
+  @override
+  String get contactsIntroTitle => 'Tanıdıklarını bul';
+
+  @override
+  String get contactsIntroBody =>
+      'Kişilerinden kimlerin MonkeyHub\'da olduğunu gör. Onların da bunu açmış olması gerekir ve e-postanı kaydetmiş kişiler seni bulabilir. İsimler ve telefon numaraları bu cihazda kalır. Yalnızca karıştırılmış e-posta adreslerini karşılaştırırız, kişilerini asla saklamayız.';
+
+  @override
+  String get contactsTurnOn => 'Aç';
+
+  @override
+  String get contactsTurnOff => 'Kişi eşitlemeyi kapat';
+
+  @override
+  String get contactsTurnOffFooter =>
+      'Tüm cihazlarında kapanır. Kimse seni e-postanla bulamaz.';
+
+  @override
+  String get contactsDeniedTitle => 'MonkeyHub kişilerini göremiyor';
+
+  @override
+  String get contactsDeniedBody =>
+      'Ayarlar\'dan MonkeyHub için kişilere izin ver, sonra buraya dön.';
+
+  @override
+  String get contactsOpenSettings => 'Ayarları aç';
+
+  @override
+  String get contactsOnMonkeyHub => 'MonkeyHub\'da';
+
+  @override
+  String get contactsNoneYet =>
+      'Henüz kimse yok. Onlar da bunu açınca, kayıtlı e-posta giriş yaptıkları adresse burada görünürler.';
+
+  @override
+  String get contactsInviteSection => 'MonkeyHub\'a davet et';
+
+  @override
+  String get contactsInvite => 'Davet et';
+
+  @override
+  String contactsInviteMessage(String url, String username) {
+    return 'MonkeyHub\'da @$username olarak varım. Gel, selam ver: $url';
+  }
+
+  @override
+  String get contactsNotFindable =>
+      'Sen başkalarını bulabilirsin ama onlar seni henüz bulamaz. Bulunmak için arkadaşlarının bildiği e-postayla Google veya Apple girişini bağla.';
+
+  @override
+  String get contactsSearchHint => 'Kişilerde ara';
+
+  @override
+  String get contactsFailed => 'Olmadı. Bağlantını kontrol edip tekrar dene';
 }

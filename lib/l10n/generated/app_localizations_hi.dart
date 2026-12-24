@@ -18398,4 +18398,65 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get whisperProfileAction => 'फुसफुसाएँ';
+
+  @override
+  String get contactsTitle => 'संपर्क';
+
+  @override
+  String get contactsRowSubtitle => 'देखें कि यहाँ आप किसे जानते हैं';
+
+  @override
+  String get contactsIntroTitle => 'अपने जानने वालों को खोजें';
+
+  @override
+  String get contactsIntroBody =>
+      'देखें कि आपके कौन से संपर्क MonkeyHub पर हैं। उन्हें भी इसे चालू रखना होगा, और जिनके पास आपका ईमेल सेव है वे आपको खोज सकते हैं। नाम और फ़ोन नंबर इसी डिवाइस पर रहते हैं। हम केवल बदले हुए रूप में ईमेल पतों का मिलान करते हैं और आपके संपर्क कभी सेव नहीं करते।';
+
+  @override
+  String get contactsTurnOn => 'चालू करें';
+
+  @override
+  String get contactsTurnOff => 'संपर्क सिंक बंद करें';
+
+  @override
+  String get contactsTurnOffFooter =>
+      'यह आपके सभी डिवाइस पर बंद हो जाएगा। लोग आपको ईमेल से नहीं खोज पाएँगे।';
+
+  @override
+  String get contactsDeniedTitle => 'MonkeyHub आपके संपर्क नहीं देख सकता';
+
+  @override
+  String get contactsDeniedBody =>
+      'सेटिंग्स में MonkeyHub को संपर्कों की अनुमति दें, फिर यहाँ वापस आएँ।';
+
+  @override
+  String get contactsOpenSettings => 'सेटिंग्स खोलें';
+
+  @override
+  String get contactsOnMonkeyHub => 'MonkeyHub पर';
+
+  @override
+  String get contactsNoneYet =>
+      'अभी कोई नहीं। लोग तब दिखेंगे जब वे भी इसे चालू करेंगे और आपका सेव किया ईमेल वही हो जिससे वे साइन इन करते हैं।';
+
+  @override
+  String get contactsInviteSection => 'MonkeyHub पर आमंत्रित करें';
+
+  @override
+  String get contactsInvite => 'आमंत्रित करें';
+
+  @override
+  String contactsInviteMessage(String url, String username) {
+    return 'मैं MonkeyHub पर @$username नाम से हूँ। आकर मिलें: $url';
+  }
+
+  @override
+  String get contactsNotFindable =>
+      'आप लोगों को खोज सकते हैं, पर वे अभी आपको नहीं खोज सकते। इसके लिए उस ईमेल से Google या Apple साइन-इन लिंक करें जो आपके दोस्तों के पास है।';
+
+  @override
+  String get contactsSearchHint => 'संपर्क खोजें';
+
+  @override
+  String get contactsFailed => 'यह नहीं हो पाया। कनेक्शन जाँचकर फिर कोशिश करें';
 }

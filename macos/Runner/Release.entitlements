@@ -20,6 +20,8 @@
 	<!-- Location sharing. The sandbox needs this in addition to the
 	     NSLocationWhenInUseUsageDescription string in Info.plist; without it
 	     CoreLocation refuses every request without ever prompting. -->
+	<key>com.apple.security.personal-information.addressbook</key>
+	<true/>
 	<key>com.apple.security.personal-information.location</key>
 	<true/>
 	<!-- See DebugProfile.entitlements for why this is required. -->

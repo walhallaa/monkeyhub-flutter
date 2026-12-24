@@ -66,6 +66,7 @@ export const MERGE_RULES: Record<string, MergeRule> = {
   "callSignals.fromUserId": { rule: "drop", index: "by_from" },
   "callSignals.toUserId": { rule: "drop", index: "by_to" },
   "chatFolders.userId": { rule: "custom", step: "folders" },
+  "contactKeys.userId": { rule: "drop", index: "by_user" },
   "continueKeys.userId": { rule: "drop", index: "by_user" },
   "deviceEngagement.userId": { rule: "drop", index: "by_user" },
   // E2EE (docs/design/e2ee.html 8.8). The loser's sessions are revoked first, which
@@ -253,6 +254,7 @@ export const STRING_ID_FIELDS: Record<
   }
 > = {
   "rooms.name": { holds: "userOrRoom", handledBy: "collect" },
+  "contactKeys.key": { holds: "notAnId" }, // sha256 of an email
   "fileRefs.holderId": { holds: "userOrRoom", handledBy: "fileRefs" },
   "reports.targetId": { holds: "userOrRoom", handledBy: "reports" },
   "deletions.targetId": { holds: "history" },

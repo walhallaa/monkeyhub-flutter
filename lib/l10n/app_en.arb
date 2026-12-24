@@ -21595,5 +21595,85 @@
   "whisperProfileAction": "Whisper",
   "@whisperProfileAction": {
     "description": "Profile card action in a group: start a whisper to this person."
+  },
+  "contactsTitle": "Contacts",
+  "@contactsTitle": {
+    "description": "Title of the contact sync page and its row on Discover: the people in the phone's address book."
+  },
+  "contactsRowSubtitle": "See who you already know here",
+  "@contactsRowSubtitle": {
+    "description": "One line under the Contacts row on Discover."
+  },
+  "contactsIntroTitle": "Find people you know",
+  "@contactsIntroTitle": {
+    "description": "Heading on the contact sync page before it is turned on."
+  },
+  "contactsIntroBody": "See which of your contacts are on MonkeyHub. They need this turned on too, and people who have your email saved can find you. Names and phone numbers stay on this device. We compare scrambled email addresses and never store your contacts.",
+  "@contactsIntroBody": {
+    "description": "Consent text on the contact sync page before it is turned on. Must stay accurate: it is mutual, it makes the person findable by email, and names and numbers stay on the device."
+  },
+  "contactsTurnOn": "Turn on",
+  "@contactsTurnOn": {
+    "description": "Button that turns contact sync on."
+  },
+  "contactsTurnOff": "Turn off contact sync",
+  "@contactsTurnOff": {
+    "description": "Button that turns contact sync off for the account."
+  },
+  "contactsTurnOffFooter": "Turns it off on all your devices. People can no longer find you by email.",
+  "@contactsTurnOffFooter": {
+    "description": "Under the turn off button: what turning it off does."
+  },
+  "contactsDeniedTitle": "MonkeyHub can’t see your contacts",
+  "@contactsDeniedTitle": {
+    "description": "Heading when the system permission for contacts is off."
+  },
+  "contactsDeniedBody": "Allow contacts for MonkeyHub in Settings, then come back here.",
+  "@contactsDeniedBody": {
+    "description": "Under contactsDeniedTitle: how to fix it."
+  },
+  "contactsOpenSettings": "Open Settings",
+  "@contactsOpenSettings": {
+    "description": "Button that opens the system settings for the app."
+  },
+  "contactsOnMonkeyHub": "On MonkeyHub",
+  "@contactsOnMonkeyHub": {
+    "description": "Section heading: contacts who are on MonkeyHub and share too."
+  },
+  "contactsNoneYet": "Nobody yet. People show up once they turn this on too, if the email you saved is the one they sign in with.",
+  "@contactsNoneYet": {
+    "description": "Under the On MonkeyHub heading when no contact matched."
+  },
+  "contactsInviteSection": "Invite to MonkeyHub",
+  "@contactsInviteSection": {
+    "description": "Section heading: contacts not found on MonkeyHub."
+  },
+  "contactsInvite": "Invite",
+  "@contactsInvite": {
+    "description": "Row button that opens the share sheet to invite this contact."
+  },
+  "contactsInviteMessage": "I’m on MonkeyHub as @{username}. Come say hi: {url}",
+  "@contactsInviteMessage": {
+    "description": "The text shared when inviting a contact. {url} is the website, {username} the sender's handle.",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      },
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "contactsNotFindable": "You can find people, but they can’t find you yet. To be found, link Google or Apple sign-in with the email your friends have.",
+  "@contactsNotFindable": {
+    "description": "Note when contact sync is on but this account has no email others could match."
+  },
+  "contactsSearchHint": "Search contacts",
+  "@contactsSearchHint": {
+    "description": "Placeholder in the search field on the Contacts page."
+  },
+  "contactsFailed": "That didn’t work. Check your connection and try again",
+  "@contactsFailed": {
+    "description": "Toast when turning contact sync on or off failed."
   }
 }

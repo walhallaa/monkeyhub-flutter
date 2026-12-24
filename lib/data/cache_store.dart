@@ -81,6 +81,37 @@ class CacheStore {
     });
   }
 
+  // ─────────────────────────────── contact sync ───────────────────────────
+
+  /// `ContactSync`'s state: on or off, and which accounts matched.
+  Future<Map<String, dynamic>?> loadContactSync(String userId) async {
+    if (kIsWeb) return null;
+    try {
+      final f = File('${(await _ensureDir(userId)).path}/contact_sync.json');
+      if (!await f.exists()) return null;
+      final j = jsonDecode(await f.readAsString());
+      return j is Map ? j.cast<String, dynamic>() : null;
+    } catch (e) {
+      debugPrint('cache loadContactSync failed: $e');
+      return null;
+    }
+  }
+
+  /// Written at once, not debounced: it changes about once a day.
+  Future<void> saveContactSync(String userId, Map<String, dynamic>? state) async {
+    if (kIsWeb) return;
+    try {
+      final f = File('${(await _ensureDir(userId)).path}/contact_sync.json');
+      if (state != null) {
+        await f.writeAsString(jsonEncode(state));
+      } else if (await f.exists()) {
+        await f.delete();
+      }
+    } catch (e) {
+      debugPrint('cache saveContactSync failed: $e');
+    }
+  }
+
   // ─────────────────────────────── friends ───────────────────────────────
 
   Future<List<ChatUser>> loadFriends(String userId) async {

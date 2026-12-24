@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../backend/chat_api.dart';
+import '../contacts/contact_sync.dart';
 import '../data/chat_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/chat_room.dart';
@@ -73,11 +76,14 @@ class _PeopleListScreenState extends State<PeopleListScreen> {
   void initState() {
     super.initState();
     widget.repo.addListener(_onChange);
+    ContactSync.instance.addListener(_onChange);
+    unawaited(ContactSync.instance.open(widget.repo.userId, widget.api));
   }
 
   @override
   void dispose() {
     widget.repo.removeListener(_onChange);
+    ContactSync.instance.removeListener(_onChange);
     _q.dispose();
     super.dispose();
   }
@@ -100,13 +106,12 @@ class _PeopleListScreenState extends State<PeopleListScreen> {
   List<ChatUser> get _visible {
     final all = widget.repo.friends;
     if (_query.isEmpty) return all;
-    final q = _query.toLowerCase();
     return all
-        .where(
-          (u) =>
-              u.displayName.toLowerCase().contains(q) ||
-              u.username.toLowerCase().contains(q),
-        )
+        .where((u) => matchesPerson(_query, [
+              u.displayName,
+              u.username,
+              ?ContactSync.instance.nameFor(u.id),
+            ]))
         .toList(growable: false);
   }
 

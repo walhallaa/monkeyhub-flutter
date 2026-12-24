@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart'
     show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 
+import '../contacts/contact_sync.dart';
 import '../backend/chat_api.dart';
 import '../backend/convex_client.dart';
 import '../diagnostics/diag_log.dart';
@@ -2224,6 +2225,7 @@ class ChatRepository extends ChangeNotifier with WidgetsBindingObserver {
     if (e2ee != null) unawaited(e2ee.reset().catchError((_) {}));
     // Presence is the departing account's friends; forget it all.
     PresenceStore.instance.clear();
+    ContactSync.instance.clear();
     // Profiles are viewer-dependent (avatars), so they leave with the account.
     ProfileCache.instance.clear();
     SettingsStore.instance.removeListener(_onSettingsChanged);

@@ -72,6 +72,8 @@
 	<string>691782206017-5shp2ce3g12b8raojl263fg6u711jrhr.apps.googleusercontent.com</string>
 	<key>NSScreenCaptureUsageDescription</key>
 	<string>MonkeyHub shares your screen with the people on your call when you ask it to.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>If you turn on contact sync, MonkeyHub looks for people you know by comparing scrambled email addresses. Names and phone numbers never leave your device.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>MonkeyHub uses your camera for video calls and to take photos and videos you send in chats.</string>
 	<key>NSMicrophoneUsageDescription</key>

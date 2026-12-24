@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import '../contacts/contact_sync.dart' show ContactHit;
 import '../auth/age_gate.dart' show BirthMonth;
 import '../e2ee/e2ee_media.dart' show E2eeMedia;
 import '../e2ee/e2ee_rows.dart' show E2eeRowOpener, E2eeRows;
@@ -2844,6 +2845,28 @@ class ChatApi {
     return ((res as List?) ?? const [])
         .map((e) => ChatUser.fromJson((e as Map).cast<String, dynamic>()))
         .toList();
+  }
+
+  /// Contact sync on or off for this account. True when others can find it,
+  /// false when it has no sign-in email they could match.
+  Future<bool> setContactSharing(bool on) async {
+    final res = await _cv.mutation('contacts:setSharing', {'on': on});
+    return res is Map && res['findable'] == true;
+  }
+
+  /// The accounts behind [keys] (see `contactKey`), or null when sharing is
+  /// off for this account, turned off on another device.
+  Future<List<ContactHit>?> matchContacts(List<String> keys) async {
+    final res = await _cv.mutation('contacts:match', {'keys': keys});
+    if (res is! Map) throw StateError('contacts:match answered $res');
+    if (res['sharing'] != true) return null;
+    return [
+      for (final p in (res['people'] as List? ?? const []))
+        (
+          key: (p as Map)['key'].toString(),
+          user: ChatUser.fromJson(p.cast<String, dynamic>()),
+        ),
+    ];
   }
 
   // ─────────────────────────────────────────────────────────────────────────

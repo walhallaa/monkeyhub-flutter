@@ -17672,4 +17672,63 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get whisperProfileAction => '속삭이기';
+
+  @override
+  String get contactsTitle => '연락처';
+
+  @override
+  String get contactsRowSubtitle => '이미 아는 사람이 있는지 확인하세요';
+
+  @override
+  String get contactsIntroTitle => '아는 사람 찾기';
+
+  @override
+  String get contactsIntroBody =>
+      '연락처 중 누가 MonkeyHub를 쓰는지 확인하세요. 상대방도 이 기능을 켜야 하며, 내 이메일을 저장한 사람은 나를 찾을 수 있습니다. 이름과 전화번호는 이 기기에만 남습니다. 변환된 이메일 주소만 비교하고 연락처는 절대 저장하지 않습니다.';
+
+  @override
+  String get contactsTurnOn => '켜기';
+
+  @override
+  String get contactsTurnOff => '연락처 동기화 끄기';
+
+  @override
+  String get contactsTurnOffFooter => '모든 기기에서 꺼집니다. 더 이상 이메일로 나를 찾을 수 없습니다.';
+
+  @override
+  String get contactsDeniedTitle => 'MonkeyHub가 연락처를 볼 수 없습니다';
+
+  @override
+  String get contactsDeniedBody => '설정에서 MonkeyHub의 연락처 접근을 허용한 뒤 돌아오세요.';
+
+  @override
+  String get contactsOpenSettings => '설정 열기';
+
+  @override
+  String get contactsOnMonkeyHub => 'MonkeyHub 사용 중';
+
+  @override
+  String get contactsNoneYet =>
+      '아직 없습니다. 상대방도 이 기능을 켜고, 저장된 이메일이 로그인 이메일과 같으면 표시됩니다.';
+
+  @override
+  String get contactsInviteSection => 'MonkeyHub에 초대';
+
+  @override
+  String get contactsInvite => '초대';
+
+  @override
+  String contactsInviteMessage(String url, String username) {
+    return 'MonkeyHub에서 @$username(으)로 활동 중이에요. 놀러 오세요: $url';
+  }
+
+  @override
+  String get contactsNotFindable =>
+      '나는 다른 사람을 찾을 수 있지만 상대방은 아직 나를 찾을 수 없습니다. 친구들이 아는 이메일로 Google 또는 Apple 로그인을 연결하세요.';
+
+  @override
+  String get contactsSearchHint => '연락처 검색';
+
+  @override
+  String get contactsFailed => '실패했습니다. 연결을 확인하고 다시 시도하세요';
 }

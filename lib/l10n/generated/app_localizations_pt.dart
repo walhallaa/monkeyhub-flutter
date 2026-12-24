@@ -18623,6 +18623,69 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get whisperProfileAction => 'Sussurrar';
+
+  @override
+  String get contactsTitle => 'Contactos';
+
+  @override
+  String get contactsRowSubtitle => 'Vê quem já conheces aqui';
+
+  @override
+  String get contactsIntroTitle => 'Encontra quem conheces';
+
+  @override
+  String get contactsIntroBody =>
+      'Vê quais dos teus contactos estão no MonkeyHub. Também precisam de ter isto ativado, e quem tem o teu e-mail guardado pode encontrar-te. Os nomes e números ficam neste dispositivo. Comparamos e-mails codificados e nunca guardamos os teus contactos.';
+
+  @override
+  String get contactsTurnOn => 'Ativar';
+
+  @override
+  String get contactsTurnOff => 'Desativar sincronização';
+
+  @override
+  String get contactsTurnOffFooter =>
+      'Desativa em todos os teus dispositivos. Ninguém te encontra pelo e-mail.';
+
+  @override
+  String get contactsDeniedTitle =>
+      'O MonkeyHub não consegue ver os teus contactos';
+
+  @override
+  String get contactsDeniedBody =>
+      'Permite o acesso aos contactos nas Definições e volta aqui.';
+
+  @override
+  String get contactsOpenSettings => 'Abrir Definições';
+
+  @override
+  String get contactsOnMonkeyHub => 'No MonkeyHub';
+
+  @override
+  String get contactsNoneYet =>
+      'Ainda ninguém. As pessoas aparecem quando também ativam isto, se o e-mail guardado for o que usam para entrar.';
+
+  @override
+  String get contactsInviteSection => 'Convida para o MonkeyHub';
+
+  @override
+  String get contactsInvite => 'Convidar';
+
+  @override
+  String contactsInviteMessage(String url, String username) {
+    return 'Estou no MonkeyHub como @$username. Vem dizer olá: $url';
+  }
+
+  @override
+  String get contactsNotFindable =>
+      'Consegues encontrar pessoas, mas elas ainda não te encontram. Para isso, associa o Google ou a Apple com o e-mail que os teus amigos têm.';
+
+  @override
+  String get contactsSearchHint => 'Procurar contactos';
+
+  @override
+  String get contactsFailed =>
+      'Não resultou. Verifica a ligação e tenta novamente';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -37224,4 +37287,67 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get whisperProfileAction => 'Sussurrar';
+
+  @override
+  String get contactsTitle => 'Contatos';
+
+  @override
+  String get contactsRowSubtitle => 'Veja quem você já conhece aqui';
+
+  @override
+  String get contactsIntroTitle => 'Encontre quem você conhece';
+
+  @override
+  String get contactsIntroBody =>
+      'Veja quais dos seus contatos estão no MonkeyHub. Eles também precisam ativar isso, e quem tem seu e-mail salvo pode encontrar você. Nomes e telefones ficam neste aparelho. Comparamos e-mails embaralhados e nunca guardamos seus contatos.';
+
+  @override
+  String get contactsTurnOn => 'Ativar';
+
+  @override
+  String get contactsTurnOff => 'Desativar sincronização';
+
+  @override
+  String get contactsTurnOffFooter =>
+      'Desativa em todos os seus aparelhos. Ninguém mais encontra você pelo e-mail.';
+
+  @override
+  String get contactsDeniedTitle =>
+      'O MonkeyHub não consegue ver seus contatos';
+
+  @override
+  String get contactsDeniedBody =>
+      'Permita o acesso aos contatos nos Ajustes e volte aqui.';
+
+  @override
+  String get contactsOpenSettings => 'Abrir Ajustes';
+
+  @override
+  String get contactsOnMonkeyHub => 'No MonkeyHub';
+
+  @override
+  String get contactsNoneYet =>
+      'Ninguém ainda. As pessoas aparecem quando também ativam isso, se o e-mail salvo for o que usam para entrar.';
+
+  @override
+  String get contactsInviteSection => 'Convide para o MonkeyHub';
+
+  @override
+  String get contactsInvite => 'Convidar';
+
+  @override
+  String contactsInviteMessage(String url, String username) {
+    return 'Estou no MonkeyHub como @$username. Vem dar um oi: $url';
+  }
+
+  @override
+  String get contactsNotFindable =>
+      'Você encontra as pessoas, mas elas ainda não encontram você. Para isso, vincule o Google ou a Apple com o e-mail que seus amigos têm.';
+
+  @override
+  String get contactsSearchHint => 'Buscar contatos';
+
+  @override
+  String get contactsFailed =>
+      'Não deu certo. Verifique sua conexão e tente de novo';
 }

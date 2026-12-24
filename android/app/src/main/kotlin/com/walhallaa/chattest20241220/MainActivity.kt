@@ -180,6 +180,7 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
         // monkeyhub/map_snapshot — Google Maps still pictures for location
         // bubbles (lite-mode MapView, queued one at a time).
         MapSnapshotBridge.register(this, flutterEngine)
+        ContactsBridge.register(this, flutterEngine)
         // monkeyhub/map_view — the interactive Google map platform view for
         // the fullscreen location screen.
         MapViewFactory.register(flutterEngine)
@@ -1061,6 +1062,10 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
         // Plugins (camerax, mobile_scanner, webrtc) share this callback — always
         // let them see it first.
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == ContactsBridge.PERMISSION_REQUEST) {
+            ContactsBridge.onPermissionAnswered(this)
+            return
+        }
         if (requestCode == NOTIF_PERMISSION_REQUEST) {
             val pendingNotif = pendingNotifPermissionResult ?: return
             pendingNotifPermissionResult = null
@@ -1091,6 +1096,7 @@ class MainActivity : FlutterActivity(), GamepadsCompatibleActivity {
     override fun onDestroy() {
         // Never leave a Dart future hanging on a dialog this activity will no
         // longer outlive; a stuck future would wedge the call it gates.
+        ContactsBridge.onPermissionAnswered(this)
         pendingPermissionResult?.let {
             pendingPermissionResult = null
             try {

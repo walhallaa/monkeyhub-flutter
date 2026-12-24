@@ -75,6 +75,8 @@ import 'profile_visibility_screen.dart';
 import 'linked_accounts_screen.dart';
 import 'devices_screen.dart';
 import 'blocked_users_screen.dart';
+import 'contacts_screen.dart';
+import '../contacts/contact_sync.dart';
 import 'report_problem_screen.dart';
 import 'room_layout_screen.dart';
 import 'server_screen.dart';
@@ -1354,6 +1356,19 @@ class _SettingsScreenState extends State<SettingsScreen>
                       api: widget.api,
                       readOnly: isChild,
                     ))),
+        if (!isChild && ContactSync.instance.supported)
+          page('contacts',
+              title: l10n.contactsTitle,
+              enTitle: en.contactsTitle,
+              section: account,
+              icon: CupertinoIcons.book_fill,
+              tone: TileTone.green,
+              kw: l10n.contactsIntroTitle,
+              enKw: en.contactsIntroTitle,
+              onOpen: () => _open(
+                  'contacts',
+                  (_) =>
+                      ContactsScreen(repo: widget.repo, api: widget.api))),
         page('blocked',
             title: l10n.acctRowBlocked,
             enTitle: en.acctRowBlocked,

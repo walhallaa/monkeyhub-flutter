@@ -2999,6 +2999,18 @@ export default defineSchema({
     .index("by_user_peer", ["userId", "peerId"])
     .index("by_peer", ["peerId"]),
 
+  // Contact sync opt-in (docs/design/contact-sync.md). A row means "people who
+  // have my email saved may find me". One per verified sign-in email, as a hash;
+  // an account with no usable email keeps a single row with `key` unset, so it
+  // can still look others up. Nobody's address book is ever stored.
+  // Growth (R14): at most 2 rows per opted-in account, cascades with it.
+  contactKeys: defineTable({
+    userId: v.id("users"),
+    key: v.optional(v.string()),
+  })
+    .index("by_key", ["key"])
+    .index("by_user", ["userId"]),
+
   callLog: defineTable({
     userId: v.id("users"),            // whose history this is
     roomId: v.id("rooms"),
@@ -3547,6 +3559,9 @@ export default defineSchema({
     userId: v.id("users"),
     email: v.optional(v.string()),
     isPrivateRelay: v.optional(v.boolean()),
+    // The provider's `email_verified`. Absent on rows written before
+    // 2026-12-25; see `contactKeysCore.isUsableEmail` for how those are read.
+    emailVerified: v.optional(v.boolean()),
     createdAt: v.number(),
     lastUsedAt: v.number(),
     // Apple only, and the reason `socialAuth.signIn` bothers to exchange the

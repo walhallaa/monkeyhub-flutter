@@ -18444,4 +18444,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whisperProfileAction => 'Whisper';
+
+  @override
+  String get contactsTitle => 'Contacts';
+
+  @override
+  String get contactsRowSubtitle => 'See who you already know here';
+
+  @override
+  String get contactsIntroTitle => 'Find people you know';
+
+  @override
+  String get contactsIntroBody =>
+      'See which of your contacts are on MonkeyHub. They need this turned on too, and people who have your email saved can find you. Names and phone numbers stay on this device. We compare scrambled email addresses and never store your contacts.';
+
+  @override
+  String get contactsTurnOn => 'Turn on';
+
+  @override
+  String get contactsTurnOff => 'Turn off contact sync';
+
+  @override
+  String get contactsTurnOffFooter =>
+      'Turns it off on all your devices. People can no longer find you by email.';
+
+  @override
+  String get contactsDeniedTitle => 'MonkeyHub can’t see your contacts';
+
+  @override
+  String get contactsDeniedBody =>
+      'Allow contacts for MonkeyHub in Settings, then come back here.';
+
+  @override
+  String get contactsOpenSettings => 'Open Settings';
+
+  @override
+  String get contactsOnMonkeyHub => 'On MonkeyHub';
+
+  @override
+  String get contactsNoneYet =>
+      'Nobody yet. People show up once they turn this on too, if the email you saved is the one they sign in with.';
+
+  @override
+  String get contactsInviteSection => 'Invite to MonkeyHub';
+
+  @override
+  String get contactsInvite => 'Invite';
+
+  @override
+  String contactsInviteMessage(String url, String username) {
+    return 'I’m on MonkeyHub as @$username. Come say hi: $url';
+  }
+
+  @override
+  String get contactsNotFindable =>
+      'You can find people, but they can’t find you yet. To be found, link Google or Apple sign-in with the email your friends have.';
+
+  @override
+  String get contactsSearchHint => 'Search contacts';
+
+  @override
+  String get contactsFailed =>
+      'That didn’t work. Check your connection and try again';
 }

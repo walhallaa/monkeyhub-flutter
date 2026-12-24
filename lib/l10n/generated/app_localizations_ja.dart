@@ -17642,4 +17642,65 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get whisperProfileAction => 'ささやく';
+
+  @override
+  String get contactsTitle => '連絡先';
+
+  @override
+  String get contactsRowSubtitle => '知り合いがいるか見てみよう';
+
+  @override
+  String get contactsIntroTitle => '知り合いを見つけよう';
+
+  @override
+  String get contactsIntroBody =>
+      '連絡先の中で MonkeyHub を使っている人がわかります。相手もこの機能をオンにしている必要があり、あなたのメールアドレスを登録している人はあなたを見つけられます。名前と電話番号はこのデバイスから出ません。変換したメールアドレスだけを照合し、連絡先を保存することはありません。';
+
+  @override
+  String get contactsTurnOn => 'オンにする';
+
+  @override
+  String get contactsTurnOff => '連絡先の同期をオフにする';
+
+  @override
+  String get contactsTurnOffFooter =>
+      'すべてのデバイスでオフになります。メールアドレスで見つけられることもなくなります。';
+
+  @override
+  String get contactsDeniedTitle => 'MonkeyHub は連絡先にアクセスできません';
+
+  @override
+  String get contactsDeniedBody =>
+      '設定で MonkeyHub に連絡先へのアクセスを許可してから、ここに戻ってください。';
+
+  @override
+  String get contactsOpenSettings => '設定を開く';
+
+  @override
+  String get contactsOnMonkeyHub => 'MonkeyHub を利用中';
+
+  @override
+  String get contactsNoneYet =>
+      'まだ誰もいません。相手もオンにしていて、登録済みのメールアドレスがサインイン用と同じなら表示されます。';
+
+  @override
+  String get contactsInviteSection => 'MonkeyHub に招待';
+
+  @override
+  String get contactsInvite => '招待';
+
+  @override
+  String contactsInviteMessage(String url, String username) {
+    return 'MonkeyHub で @$username として使っています。気軽に声をかけてね: $url';
+  }
+
+  @override
+  String get contactsNotFindable =>
+      'あなたは相手を探せますが、相手はまだあなたを見つけられません。友だちが知っているメールアドレスの Google または Apple サインインを連携してください。';
+
+  @override
+  String get contactsSearchHint => '連絡先を検索';
+
+  @override
+  String get contactsFailed => 'うまくいきませんでした。接続を確認してもう一度お試しください';
 }

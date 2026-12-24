@@ -18711,4 +18711,65 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get whisperProfileAction => 'همس';
+
+  @override
+  String get contactsTitle => 'جهات الاتصال';
+
+  @override
+  String get contactsRowSubtitle => 'اعرف من تعرفهم هنا بالفعل';
+
+  @override
+  String get contactsIntroTitle => 'اعثر على من تعرفهم';
+
+  @override
+  String get contactsIntroBody =>
+      'اعرف مَن مِن جهات اتصالك موجود على MonkeyHub. يجب أن يفعّلوا هذه الميزة أيضًا، ويمكن لمن حفظ بريدك الإلكتروني العثور عليك. تبقى الأسماء وأرقام الهواتف على هذا الجهاز. نقارن عناوين بريد إلكتروني مموّهة ولا نخزّن جهات اتصالك أبدًا.';
+
+  @override
+  String get contactsTurnOn => 'تفعيل';
+
+  @override
+  String get contactsTurnOff => 'إيقاف مزامنة جهات الاتصال';
+
+  @override
+  String get contactsTurnOffFooter =>
+      'يوقفها على جميع أجهزتك. لن يتمكن أحد من العثور عليك عبر بريدك.';
+
+  @override
+  String get contactsDeniedTitle => 'لا يمكن لـ MonkeyHub رؤية جهات اتصالك';
+
+  @override
+  String get contactsDeniedBody =>
+      'اسمح لـ MonkeyHub بالوصول إلى جهات الاتصال من الإعدادات، ثم عد إلى هنا.';
+
+  @override
+  String get contactsOpenSettings => 'فتح الإعدادات';
+
+  @override
+  String get contactsOnMonkeyHub => 'على MonkeyHub';
+
+  @override
+  String get contactsNoneYet =>
+      'لا أحد بعد. يظهر الأشخاص عندما يفعّلون هذه الميزة أيضًا، إذا كان البريد المحفوظ لديك هو الذي يسجّلون الدخول به.';
+
+  @override
+  String get contactsInviteSection => 'ادعُ إلى MonkeyHub';
+
+  @override
+  String get contactsInvite => 'دعوة';
+
+  @override
+  String contactsInviteMessage(String url, String username) {
+    return 'أنا على MonkeyHub باسم @$username. تعال وألقِ التحية: $url';
+  }
+
+  @override
+  String get contactsNotFindable =>
+      'يمكنك العثور على الآخرين لكنهم لا يستطيعون العثور عليك بعد. لتظهر لهم، اربط تسجيل الدخول عبر Google أو Apple بالبريد الذي يعرفه أصدقاؤك.';
+
+  @override
+  String get contactsSearchHint => 'ابحث في جهات الاتصال';
+
+  @override
+  String get contactsFailed => 'لم ينجح ذلك. تحقق من اتصالك وحاول مجددًا';
 }

@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../backend/chat_api.dart';
+import '../contacts/contact_sync.dart';
 import '../data/chat_repository.dart';
 import 'navigation/scroll_memory.dart';
 import '../data/ui_selection_store.dart';
@@ -19,6 +22,7 @@ import '../widgets/discover_rows.dart';
 import '../widgets/request_cards.dart';
 import '../widgets/search_field.dart';
 import '../widgets/tab_root_bar.dart';
+import 'contacts_screen.dart';
 import 'discover_lists.dart';
 import 'navigation/destinations.dart';
 import 'join_by_invite_screen.dart';
@@ -135,6 +139,8 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     ScrollMemory.attach('discover', _scroll);
     widget.repo.addListener(_onChange);
     widget.family.addListener(_onChange);
+    ContactSync.instance.addListener(_onChange);
+    unawaited(ContactSync.instance.open(widget.repo.userId, widget.api));
     // A friend-request notification tapped before this screen existed is still
     // waiting in the store — including on a cold start, where the tap lands
     // long before any widget mounts.
@@ -154,6 +160,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   void dispose() {
     widget.repo.removeListener(_onChange);
     widget.family.removeListener(_onChange);
+    ContactSync.instance.removeListener(_onChange);
     UiSelectionStore.instance.removeListener(_consumePendingRequests);
     _scroll.dispose();
     super.dispose();
@@ -406,6 +413,31 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           onTap: () => _openSearch(SearchMode.people),
         ),
         const SizedBox(height: _withinSection),
+        // Not for a child: they are neither matched nor findable.
+        if (ContactSync.instance.supported &&
+            widget.family.hasContext &&
+            !widget.family.isChild) ...[
+          GroupedSection(
+            margin: EdgeInsets.zero,
+            children: [
+              GroupedRow(
+                key: const ValueKey('contacts_row'),
+                icon: CupertinoIcons.book_fill,
+                tone: TileTone.green,
+                title: t.contactsTitle,
+                subtitle: t.contactsRowSubtitle,
+                value: ContactSync.instance.matches.isEmpty
+                    ? null
+                    : '${ContactSync.instance.matches.length}',
+                chevron: true,
+                onTap: () => _push(
+                  ContactsScreen(repo: widget.repo, api: widget.api),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: _withinSection),
+        ],
       ],
       // The one empty state worth a sentence: it points at the way out, which
       // a bare `0` cannot.

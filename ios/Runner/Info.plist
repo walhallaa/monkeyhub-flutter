@@ -690,6 +690,8 @@
 	<string>group.com.walhallaa.monkeyhub</string>
 	<key>RTCScreenSharingExtension</key>
 	<string>com.walhallaa.MonkeyChatUIKit.BroadcastExtension</string>
+	<key>NSContactsUsageDescription</key>
+	<string>If you turn on contact sync, MonkeyHub looks for people you know by comparing scrambled email addresses. Names and phone numbers never leave your device.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>MonkeyHub uses your camera for video calls and to take photos and videos you send in chats.</string>
 	<key>NSMicrophoneUsageDescription</key>

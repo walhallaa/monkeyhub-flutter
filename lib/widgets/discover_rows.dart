@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 
+import '../contacts/contact_sync.dart';
 import '../backend/chat_api.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/chat_room.dart';
@@ -36,14 +37,15 @@ class FriendRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = ThemeScope.of(context);
     final l10n = AppLocalizations.of(context);
+    final name = ContactSync.instance.nameFor(user.id) ?? user.displayName;
     // The shared person row — callers set these inside one GroupedSection,
     // the iOS contacts list, rather than each on a floating card.
     return PersonRow(
       avatar: UserAvatar(user: user, size: 40, api: api),
-      title: user.displayName,
+      title: name,
       subtitle: '@${user.username}',
       semanticLabel:
-          l10n.childSetupScreenFriendRowMessageSemanticLabel(user.displayName),
+          l10n.childSetupScreenFriendRowMessageSemanticLabel(name),
       onTap: onTap,
       trailing: Icon(
         CupertinoIcons.chat_bubble_fill,

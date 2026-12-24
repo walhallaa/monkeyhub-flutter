@@ -18484,4 +18484,66 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get whisperProfileAction => 'Viska';
+
+  @override
+  String get contactsTitle => 'Kontakter';
+
+  @override
+  String get contactsRowSubtitle => 'Se vilka du redan känner här';
+
+  @override
+  String get contactsIntroTitle => 'Hitta folk du känner';
+
+  @override
+  String get contactsIntroBody =>
+      'Se vilka av dina kontakter som finns på MonkeyHub. De måste också ha slagit på det här, och de som har sparat din e-post kan hitta dig. Namn och telefonnummer stannar på den här enheten. Vi jämför förvrängda e-postadresser och sparar aldrig dina kontakter.';
+
+  @override
+  String get contactsTurnOn => 'Slå på';
+
+  @override
+  String get contactsTurnOff => 'Stäng av kontaktsynk';
+
+  @override
+  String get contactsTurnOffFooter =>
+      'Stängs av på alla dina enheter. Ingen kan längre hitta dig via e-post.';
+
+  @override
+  String get contactsDeniedTitle => 'MonkeyHub kan inte se dina kontakter';
+
+  @override
+  String get contactsDeniedBody =>
+      'Tillåt kontakter för MonkeyHub i Inställningar och kom sedan tillbaka hit.';
+
+  @override
+  String get contactsOpenSettings => 'Öppna Inställningar';
+
+  @override
+  String get contactsOnMonkeyHub => 'På MonkeyHub';
+
+  @override
+  String get contactsNoneYet =>
+      'Ingen än. Folk dyker upp när de också slår på det, om e-posten du har sparat är den de loggar in med.';
+
+  @override
+  String get contactsInviteSection => 'Bjud in till MonkeyHub';
+
+  @override
+  String get contactsInvite => 'Bjud in';
+
+  @override
+  String contactsInviteMessage(String url, String username) {
+    return 'Jag finns på MonkeyHub som @$username. Kom och säg hej: $url';
+  }
+
+  @override
+  String get contactsNotFindable =>
+      'Du kan hitta andra, men de kan inte hitta dig än. Länka Google- eller Apple-inloggning med den e-post dina vänner har.';
+
+  @override
+  String get contactsSearchHint => 'Sök kontakter';
+
+  @override
+  String get contactsFailed =>
+      'Det gick inte. Kontrollera anslutningen och försök igen';
 }

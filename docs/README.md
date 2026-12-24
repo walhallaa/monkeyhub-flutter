@@ -26,6 +26,7 @@ copy a rule into a second doc; link to its owner instead.
 | `design/e2ee.html` | End-to-end encryption: threat model, the 2026-12-05 plaintext audit, protocol (MLS) and account signing key, data model, reference integrity for every E2EE table, sealed push, sealed call signals, media, device hardening, history, phases, cost table. |
 | `design/whispers.html` | Whispers: group messages only some members see (picker, sticky composer mode, bubbles), the `canSeeMessage` gate and every surface it covers, old-build readiness, cost table. |
 | `design/friend-requests.md` | Friend requests: approve, ignore, decline/delete, what the sender sees, the Ignored list, cost table. |
+| `design/contact-sync.md` | Contact sync: email matching, who can be found, what leaves the device, search, cost table. |
 | `design/account-merge.md` | Account merge: rules for every user/room reference, the coverage tests, DM folds, bananas, verify-before-delete, staff and in-app flows, cost table. |
 | `fighting-game/` | Jungle Fist plan and its style and roster labs. |
 | `store/app-store-keywords.html` | App Store keywords for both records (MonkeyHub set on 1.3.149, legacy MonkeyChat set), per language, and the keyword experiment log. |

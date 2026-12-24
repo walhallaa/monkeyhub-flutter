@@ -4,23 +4,20 @@ import 'package:flutter/material.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../backend/chat_api.dart';
+import '../contacts/contact_sync.dart';
+import '../contacts/related_user.dart';
 import '../data/chat_repository.dart';
 import '../models/chat_room.dart';
 import '../models/chat_user.dart';
-import '../models/enums.dart';
 import '../family/family_service.dart';
 import '../theme/layout.dart';
 import '../theme/theme_scope.dart';
 import '../widgets/adaptive_page_body.dart';
 import '../widgets/discover_rows.dart';
+import '../widgets/person_result_row.dart';
 import '../widgets/search_field.dart';
-import '../widgets/user_avatar.dart';
-import 'friend_request_draft_screen.dart';
-import 'profile_screen.dart';
 import 'navigation/enter_public_room.dart';
-import 'navigation/open_room.dart';
 
-import '../widgets/ios_kit.dart';
 
 /// Which half of search this screen is.
 ///
@@ -89,16 +86,25 @@ class _SearchScreenState extends State<SearchScreen> {
     // Without this, `repo.isJoined` is sampled once at build, so a room joined
     // from here (or on another device) keeps rendering as un-joined.
     widget.repo.addListener(_onRepoChange);
+    if (_people) {
+      ContactSync.instance.addListener(_onRepoChange);
+      unawaited(ContactSync.instance.open(widget.repo.userId, widget.api));
+    }
     _refresh();
   }
 
   @override
   void dispose() {
     widget.repo.removeListener(_onRepoChange);
+    ContactSync.instance.removeListener(_onRepoChange);
     _q.dispose();
     _debounce?.cancel();
     super.dispose();
   }
+
+  List<ContactMatch> get _contactMatches => _query.trim().isEmpty
+      ? const []
+      : ContactSync.instance.searchMatches(_query);
 
   void _onRepoChange() {
     if (mounted) setState(() {});
@@ -217,7 +223,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         ),
                         child: KeyedSubtree(
                           key: ValueKey(widget.mode),
-                          child: _loading
+                          child: _loading && !(_people && _contactMatches.isNotEmpty)
                               ? Center(
                                   child: CupertinoActivityIndicator(color: theme.inkMuted),
                                 )
@@ -257,7 +263,16 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       );
     }
-    if (_users.isEmpty) {
+    // Contacts answer from memory, so they are up before the server has
+    // replied, and a contact name nobody else can search for finds its owner.
+    final known = _contactMatches;
+    final knownIds = {for (final m in known) m.user.id};
+    final rows = [
+      for (final m in known) relatedUser(widget.repo, m.user),
+      for (final u in _users)
+        if (!knownIds.contains(u.id)) u,
+    ];
+    if (rows.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 60),
         child: Center(
@@ -273,14 +288,15 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     return ListView.builder(
       padding: EdgeInsets.fromLTRB(20, 0, 20, edgeToEdgeBottom(context)),
-      itemCount: _users.length,
-      itemBuilder: (_, i) => _PersonRow(
+      itemCount: rows.length,
+      itemBuilder: (_, i) => PersonResultRow(
         // Keyed by identity, not by position. These rows carry their own
         // `_busy` state and the list is rebuilt under them by every refresh;
         // without this, a re-ordered result set hands one person's row the
         // state of whoever used to sit at that index.
-        key: ValueKey(_users[i].id),
-        user: _users[i],
+        key: ValueKey(rows[i].id),
+        user: rows[i],
+        contactName: ContactSync.instance.nameFor(rows[i].id),
         repo: widget.repo,
         api: widget.api,
         onChanged: _refreshPeopleQuietly,
@@ -381,179 +397,6 @@ class _Header extends StatelessWidget {
         heroTag: heroTag,
         showCancel: true,
         onCancel: onClose,
-      ),
-    );
-  }
-}
-
-class _PersonRow extends StatefulWidget {
-  const _PersonRow({
-    super.key,
-    required this.user,
-    required this.repo,
-    required this.api,
-    required this.onChanged,
-  });
-  final ChatUser user;
-  final ChatRepository repo;
-  final ChatApi api;
-  final VoidCallback onChanged;
-  @override
-  State<_PersonRow> createState() => _PersonRowState();
-}
-
-class _PersonRowState extends State<_PersonRow> {
-  bool _busy = false;
-
-  /// True when a grown-up is still holding this request — the viewer's own
-  /// grown-up, never the other side's. Nothing here is actionable while that
-  /// is true, so the row states a fact instead of offering a button the
-  /// backend would refuse.
-  bool get _heldByGrownUp => widget.user.awaitingGuardian;
-
-  Future<void> _act() async {
-    if (_busy || _heldByGrownUp) return;
-    setState(() => _busy = true);
-    final nav = Navigator.of(context);
-    try {
-      switch (widget.user.friendshipStatus) {
-        case FriendshipStatus.none:
-          if (!mounted) return;
-          // AWAITED. Without this the `finally` below fired the instant the
-          // route was pushed — so the refresh ran against a request that had
-          // not been sent yet, and coming back from the draft screen left the
-          // row still saying SEND REQUEST for someone it had just been sent
-          // to. The refresh has to happen when the pushed route POPS.
-          await nav.push(
-            MaterialPageRoute(
-              builder: (_) => FriendRequestDraftScreen(
-                repo: widget.repo,
-                api: widget.api,
-                target: widget.user,
-              ),
-            ),
-          );
-          break;
-        case FriendshipStatus.outgoingPending:
-          await widget.repo.cancelDirectRequest(widget.user.id);
-          break;
-        case FriendshipStatus.incomingPending:
-          final roomId = await widget.repo.approveDirectRequest(widget.user.id);
-          if (!mounted) return;
-          if (roomId != null) {
-            openRoom(
-              context,
-              roomId: roomId,
-              repo: widget.repo,
-              api: widget.api,
-            );
-          }
-          break;
-        case FriendshipStatus.friend:
-          final roomId = await widget.repo.openDmWith(widget.user);
-          if (!mounted) return;
-          openRoom(context, roomId: roomId, repo: widget.repo, api: widget.api);
-          break;
-      }
-    } catch (_) {
-    } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-        widget.onChanged();
-      }
-    }
-  }
-
-  String _actionLabel() {
-    final l10n = AppLocalizations.of(context);
-    // Beats every other state: whatever the row is, the answer right now is
-    // "a grown-up has it".
-    if (_heldByGrownUp) return l10n.searchScreenActionWithGrownUp;
-    switch (widget.user.friendshipStatus) {
-      case FriendshipStatus.none:
-        // A child's request goes to their grown-up first, so promising to
-        // "send" it would be a lie.
-        return FamilyService.maybeInstance?.isChild == true
-            ? l10n.searchScreenActionAskToAdd
-            : l10n.searchScreenActionSendRequest;
-      case FriendshipStatus.outgoingPending:
-        return l10n.searchScreenActionCancel;
-      case FriendshipStatus.incomingPending:
-        return l10n.searchScreenActionApprove;
-      case FriendshipStatus.friend:
-        return l10n.searchScreenActionOpenDm;
-    }
-  }
-
-  bool get _filled =>
-      !_heldByGrownUp &&
-      widget.user.friendshipStatus != FriendshipStatus.outgoingPending;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = ThemeScope.of(context);
-    return SpringPress(
-      scale: 0.98,
-      haptic: false,
-      semanticLabel: widget.user.displayName,
-      // Also awaited: a request sent from the profile screen has to land back
-      // here, for the same reason the button's own push does.
-      onTap: () async {
-        await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => ProfileScreen(
-              user: widget.user,
-              repo: widget.repo,
-              api: widget.api,
-            ),
-          ),
-        );
-        widget.onChanged();
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        decoration: discoverCardDecoration(theme),
-        child: Row(
-          children: [
-            UserAvatar(user: widget.user, size: 44, api: widget.api),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.user.displayName,
-                    style: theme.bodyEmph.copyWith(
-                      color: theme.ink,
-                      fontSize: 17,
-                      fontStyle: FontStyle.normal,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    '@${widget.user.username}',
-                    style: groupedSubtitleStyle(theme),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            // The App Store "Get" capsule — THE inline row pill: filled when
-            // it does something new, quiet when it undoes something, greyed
-            // when a grown-up holds it; its own spinner while it works.
-            RowPillButton(
-              label: _actionLabel(),
-              filled: _filled,
-              busy: _busy,
-              onTap: _heldByGrownUp ? null : _act,
-            ),
-          ],
-        ),
       ),
     );
   }

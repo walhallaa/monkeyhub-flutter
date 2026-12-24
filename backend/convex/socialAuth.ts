@@ -219,6 +219,7 @@ export const signIn = publicAction({
       identityId: existing.identityId,
       email: identity.email,
       isPrivateRelay: identity.isPrivateRelay,
+      emailVerified: identity.emailVerified,
       appleRefreshToken,
     });
   },
@@ -272,6 +273,7 @@ export const completeSignUp = publicAction({
       subject: identity.subject,
       email: identity.email,
       isPrivateRelay: identity.isPrivateRelay,
+      emailVerified: identity.emailVerified,
       username: args.username,
       name: args.name,
       appleRefreshToken,
@@ -331,6 +333,7 @@ export const linkExistingAccount = publicAction({
       subject: identity.subject,
       email: identity.email,
       isPrivateRelay: identity.isPrivateRelay,
+      emailVerified: identity.emailVerified,
       appleRefreshToken,
     });
   },
@@ -436,6 +439,7 @@ export const link = action({
       subject: identity.subject,
       email: identity.email,
       isPrivateRelay: identity.isPrivateRelay,
+      emailVerified: identity.emailVerified,
       appleRefreshToken,
       offerMerge: args.offerMerge,
     });
@@ -726,6 +730,7 @@ export const touchIdentity = internalMutation({
     identityId: v.id("socialIdentities"),
     email: v.optional(v.string()),
     isPrivateRelay: v.optional(v.boolean()),
+    emailVerified: v.optional(v.boolean()),
     appleRefreshToken: v.optional(v.string()),
   },
   returns: authResultValidator,
@@ -748,6 +753,10 @@ export const touchIdentity = internalMutation({
       ...(args.email !== undefined ? { email: args.email } : {}),
       ...(args.isPrivateRelay !== undefined
         ? { isPrivateRelay: args.isPrivateRelay }
+        : {}),
+      // Only alongside an email: Apple's later tokens carry neither.
+      ...(args.email !== undefined && args.emailVerified !== undefined
+        ? { emailVerified: args.emailVerified }
         : {}),
       ...(args.appleRefreshToken !== undefined
         ? { appleRefreshToken: args.appleRefreshToken, appleRefreshCheckedAt: now }
@@ -777,6 +786,7 @@ export const createWithIdentity = internalMutation({
     subject: v.string(),
     email: v.optional(v.string()),
     isPrivateRelay: v.optional(v.boolean()),
+    emailVerified: v.optional(v.boolean()),
     username: v.string(),
     name: v.optional(v.string()),
     appleRefreshToken: v.optional(v.string()),
@@ -868,6 +878,7 @@ export const createWithIdentity = internalMutation({
       userId,
       email: args.email,
       isPrivateRelay: args.isPrivateRelay,
+      emailVerified: args.emailVerified,
       createdAt: now,
       lastUsedAt: now,
       appleRefreshToken: args.appleRefreshToken,
@@ -898,6 +909,7 @@ export const attachToExistingAccount = internalMutation({
     subject: v.string(),
     email: v.optional(v.string()),
     isPrivateRelay: v.optional(v.boolean()),
+    emailVerified: v.optional(v.boolean()),
     appleRefreshToken: v.optional(v.string()),
   },
   returns: authResultValidator,
@@ -963,6 +975,7 @@ export const attachToExistingAccount = internalMutation({
         userId: user._id,
         email: args.email,
         isPrivateRelay: args.isPrivateRelay,
+        emailVerified: args.emailVerified,
         createdAt: now,
         lastUsedAt: now,
         appleRefreshToken: args.appleRefreshToken,
@@ -994,6 +1007,7 @@ export const attachIdentity = internalMutation({
     subject: v.string(),
     email: v.optional(v.string()),
     isPrivateRelay: v.optional(v.boolean()),
+    emailVerified: v.optional(v.boolean()),
     appleRefreshToken: v.optional(v.string()),
     offerMerge: v.optional(v.boolean()),
   },
@@ -1067,6 +1081,7 @@ export const attachIdentity = internalMutation({
       userId: args.userId,
       email: args.email,
       isPrivateRelay: args.isPrivateRelay,
+      emailVerified: args.emailVerified,
       createdAt: now,
       lastUsedAt: now,
       appleRefreshToken: args.appleRefreshToken,

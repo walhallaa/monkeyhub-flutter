@@ -40,6 +40,7 @@
 		AD0100442044A3C60003C045 /* DropDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0100332044A3C60003C045 /* DropDestination.swift */; };
 		AD0100662044A3C60003C045 /* DocumentPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0100552044A3C60003C045 /* DocumentPreview.swift */; };
 		AD0301662044A3C60003C045 /* SubjectCutout.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0301552044A3C60003C045 /* SubjectCutout.swift */; };
+		AD03C0122044A3C60003C045 /* ContactsBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD03C0112044A3C60003C045 /* ContactsBridge.swift */; };
 		AD0301812044A3C60003C045 /* MapSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0301802044A3C60003C045 /* MapSnapshot.swift */; };
 		AD03F0212044A3C60003C045 /* MapViewFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD03F0202044A3C60003C045 /* MapViewFactory.swift */; };
 		AD0301682044A3C60003C045 /* VideoShrink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0301572044A3C60003C045 /* VideoShrink.swift */; };
@@ -127,6 +128,7 @@
 		AD0100332044A3C60003C045 /* DropDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DropDestination.swift; sourceTree = "<group>"; };
 		AD0100552044A3C60003C045 /* DocumentPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPreview.swift; sourceTree = "<group>"; };
 		AD0301552044A3C60003C045 /* SubjectCutout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubjectCutout.swift; sourceTree = "<group>"; };
+		AD03C0112044A3C60003C045 /* ContactsBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsBridge.swift; sourceTree = "<group>"; };
 		AD0301802044A3C60003C045 /* MapSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapSnapshot.swift; sourceTree = "<group>"; };
 		AD03F0202044A3C60003C045 /* MapViewFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapViewFactory.swift; sourceTree = "<group>"; };
 		AD0301572044A3C60003C045 /* VideoShrink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoShrink.swift; sourceTree = "<group>"; };
@@ -252,6 +254,7 @@
 				AD0100332044A3C60003C045 /* DropDestination.swift */,
 				AD0100552044A3C60003C045 /* DocumentPreview.swift */,
 				AD0301552044A3C60003C045 /* SubjectCutout.swift */,
+				AD03C0112044A3C60003C045 /* ContactsBridge.swift */,
 				AD0301802044A3C60003C045 /* MapSnapshot.swift */,
 				AD03F0202044A3C60003C045 /* MapViewFactory.swift */,
 				AD0301572044A3C60003C045 /* VideoShrink.swift */,
@@ -596,6 +599,7 @@
 				AD0100442044A3C60003C045 /* DropDestination.swift in Sources */,
 				AD0100662044A3C60003C045 /* DocumentPreview.swift in Sources */,
 				AD0301662044A3C60003C045 /* SubjectCutout.swift in Sources */,
+				AD03C0122044A3C60003C045 /* ContactsBridge.swift in Sources */,
 				AD0301812044A3C60003C045 /* MapSnapshot.swift in Sources */,
 				AD03F0212044A3C60003C045 /* MapViewFactory.swift in Sources */,
 				AD0301682044A3C60003C045 /* VideoShrink.swift in Sources */,

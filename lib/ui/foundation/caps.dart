@@ -55,6 +55,11 @@ abstract final class Caps {
   /// OpenFreeMap tiles drawn in Dart.
   static bool get systemMaps => nativeApple || android;
 
+  /// The app can read the device's address book (`monkeyhub/contacts`):
+  /// iOS, Android and macOS. Out: Windows, Linux and web, which have none
+  /// the app could ask for.
+  static bool get deviceContacts => nativeMobile || macOS;
+
   // ------------------------------------------------------- input & presence
   //
   // These FOLLOW THE USER AGENT on web, deliberately: a desktop browser is a
